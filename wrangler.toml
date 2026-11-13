@@ -1,0 +1,5 @@
+# Cloudflare Pages project configuration (used by `npm run dev:api` and `wrangler pages deploy`).
+# Secrets are NOT stored here. Locally they live in .dev.vars; in Cloudflare they are Pages secrets.
+name = "vayu"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"

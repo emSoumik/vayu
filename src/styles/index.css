@@ -1,0 +1,112 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+@import './map.css';
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+html {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  background: #f6f3fa;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  text-rendering: optimizeLegibility;
+}
+button,
+a,
+[role='button'],
+[role='radio'],
+[role='switch'],
+[role='tab'] {
+  touch-action: manipulation;
+}
+button {
+  font-family: inherit;
+}
+
+/* Hide scrollbar globally without disabling scroll */
+*::-webkit-scrollbar {
+  display: none;
+}
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* ── Focus: one visible ring everywhere (keyboard only) ───────────────── */
+.vy-root
+  :is(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    [role='button'],
+    [role='radio'],
+    [role='switch'],
+    [role='tab'],
+    [tabindex='0']
+  ):focus-visible,
+.vy-focus:focus-visible,
+.vw-root
+  :is(
+    button,
+    [role='switch'],
+    [role='radio'],
+    [role='option'],
+    [role='tab']
+  ):focus-visible {
+  outline: 2px solid #2f3fbf;
+  outline-offset: 2px;
+}
+
+/* ── Press feedback: tactile scale, short and interruptible ───────────── */
+.vy-press {
+  transition-property: transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.vy-press:active {
+  transform: scale(0.97);
+}
+
+/* ── Vāyu watch ───────────────────────────────────────────────────────── */
+.vw-root button {
+  font-family: inherit;
+  cursor: pointer;
+}
+@keyframes vw-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.9);
+    opacity: 0.25;
+  }
+}
+.vw-pulse {
+  animation: vw-pulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+/* ── Reduced motion: keep state changes, drop movement ────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .vw-pulse {
+    animation: none;
+  }
+  .vy-press,
+  .vy-press:active {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,0 +1,82 @@
+# Vāyu air monitor
+
+Vāyu is a mobile-first React and Vite PWA for Indian daily mobility. It is
+health-adjacent decision support, not a medical device, clinical tool, or
+turn-by-turn navigation service.
+
+## Architecture
+
+- Browser UI: React PWA with Summary, Routes, Trends, a Profile sheet, and a watch companion page (#/watch).
+- Map: vendored MapCN registry component powered by MapLibre GL JS, using CARTO
+  streets and visible OpenStreetMap/CARTO attribution.
+- Routes: same-origin `POST /api/routes` Cloudflare Pages Function. It accepts
+  valid distinct `origin` and `destination` coordinates, `walk`/`cycle`/`drive`
+  mode, and 1–3 alternatives; it returns validated ORS GeoJSON road geometry,
+  distance, duration, route ratings, and provider attribution.
+- Routing secret: `OPENROUTESERVICE_API_KEY` remains server-side only; it never
+  belongs in `VITE_*`, browser storage, or client code.
+- Observed monitors: same-origin `GET /api/air-monitors` Cloudflare Pages
+  Function, sourced from data.gov.in/CPCB real-time AQI records.
+- Monitor secret: `DATA_GOV_IN_API_KEY` remains server-side only; it never
+  belongs in `VITE_*`, browser storage, or client code.
+- Modeled context: Open-Meteo coordinate-based PM2.5. It is never a monitor,
+  station, sensor, or observed measurement.
+- Local data: browser `localStorage` for preferences, saved places, and cached
+  client results; a service worker caches static app assets.
+
+## Route air-rating method and limits
+
+- For each ORS road route, Vāyu takes up to 12 equal-distance samples.
+- A fresh CPCB/data.gov.in PM2.5 monitor within 15 km takes precedence at a
+  sample; Open-Meteo modeled PM2.5 fills an observed-data gap; otherwise the
+  sample is unrated.
+- Each sample receives an equal share of the aggregate ORS duration. The
+  resulting time-weighted PM2.5 comparison assumes constant speed; it is not
+  based on measured or provider-supplied segment travel times.
+- Counts and timestamps disclose observed, modeled, and unrated input.
+- “Cleanest” means the lowest rated returned alternative only. It isn't a claim
+  of safety, health benefit, lower personal exposure, or a recommendation.
+- An unrated route is never called clean. ORS geometry isn't a traffic,
+  navigability, or turn-by-turn guarantee.
+- Route responses can include optional `mapData` schema version 1: GeoJSON
+  `[longitude, latitude]` road segments, immutable observed/modelled/unrated
+  sample evidence, source timestamps, coverage, uncertainty, expiry, and an
+  `algorithmVersion`. Segment colors compare sections within the selected route;
+  they are not street-level measurements.
+
+## Evidence labels
+
+- Observed: usable CPCB/data.gov.in monitor record.
+- Modeled: Open-Meteo coordinate-based estimate.
+- Mixed: route rating with observed and modeled samples.
+- Cached: prior result that retains observed or modeled lineage.
+- Demo: static fixture, never environmental data.
+- Empty: successful observed-monitor request without a usable result.
+- Unavailable: a provider or adapter failed, was misconfigured, was
+  rate-limited, or returned unusable data.
+
+## Verification boundary
+
+Vite and local automated checks don't prove live Cloudflare Functions, secret
+configuration, ORS road output, CPCB/data.gov.in or Open-Meteo availability,
+provider terms, or real-device behavior. Validate a configured Cloudflare Pages
+preview or production deployment before making live-data or route-quality claims.
+
+## Documents
+
+- [Application](/)
+- [Manifest](/manifest.webmanifest)
+- Repository documentation: `README.md`, `ARCHITECTURE.md`,
+  `DATA_SOURCES.md`, `DATA_AND_PRIVACY.md`, and `ATTRIBUTIONS.md`.
+
+## Primary sources
+
+- https://openrouteservice.org/
+- https://mapcn.dev/
+- https://maplibre.org/maplibre-gl-js/docs/
+- https://carto.com/attributions
+- https://www.openstreetmap.org/copyright
+- https://www.data.gov.in/resource/real-time-air-quality-index-various-locations
+- https://www.data.gov.in/catalog/real-time-air-quality-index
+- https://cpcb.nic.in/upload/NAAQS_2019.pdf
+- https://open-meteo.com/en/docs/air-quality-api
