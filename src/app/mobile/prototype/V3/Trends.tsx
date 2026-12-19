@@ -18,6 +18,8 @@ import { Ledger, bandOfShare, driverId } from './bottom/a/Ledger';
 import { LEDGER_COPY, type LedgerKey } from './bottom/a/copy';
 import { dateTimeName, hourName, weekdayName } from './format';
 import { KolamMark } from './Kolam';
+import { useHomeTheme } from './themes/store';
+import { localDateKey, shiftDateKey } from '../../../lib/air/time';
 import { BandFace } from './BandFace';
 import { heroKey } from './heroKey';
 import { bestTimeOf } from './bottom/c/bestWindow';
@@ -135,7 +137,8 @@ function Hero({ series, view, placeName, first, range, onRange }: { series: AirS
   const { s, lang } = useI18n();
   const a = useCopy(LEDGER_COPY);
   const reduce = useReducedMotion();
-  const ink = 'var(--sky-text, ' + V3.ink + ')';
+  // Horizon's lifted sky shows only its light lower strata here, so the hero reads in ink at every band.
+  const ink = useHomeTheme() === 'horizon' ? V3.ink : 'var(--sky-text, ' + V3.ink + ')';
   const ready = !!view && view.average != null;
   const loading = !ready && series.status === 'loading';
   const sentence = chartLine(view, lang, a);
@@ -197,7 +200,25 @@ const BEST_FACTS = {
   hours: { en: '{n} hr', hi: '{n} घंटे', kn: '{n} ಗಂ' },
   edge: { en: 'Below the peak', hi: 'उच्चतम से कम', kn: 'ಗರಿಷ್ಠಕ್ಕಿಂತ ಕಡಿಮೆ' },
   edgeN: { en: '{n} points', hi: '{n} अंक', kn: '{n} ಅಂಕ' },
+  tomorrow: { en: 'Tomorrow', hi: 'कल', kn: 'ನಾಳೆ' },
 } satisfies CopyTable<string>;
+
+/** The cleanest two hours of tomorrow in the place's zone (both hours rated), or null. */
+function tomorrowBest(series: AirSeriesState): { from: number; to: number; meanAqi: number; timeZone: string } | null {
+  if (series.status !== 'available') return null;
+  const { points, timeZone } = series.series;
+  const key = shiftDateKey(localDateKey(Date.now(), timeZone), 1);
+  const day = points.filter((p) => localDateKey(p.t, timeZone) === key);
+  let best: { from: number; to: number; meanAqi: number; timeZone: string } | null = null;
+  for (let i = 0; i < day.length - 1; i++) {
+    const a = day[i].aqi;
+    const b = day[i + 1].aqi;
+    if (a == null || b == null || day[i + 1].t - day[i].t !== 3600000) continue;
+    const m = (a + b) / 2;
+    if (!best || m < best.meanAqi) best = { from: day[i].t, to: day[i + 1].t + 3600000, meanAqi: m, timeZone };
+  }
+  return best;
+}
 
 /** The cleanest window left today: a time, its band, and one sentence under the title. No window: one plain sentence, never a made-up time. */
 function BestTime({ series, view }: { series: AirSeriesState; view: SeriesView | null }) {
@@ -206,6 +227,7 @@ function BestTime({ series, view }: { series: AirSeriesState; view: SeriesView |
   const c = useCopy(BEST_COPY);
   const f = useCopy(BEST_FACTS);
   const best = useMemo(() => bestTimeOf(series, view, new Date()), [series, view]);
+  const next = useMemo(() => tomorrowBest(series), [series]);
   const dayPeak = useMemo(() => (series.status === 'available' ? buildSeriesView(series.series, 'day', new Date()).peak?.aqi ?? null : null), [series]);
   if (best.kind === 'loading')
     return (
@@ -238,6 +260,16 @@ function BestTime({ series, view }: { series: AirSeriesState; view: SeriesView |
           </div>
         ))}
       </div>
+      {next && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: SP.sm, marginTop: SP.lg, paddingTop: SP.md, borderTop: `1px solid ${V3.hairline}`, ...bodyStyle(lang, TYPE.body) }}>
+          <span style={{ color: V3.ink2, minWidth: 0 }}>{f('tomorrow')}</span>
+          <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{rangeText(next.from, next.to, next.timeZone, lang)}</span>
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: SP.xs, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            <BandFace band={bandIndex(next.meanAqi)} size={16} />
+            AQI {Math.round(next.meanAqi)}
+          </span>
+        </div>
+      )}
     </Section>
   );
 }
