@@ -1,16 +1,28 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
-@import './map.css';
+@import './glass.css';
 
 /* ── Base ─────────────────────────────────────────────────────────────── */
+:root {
+  --edge-top-background: #f3f5f9;
+  --edge-bottom-background: #f3f5f9;
+  --border-hairline: 1px;
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  :root {
+    --border-hairline: 0.5px;
+  }
+}
 html,
 body,
 #root {
   min-height: 100%;
 }
 html {
-  color-scheme: light;
+  color-scheme: only light;
+  background-color: var(--edge-top-background, #f3f5f9);
+  -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -25,21 +37,88 @@ html {
 }
 body {
   margin: 0;
-  background: #f6f3fa;
+  min-height: 100dvh;
+  background-color: var(--edge-bottom-background, #f3f5f9);
   font-size-adjust: from-font;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
   text-rendering: optimizeLegibility;
 }
+
+/* Fixed edge strips outside transformed ancestors so mobile Safari extends them behind system chrome. */
+.edge-top::after,
+.edge-bottom::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 45;
+}
+.edge-top::after {
+  top: 0;
+  height: max(12px, env(safe-area-inset-top, 0px));
+  background: var(--edge-top-background);
+}
+.edge-bottom::after {
+  bottom: 0;
+  height: max(12px, env(safe-area-inset-bottom, 0px));
+  background: var(--edge-bottom-background);
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: rgba(47, 111, 219, 0.22);
+  color: #10162b;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #10162b;
+  transition: background-color 9999s ease-out 0s;
+}
 button,
 a,
+input,
+textarea,
+select,
 [role='button'],
 [role='radio'],
 [role='switch'],
-[role='tab'] {
+[role='tab'],
+[role='option'] {
   touch-action: manipulation;
+}
+button,
+[role='button'],
+[role='radio'],
+[role='switch'],
+[role='tab'],
+[role='option'],
+[role='slider'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+[id] {
+  scroll-margin-top: calc(var(--vw-top, 24px) + 16px);
+}
+.app-tap {
+  transition:
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.app-tap:active {
+  transform: scale(0.97);
+  opacity: 0.78;
 }
 button {
   font-family: inherit;
@@ -116,7 +195,9 @@ button {
 /* ── Reduced motion: keep state changes, drop movement ────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .vy-press,
-  .vy-press:active {
+  .vy-press:active,
+  .app-tap,
+  .app-tap:active {
     transition: none;
     transform: none;
   }

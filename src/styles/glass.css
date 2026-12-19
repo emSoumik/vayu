@@ -1,0 +1,258 @@
+/* iOS 26 Liquid Glass materials for floating controls and dock. */
+
+.app-dock {
+  --app-dock-surface: rgb(255 255 255 / 0.96);
+  --app-dock-glass: rgb(236 239 246 / 0.64);
+  --app-dock-blur: blur(26px) saturate(1.9) brightness(1.03);
+  --app-dock-ring: rgb(16 22 43 / 0.08);
+  --app-dock-edge: rgb(255 255 255 / 0.88);
+  --app-dock-edge-low: rgb(255 255 255 / 0.28);
+  --app-dock-sheen: rgb(255 255 255 / 0.28);
+  --app-dock-ink: #10162b;
+  --app-dock-muted: rgb(16 22 43 / 0.56);
+  --app-dock-lens: rgb(16 22 43 / 0.085);
+  --app-dock-lens-edge: rgb(255 255 255 / 0.72);
+  --app-dock-shadow:
+    0 12px 32px -12px rgb(16 22 43 / 0.24),
+    0 2px 6px -1px rgb(16 22 43 / 0.06);
+  --app-dock-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --app-dock-active-h: 62px;
+
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.app-dock[data-condensed='true'] {
+  --app-dock-active-h: 52px;
+}
+
+/* Match Safari's dark bottom bar on dark-mode iOS only; Android and desktop stay light. */
+@media (prefers-color-scheme: dark) {
+  @supports (-webkit-touch-callout: none) {
+    .app-dock[data-framed='false'] {
+      --app-dock-surface: rgb(20 22 28 / 0.95);
+      --app-dock-glass: rgb(24 26 34 / 0.68);
+      --app-dock-blur: blur(26px) saturate(1.85) brightness(0.94);
+      --app-dock-ring: rgb(255 255 255 / 0.14);
+      --app-dock-edge: rgb(255 255 255 / 0.24);
+      --app-dock-edge-low: rgb(255 255 255 / 0.06);
+      --app-dock-sheen: rgb(255 255 255 / 0.12);
+      --app-dock-ink: #ffffff;
+      --app-dock-muted: rgb(255 255 255 / 0.68);
+      --app-dock-lens: rgb(255 255 255 / 0.16);
+      --app-dock-lens-edge: rgb(255 255 255 / 0.28);
+      --app-dock-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.45);
+    }
+  }
+}
+
+.app-dock-shell {
+  position: relative;
+  width: min(calc(100% - var(--vw-page-x, 20px) * 2), 348px);
+  height: var(--app-dock-active-h, 62px);
+  padding: 4px;
+  border-radius: calc(var(--app-dock-active-h, 62px) / 2);
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--app-dock-glass);
+  -webkit-backdrop-filter: var(--app-dock-blur);
+  backdrop-filter: var(--app-dock-blur);
+  box-shadow:
+    0 0 0 0.5px var(--app-dock-ring),
+    inset 0 1px 0.5px var(--app-dock-edge),
+    inset 0 -1px 0.5px var(--app-dock-edge-low),
+    var(--app-dock-shadow);
+  color: var(--app-dock-ink);
+  contain: layout paint style;
+  touch-action: none;
+  transition:
+    height 300ms var(--app-dock-ease),
+    border-radius 300ms var(--app-dock-ease),
+    background-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+.app-dock-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--app-dock-sheen), transparent 52%);
+  pointer-events: none;
+}
+
+.app-dock-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+}
+
+.app-dock-lens {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  box-sizing: border-box;
+  border-radius: calc(var(--app-dock-active-h, 62px) / 2 - 4px);
+  background: var(--app-dock-lens);
+  box-shadow:
+    inset 0 1px 0.5px var(--app-dock-lens-edge),
+    0 1px 3px rgb(16 22 43 / 0.06);
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    scale 180ms var(--app-dock-ease),
+    border-radius 300ms var(--app-dock-ease),
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.app-dock-lens[data-scrubbing='true'] {
+  scale: 1.04;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.92),
+    0 4px 12px -4px rgb(16 22 43 / 0.18);
+}
+
+.app-dock-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-dock-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 160ms ease-out,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.app-dock-item[aria-selected='true'],
+.app-dock-item[data-hover='true'] {
+  color: var(--app-dock-ink);
+}
+
+.app-dock-item:active {
+  transform: scale(0.95);
+}
+
+.app-dock-item:focus-visible {
+  outline: 2px solid var(--app-dock-ink);
+  outline-offset: -2px;
+}
+
+.app-dock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-6px);
+  transition: transform 240ms var(--app-dock-ease);
+}
+
+.app-dock-label {
+  position: absolute;
+  bottom: 6px;
+  max-width: calc(100% - 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 180ms ease-out,
+    transform 240ms var(--app-dock-ease);
+}
+
+.app-dock[data-condensed='true'] .app-dock-icon {
+  transform: translateY(0);
+}
+
+.app-dock[data-condensed='true'] .app-dock-label {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.app-glass-btn {
+  background: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  box-shadow:
+    0 0 0 0.5px rgb(16 22 43 / 0.08),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.9),
+    0 6px 18px -8px rgb(16 22 43 / 0.22);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-dock-shell {
+    background: var(--app-dock-surface);
+  }
+  .app-glass-surface,
+  .app-glass-btn {
+    background: rgb(255 255 255 / 0.96) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-dock {
+    --app-dock-glass: var(--app-dock-surface);
+    --app-dock-blur: none;
+  }
+  .app-glass-surface,
+  .app-glass-btn {
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-dock {
+    --app-dock-glass: var(--app-dock-surface);
+    --app-dock-ring: rgb(16 22 43 / 0.5);
+  }
+  @media (prefers-color-scheme: dark) {
+    @supports (-webkit-touch-callout: none) {
+      .app-dock[data-framed='false'] {
+        --app-dock-ring: rgb(255 255 255 / 0.65);
+      }
+    }
+  }
+  .app-glass-surface,
+  .app-glass-btn {
+    background: #ffffff !important;
+    box-shadow: 0 0 0 1px rgb(16 22 43 / 0.45) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dock,
+  .app-dock-shell,
+  .app-dock-lens,
+  .app-dock-item,
+  .app-dock-icon,
+  .app-dock-label {
+    transition: none;
+  }
+  .app-dock-item:active {
+    transform: none;
+  }
+  .app-dock-lens[data-scrubbing='true'] {
+    scale: 1;
+  }
+}

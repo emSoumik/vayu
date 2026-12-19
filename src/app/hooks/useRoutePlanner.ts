@@ -122,11 +122,19 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   /** Swaps a placeholder name ("My location", "Pinned location") for the nearest locality once it is known, if that end hasn't moved on. */
   const nameWhenKnown = useCallback(
     (target: 'start' | 'end', point: LocationPoint, prefix?: string) => {
       void reverseLocality(point.lat, point.lng, { lang }).then((here) => {
-        if (!here) return;
+        if (!here || !mountedRef.current) return;
         const named = { ...point, name: prefix ? `${prefix} · ${here.name}` : here.name };
         const same = (cur: LocationPoint | null) => (cur && cur.lat === point.lat && cur.lng === point.lng ? named : cur);
         if (target === 'start') setOriginOverride(same);
@@ -171,7 +179,7 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
   const locate = useCallback(() => {
     if (isGeolocationInsecure()) {
       showNotice(
-        'Location needs a secure HTTPS connection. Open Vayu over HTTPS or localhost, or pick a start point from the list.',
+        'Location needs a secure HTTPS connection. Open Vayu over HTTPS, or pick a start point from the list.',
       );
       return;
     }
@@ -183,6 +191,7 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!mountedRef.current) return;
         const result = pinnedLocation(
           pos.coords.latitude,
           pos.coords.longitude,
@@ -195,12 +204,14 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
         setOrigin(here);
         nameWhenKnown('start', here, 'My location');
       },
-      (err) =>
+      (err) => {
+        if (!mountedRef.current) return;
         showNotice(
           isGeolocationInsecure(err)
-            ? 'Location needs a secure HTTPS connection. Open Vayu over HTTPS or localhost, or pick a start point from the list.'
+            ? 'Location needs a secure HTTPS connection. Open Vayu over HTTPS, or pick a start point from the list.'
             : 'Could not get your location. Allow location access, or pick a start point from the list.',
-        ),
+        );
+      },
       { maximumAge: 60_000, timeout: 10_000 },
     );
   }, [showNotice, setOrigin, nameWhenKnown]);

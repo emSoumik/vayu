@@ -4,6 +4,7 @@ import {
   haversineKm,
   isValidLatLng,
   jsonResponse,
+  raceAbortSignal,
   withTimeout,
 } from '../../src/server/http';
 
@@ -146,8 +147,12 @@ function pollutantId(value: unknown): string | null {
 const unitFor = (pollutant: string): string =>
   pollutant === 'CO' ? 'mg/m³' : 'µg/m³';
 
-const isStale = (measuredAt: string | null): boolean =>
-  !measuredAt || Date.now() - Date.parse(measuredAt) > 90 * 60 * 1000;
+const STALE_MS = 90 * 60 * 1000;
+const isStaleMs = (measuredAtMs: number | null, nowMs: number): boolean =>
+  measuredAtMs === null || nowMs - measuredAtMs > STALE_MS;
+
+const isStale = (measuredAt: string | null, nowMs = Date.now()): boolean =>
+  !measuredAt || isStaleMs(Date.parse(measuredAt), nowMs);
 
 function monitorId(name: string, latitude: number, longitude: number): string {
   return `${name
@@ -165,6 +170,7 @@ function filterStationsWithinRadius(
   const latDelta = radiusKm / 111.0;
   const cosLat = Math.max(0.01, Math.cos((latitude * Math.PI) / 180));
   const lngDelta = radiusKm / (111.32 * cosLat);
+  const nowMs = Date.now();
   const out: NormalisedMonitor[] = [];
   for (const station of stations) {
     if (
@@ -175,7 +181,7 @@ function filterStationsWithinRadius(
     }
     if (haversineKm(latitude, longitude, station.latitude, station.longitude) <= radiusKm) {
       // Re-evaluate freshness against current time so cached entries never mask staleness.
-      const stale = isStale(station.measuredAt);
+      const stale = isStale(station.measuredAt, nowMs);
       out.push(stale === station.stale ? station : { ...station, stale });
     }
   }
@@ -188,8 +194,8 @@ function normaliseAllMonitors(
 ): NormalisedMonitor[] {
   if (!Array.isArray(records)) return [];
 
-  const monitors = new Map<string, NormalisedMonitor>();
-  const unknownTimestampStations = new Set<string>();
+  const nowMs = Date.now();
+  const bySpot = new Map<string, { monitor: NormalisedMonitor; measuredAtMs: number | null; unknown: boolean }>();
   for (const candidate of records) {
     if (!candidate || typeof candidate !== 'object') continue;
     const record = candidate as OgdRecord;
@@ -210,44 +216,51 @@ function normaliseAllMonitors(
       continue;
     }
 
-    const id = monitorId(name, lat, lng);
+    const spotKey = `${name}\0${lat.toFixed(5)}\0${lng.toFixed(5)}`;
     const measuredAt = parseTimestamp(
       record.last_update ?? record.last_updated ?? record.timestamp,
     );
-    const existing = monitors.get(id);
+    const measuredAtMs = measuredAt ? Date.parse(measuredAt) : null;
+    const existing = bySpot.get(spotKey);
     if (existing) {
-      existing.pollutants[pollutant] = { concentration, unit: unitFor(pollutant) };
+      existing.monitor.pollutants[pollutant] = { concentration, unit: unitFor(pollutant) };
       // Station freshness is bounded by its oldest (or unknown) pollutant observation.
-      if (!measuredAt) {
-        unknownTimestampStations.add(id);
-        existing.measuredAt = null;
-        existing.stale = true;
+      if (!measuredAt || measuredAtMs === null) {
+        existing.unknown = true;
+        existing.measuredAtMs = null;
+        existing.monitor.measuredAt = null;
+        existing.monitor.stale = true;
       } else if (
-        !unknownTimestampStations.has(id) &&
-        (!existing.measuredAt || measuredAt < existing.measuredAt)
+        !existing.unknown &&
+        (existing.measuredAtMs === null || measuredAtMs < existing.measuredAtMs)
       ) {
-        existing.measuredAt = measuredAt;
-        existing.stale = isStale(measuredAt);
+        existing.measuredAtMs = measuredAtMs;
+        existing.monitor.measuredAt = measuredAt;
+        existing.monitor.stale = isStaleMs(measuredAtMs, nowMs);
       }
       continue;
     }
 
-    if (!measuredAt) unknownTimestampStations.add(id);
-    monitors.set(id, {
-      id,
-      name,
-      latitude: lat,
-      longitude: lng,
-      provider: 'CPCB via data.gov.in',
-      pollutants: { [pollutant]: { concentration, unit: unitFor(pollutant) } },
-      measuredAt,
-      fetchedAt,
-      stale: isStale(measuredAt),
-      dataKind: 'observed',
+    const id = monitorId(name, lat, lng);
+    bySpot.set(spotKey, {
+      unknown: !measuredAt,
+      measuredAtMs,
+      monitor: {
+        id,
+        name,
+        latitude: lat,
+        longitude: lng,
+        provider: 'CPCB via data.gov.in',
+        pollutants: { [pollutant]: { concentration, unit: unitFor(pollutant) } },
+        measuredAt,
+        fetchedAt,
+        stale: isStaleMs(measuredAtMs, nowMs),
+        dataKind: 'observed',
+      },
     });
   }
 
-  return [...monitors.values()];
+  return [...bySpot.values()].map((entry) => entry.monitor);
 }
 
 /** Shared OGD snapshot loader with 5-min cache, auth cooldown, and in-flight deduplication. */
@@ -265,7 +278,9 @@ async function loadMonitorSnapshot(
   if (cached) return { kind: 'ok', snapshot: cached };
 
   const existing = inFlightMonitors.get(apiKey);
-  if (existing) return existing;
+  if (existing) {
+    return raceAbortSignal(existing, signal).catch(() => ({ kind: 'unreachable' }));
+  }
 
   const upstreamUrl = new URL(OGD_URL);
   upstreamUrl.searchParams.set('api-key', apiKey);
@@ -294,7 +309,7 @@ async function loadMonitorSnapshot(
           monitorCache.set(apiKey, snapshot);
           return { kind: 'ok' as const, snapshot };
         },
-        signal,
+        undefined,
         UPSTREAM_TIMEOUT_MS,
         'Official CPCB monitor request timed out.',
       );
@@ -306,7 +321,7 @@ async function loadMonitorSnapshot(
   })();
 
   inFlightMonitors.set(apiKey, work);
-  return work;
+  return raceAbortSignal(work, signal).catch(() => ({ kind: 'unreachable' }));
 }
 
 export interface GetObservedAirMonitorsOptions {

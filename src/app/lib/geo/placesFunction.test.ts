@@ -127,6 +127,14 @@ describe('/api/reverse', () => {
     expect(await res.json()).toEqual({ locality: { name: 'Indiranagar', area: 'Bengaluru, Karnataka', street: '100 Feet Road' } });
     expect(res.headers.get('cache-control')).toBe('public, max-age=300');
   });
+  it('falls back to the context call when the primary call fails', async () => {
+    const contextBody = { features: [feature({ type: 'district', name: 'Indiranagar', district: 'Indiranagar', city: 'Bengaluru', state: 'Karnataka' })] };
+    vi.stubGlobal('fetch', vi.fn(async (input: URL | string) => (new URL(String(input)).searchParams.has('osm_tag') ? new Response(JSON.stringify(contextBody), { status: 200 }) : new Response('{}', { status: 502 }))));
+    const res = await reverse(get('/api/reverse?lat=12.97&lng=77.64'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(await res.json()).toEqual({ locality: { name: 'Indiranagar', area: 'Bengaluru, Karnataka' } });
+  });
   it('names real Photon responses the way a local would', async () => {
     mockPhoton(REVERSE_FIXTURES.yelahanka);
     expect(await (await reverse(get('/api/reverse?lat=13.0827&lng=77.5877'))).json()).toEqual({ locality: { name: 'Yelahanka', area: 'Karnataka', street: '14th Cross Road' } });

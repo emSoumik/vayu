@@ -101,4 +101,15 @@ describe('sample air', () => {
     expect(result.reading.pollutants.pm2_5).toBe(nowPoint.pm25);
     expect(result.reading.pollutants.carbonMonoxide).toBe(310);
   });
+
+  it('matches buildSampleHistory in a DST timezone (America/Los_Angeles)', () => {
+    const laPlace = { ...bengaluru, timeZone: 'America/Los_Angeles' };
+    const at = new Date('2026-11-01T20:15:00Z');
+    const result = createSampleAir(laPlace, at);
+    const history = buildSampleHistory(laPlace, at);
+    const nowPoint = history.today.find((p) => p.time === '2026-11-01T12:00')!;
+    expect(result.reading.usAqi).toBe(nowPoint.usAqi);
+    expect(result.reading.pollutants.pm2_5).toBe(nowPoint.pm25);
+    expect(result.reading.pollutants.pm10).toBe(nowPoint.pm10);
+  });
 });

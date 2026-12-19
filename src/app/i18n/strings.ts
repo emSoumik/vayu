@@ -1110,9 +1110,9 @@ export const STRINGS: Record<StringKey, StringEntry> = {
     kn: "ಮಾದರಿ ಡೇಟಾ.",
   },
   yoAbSampleB: {
-    en: "Breath rate, lung load and SpO₂ have no sensor in Vayu. They are labelled Sample and are not measurements. Derived scores say how they are calculated.",
-    hi: "साँस की दर, फेफड़ों का भार और SpO₂ के लिए Vayu में कोई सेंसर नहीं है। इन्हें \"नमूना\" लिखा जाता है और ये माप नहीं हैं। व्युत्पन्न स्कोर बताते हैं कि वे कैसे निकाले गए।",
-    kn: "ಉಸಿರಾಟದ ದರ, ಶ್ವಾಸಕೋಶದ ಭಾರ ಮತ್ತು SpO₂ ಗೆ Vayu ನಲ್ಲಿ ಸೆನ್ಸರ್ ಇಲ್ಲ. ಅವನ್ನು \"ಮಾದರಿ ಡೇಟಾ\" ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ ಮತ್ತು ಅವು ಅಳತೆಗಳಲ್ಲ. ಲೆಕ್ಕಹಾಕಿದ ಅಂಕಗಳು ಹೇಗೆ ಲೆಕ್ಕಿಸಿದೆ ಎಂದು ಹೇಳುತ್ತವೆ.",
+    en: "When Sample data is turned on, Vayu shows illustrative readings for demos and offline use. They are labelled Demo and are not live measurements.",
+    hi: "जब नमूना डेटा चालू होता है, तो Vayu डेमो और ऑफ़लाइन इस्तेमाल के लिए उदाहरण रीडिंग दिखाता है। इन्हें \"डेमो\" लिखा जाता है और ये लाइव माप नहीं हैं।",
+    kn: "ಮಾದರಿ ಡೇಟಾ ಆನ್ ಆಗಿದ್ದಾಗ, Vayu ಡೆಮೊ ಮತ್ತು ಆಫ್‌ಲೈನ್ ಬಳಕೆಗಾಗಿ ಉದಾಹರಣೆಯ ಮಾಪನಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅವನ್ನು \"ಡೆಮೊ\" ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ ಮತ್ತು ಅವು ಲೈವ್ ಅಳತೆಗಳಲ್ಲ.",
   },
   yoAbFallH: {
     en: "Fallbacks.",
@@ -1125,9 +1125,9 @@ export const STRINGS: Record<StringKey, StringEntry> = {
     kn: "ಯಾವುದೇ ಮೂಲ ತಲುಪದಿದ್ದರೆ ಲೈವ್ ನೋಟದ ಬದಲು \"ಉಳಿಸಿದ\", \"ಆಫ್‌ಲೈನ್\" ಅಥವಾ \"ಡೆಮೊ\" ಲೇಬಲ್‌ಗಳು ಕಾಣಿಸುತ್ತವೆ.",
   },
   yoAbDisclaimer: {
-    en: "Vayu is information, not a medical device or medical advice. Full source list: DATA_SOURCES.md in the project repository.",
-    hi: "Vayu जानकारी है, कोई चिकित्सा उपकरण या चिकित्सा सलाह नहीं। पूरी स्रोत सूची: प्रोजेक्ट रिपॉज़िटरी में DATA_SOURCES.md।",
-    kn: "Vayu ಮಾಹಿತಿ ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ಸಾಧನ ಅಥವಾ ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ. ಪೂರ್ಣ ಮೂಲ ಪಟ್ಟಿ: ಪ್ರಾಜೆಕ್ಟ್ ರೆಪೊಸಿಟರಿಯ DATA_SOURCES.md.",
+    en: "Vayu is information, not a medical device or medical advice.",
+    hi: "Vayu जानकारी है, कोई चिकित्सा उपकरण या चिकित्सा सलाह नहीं।",
+    kn: "Vayu ಮಾಹಿತಿ ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ಸಾಧನ ಅಥವಾ ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ.",
   },
   yoClearFooter: {
     en: "Removes saved places, language, name, preferences and cached air data from this device.",

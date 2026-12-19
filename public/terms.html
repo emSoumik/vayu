@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#E7F0FB" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="description"
+      content="Terms of use for Vayu: informational air quality and route comparison boundaries, third-party data attributions, and service disclaimers."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://vayu.soumik.design/terms" />
+    <meta property="og:site_name" content="Vayu" />
+    <meta property="og:title" content="Terms of use · Vayu" />
+    <meta
+      property="og:description"
+      content="Read Vayu's scope of service, non-medical disclaimer, route comparison limits, and third-party source notices."
+    />
+    <meta property="og:image" content="https://vayu.soumik.design/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Terms of use · Vayu" />
+    <meta name="twitter:image" content="https://vayu.soumik.design/og-image.png" />
+    <link rel="canonical" href="https://vayu.soumik.design/terms" />
+    <link rel="icon" href="/icons/vayu-icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <title>Terms of use · Vayu</title>
+    <style>
+      :root {
+        --bg: #f3f5f9;
+        --card: #ffffff;
+        --ink: #0f1f3a;
+        --ink2: #4b5d78;
+        --line: rgba(15, 31, 58, 0.09);
+        --accent: #1e5bc6;
+      }
+      * { box-sizing: border-box; }
+      html {
+        background-color: #e7f0fb;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(180deg, #e7f0fb 0%, var(--bg) 320px);
+        color: var(--ink);
+        line-height: 1.62;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: calc(40px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(80px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 36px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .brand img { width: 32px; height: 32px; border-radius: 9px; }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--accent);
+        text-decoration: none;
+        touch-action: manipulation;
+      }
+      section[id], h2[id] { scroll-margin-top: 24px; }
+      h1 {
+        font-size: 36px;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        margin: 0 0 12px;
+      }
+      .lead {
+        font-size: 17px;
+        color: var(--ink2);
+        margin: 0 0 28px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 22px 24px;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+      }
+      p { margin: 0 0 12px; color: var(--ink2); font-size: 15px; }
+      p:last-child { margin-bottom: 0; }
+      ul { margin: 0; padding-left: 20px; color: var(--ink2); font-size: 15px; }
+      li { margin-bottom: 8px; }
+      li:last-child { margin-bottom: 0; }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        touch-action: manipulation;
+      }
+      a:active { opacity: 0.72; }
+      @media (hover: hover) and (pointer: fine) {
+        a:hover { text-decoration: underline; }
+      }
+      footer {
+        margin-top: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--ink2);
+      }
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <a class="brand" href="/">
+          <img src="/icons/vayu-icon.svg" alt="Vayu" />
+          <span>Vayu</span>
+        </a>
+        <a class="back" href="/">Back to app</a>
+      </div>
+
+      <h1>Terms of use</h1>
+      <p class="lead">
+        By using Vayu, you agree to use it as an informational air and route companion with the limits described below.
+      </p>
+
+      <section>
+        <h2>Not medical advice</h2>
+        <p>
+          Vayu does not diagnose, treat, prevent, or assess medical risk. If you have asthma, heart or lung conditions, or any health concern, follow guidance from a qualified clinician and official public-health advisories.
+        </p>
+      </section>
+
+      <section>
+        <h2>Route and air data limits</h2>
+        <ul>
+          <li>Air values may be observed, modeled, cached, delayed, unavailable, or labeled Demo for illustration.</li>
+          <li>"Cleanest" refers only to the lowest rated alternative returned by OpenRouteService for that query. It is not a guarantee of road safety, legality, traffic conditions, or lower personal exposure.</li>
+          <li>Do not rely on Vayu for turn-by-turn navigation or emergency decisions.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Third-party data and credits</h2>
+        <p>
+          Maps, routes, geocoding, and air data belong to their respective providers and remain subject to their terms:
+        </p>
+        <ul>
+          <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and <a href="https://carto.com/attributions">CARTO</a></li>
+          <li><a href="https://maplibre.org/maplibre-gl-js/docs/">MapLibre GL JS</a> (BSD 3-Clause) and <a href="https://mapcn.dev/">MapCN</a></li>
+          <li><a href="https://photon.komoot.io/">Photon</a> by komoot</li>
+          <li><a href="https://openrouteservice.org/">OpenRouteService</a></li>
+          <li><a href="https://www.data.gov.in/resource/real-time-air-quality-index-various-locations">data.gov.in</a> / CPCB real-time monitor records</li>
+          <li><a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a></li>
+        </ul>
+        <p style="margin-top: 10px;">These providers do not endorse Vayu.</p>
+      </section>
+
+      <section>
+        <h2>Provided as-is</h2>
+        <p>
+          Vayu is provided as-is without warranties of uninterrupted availability, completeness, or accuracy. Upstream API outages or rate limits may leave readings or routes unavailable.
+        </p>
+      </section>
+
+      <footer>
+        <a href="/">Open Vayu</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/llms.txt">llms.txt</a>
+      </footer>
+    </main>
+  </body>
+</html>

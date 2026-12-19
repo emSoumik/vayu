@@ -5,6 +5,7 @@ import {
   isFiniteNumber,
   nonEmptyString,
   nonNegativeRounded,
+  raceAbortSignal,
 } from './http';
 
 interface OpenMeteoCurrent {
@@ -59,9 +60,14 @@ function parseOpenMeteoCell(
 ): OpenMeteoCell | null {
   const current = item?.current;
   if (!current) return null;
-  const timestamp = nonEmptyString(current.time)
-    ? Date.parse(current.time)
-    : Number.NaN;
+  let timestamp = Number.NaN;
+  if (nonEmptyString(current.time)) {
+    // Open-Meteo omits 'Z' even when timezone=UTC; treat bare timestamps as UTC.
+    const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(current.time)
+      ? current.time
+      : `${current.time}Z`;
+    timestamp = Date.parse(zoned);
+  }
   if (
     !isFiniteNumber(current.pm2_5) ||
     current.pm2_5 < 0 ||
@@ -116,9 +122,9 @@ async function fetchOpenMeteoCells(
 
     const batchPromise = (async () => {
       try {
+        // Shared across concurrent callers: never bind the upstream request to one caller's abort signal.
         const { response, payload } = await fetchJsonWithTimeout<unknown>(url, {
           headers: { accept: 'application/json' },
-          signal,
         });
         if (!response.ok || payload === null) return missing.map(() => null);
         const values = Array.isArray(payload) ? payload : [payload];
@@ -150,7 +156,10 @@ async function fetchOpenMeteoCells(
   }
 
   if (pending.length > 0) {
-    const resolved = await Promise.all(pending.map((item) => item.promise));
+    const resolved = await raceAbortSignal(
+      Promise.all(pending.map((item) => item.promise)),
+      signal,
+    );
     pending.forEach((item, index) => {
       results.set(item.key, resolved[index]);
     });

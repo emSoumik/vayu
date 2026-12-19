@@ -24,6 +24,10 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tsParser,
@@ -56,7 +60,6 @@ export default [
   {
     files: [
       'src/app/context/**/*.tsx',
-      'src/app/mobile/ui.tsx',
       'src/app/watch/**/*.{ts,tsx}',
     ],
     rules: {

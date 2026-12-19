@@ -34,12 +34,22 @@ export function writeStorage<T>(key: string, value: T): boolean {
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
+const MAX_CACHE_ENTRIES = 32;
+
 /**
  * In-memory parsed JSON cache validated against the raw storage string so repeated
  * reads on mount skip synchronous `JSON.parse` while still reflecting external writes.
  */
-export function createParsedStorageCache<T>() {
+export function createParsedStorageCache<T>(maxEntries = MAX_CACHE_ENTRIES) {
   const entries = new Map<string, { raw: string; value: T }>();
+  const setEntry = (key: string, entry: { raw: string; value: T }) => {
+    if (entries.has(key)) entries.delete(key);
+    else if (entries.size >= maxEntries) {
+      const oldest = entries.keys().next().value;
+      if (oldest !== undefined) entries.delete(oldest);
+    }
+    entries.set(key, entry);
+  };
   return {
     read(
       key: string,
@@ -56,7 +66,7 @@ export function createParsedStorageCache<T>() {
           if (hit && hit.raw === raw) return hit.value;
         }
         const value = parse(raw);
-        if (useCache && value !== null) entries.set(key, { raw, value });
+        if (useCache && value !== null) setEntry(key, { raw, value });
         return value;
       } catch {
         return null;
@@ -71,7 +81,7 @@ export function createParsedStorageCache<T>() {
       try {
         const raw = JSON.stringify(value);
         storage?.setItem(key, raw);
-        if (useCache) entries.set(key, { raw, value });
+        if (useCache) setEntry(key, { raw, value });
       } catch {
         // Quota or private-mode failures must not discard a valid result.
       }

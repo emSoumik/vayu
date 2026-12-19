@@ -1,0 +1,113 @@
+# Vayu (वायु) — Full Technical & Policy Reference
+
+> Vayu (v3.0) is a local-first progressive web app (PWA) for reading current US AQI, hourly clarity windows, 7-day air trends, and comparing walking or cycling routes by rated PM2.5 and corridor greenery. Every reading carries an explicit source label. Vayu is decision support only, not a medical device or turn-by-turn navigation service.
+
+Creator: [Soumik](https://soumik.design/) · Production URL: [https://vayu.soumik.design/](https://vayu.soumik.design/) · Version: `v3.0` (`package.json` `3.0.0`)
+
+## Frequently asked questions
+
+### What is Vayu?
+Vayu is a calm, mobile-first React and Vite progressive web app (installable PWA). It presents current US AQI on a sky reflecting air quality across three home themes (**Calm**, **Bloom**, and **Horizon**), an interactive 24-hour dial, a 3-day air curve, a 7-day trend, and walking or cycling road routes ranked by rated PM2.5 and corridor environment.
+
+### Where does Vayu get its air quality data?
+Observed monitor readings come from the Government of India `data.gov.in` real-time AQI resource (CPCB context) via the server-side `/api/air-monitors` adapter. Modeled point readings, hourly/7-day trends, and fallback route PM2.5 samples come from Open-Meteo's Air Quality API. Road geometry comes from OpenRouteService via `/api/routes`, and place search comes from Photon (OpenStreetMap) via `/api/places` and `/api/reverse`.
+
+### How does Vayu rank cleaner routes?
+Vayu supports **walking** (`walk`) and **cycling** (`cycle`) routes only:
+- OpenRouteService returns up to 3 real road alternatives for the selected mode.
+- Vayu takes up to 12 equal-distance samples along each polyline.
+- A fresh CPCB monitor within 15 km takes precedence at a sample; Open-Meteo modeled PM2.5 fills gaps; otherwise the sample remains unrated.
+- Each sample receives an equal share of the aggregate route duration (a constant-speed approximation, not live segment traffic times).
+- **Corridor environment enrichment**: routes are also analyzed for parks and green cover, tree canopy, waterfront proximity, quiet paths vs arterial highways, unpaved dust, uphill ascent/grade, and NO₂/O₃/UV context, yielding a `0.78–1.28` corridor exposure factor and corridor-adjusted PM2.5 estimate.
+- "Cleanest" refers only to the lowest rated returned alternative for that query, never a guarantee of road safety, legality, or personal health benefit.
+
+### Which languages are supported?
+- **Built-in (2)**: English (`en`, default) and Hindi (`hi`).
+- **Pre-built static full pack (1)**: Kannada (`kn`, shipped at `/locales/kn.json`).
+- **Instant pre-built core packs (9)**: Tamil (`ta`), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), Chinese Simplified (`zh`), Japanese (`ja`), Korean (`ko`), Spanish (`es`), and French (`fr`). Core UI strings load in one fetch and detail strings complete in the background.
+- **Additional downloadable packs (10)**: Gujarati (`gu`), Malayalam (`ml`), Punjabi (`pa`), Urdu (`ur`, RTL), German (`de`), Portuguese (`pt`), Arabic (`ar`, RTL), Indonesian (`id`), Vietnamese (`vi`), and Russian (`ru`). Downloaded via Chrome's on-device Translator API when available or `/api/translate` (Cloudflare Workers AI Meta M2M100, optional LibreTranslate, or MyMemory fallback), then cached in browser `localStorage` for offline use.
+
+### Does Vayu give medical advice?
+No. Air readings, alerts, guidance strips, and route ratings are comparative decision-support context only. They are not diagnostic tools, clinical advice, treatment instructions, emergency alerts, or personal exposure measurements.
+
+### What data does Vayu store?
+Vayu has no user accounts and no Vayu-managed user database. All state lives in browser `localStorage` on the user's device:
+- Onboarding completion, profile name, language choice, units, alert thresholds, sample-data switch, and active home sky theme.
+- Saved places, active place, cached air readings, recent search picks, and downloaded language packs.
+- `vayu.lastFix`: last GPS fix rounded to 2 decimals (~1 km), with timestamp; used to rank nearby search results and ignored after 24 hours.
+- `vayu.placePicks`: up to 60 places picked in Routes search so usual spots rank first; never leaves the device.
+- Last fetched route results for quick instant display while refreshing.
+
+Clearing site data in browser settings or using **Clear data** in the You tab deletes Vayu keys on that device.
+
+### What leaves the device when I use live features?
+- **Cloudflare Pages**: hosts the app and runs same-origin `/api/*` adapters.
+- **OpenRouteService**: receives route origin, destination, travel mode (`walk` or `cycle`), and alternatives server-to-server.
+- **data.gov.in / CPCB**: supplies official monitor records server-to-server; the API key stays strictly server-side.
+- **Open-Meteo**: receives coordinates for modeled PM2.5, air-quality context, and forecasts.
+- **Photon (komoot)**: receives search queries and a ranking point rounded to 2 decimals server-side.
+- **CARTO & OpenStreetMap**: serve basemap styles and tiles for the viewed map area.
+
+### How are API keys protected?
+`OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` are Cloudflare Pages server-side secrets. They are never bundled in client code, `VITE_*` variables, or browser storage.
+
+## Evidence taxonomy
+
+- **Observed**: Usable CPCB / `data.gov.in` monitor record with station and timestamp lineage.
+- **Modeled**: Open-Meteo coordinate-based grid estimate. Never presented as a physical sensor or station.
+- **Mixed**: Route rating combining both observed monitor samples and modeled samples.
+- **Cached**: Prior browser or HTTP cached result preserving its original observed or modeled lineage.
+- **Demo**: Static illustrative fixture, never live environmental data.
+- **Empty**: Successful monitor request that returned no usable record. Never means clean air.
+- **Unavailable**: Upstream failure, timeout, rate limit, or missing secret. Never displayed as zero or clean air.
+
+## Architecture & app sections
+
+- **Frontend**: React 18, TypeScript (strict), Vite 6, Tailwind CSS 4, Motion, MapLibre GL JS (vendored MapCN component), `vite-plugin-pwa`.
+- **Mobile UI layout**: Organized under `src/app/mobile/` (`AppShell.tsx`, `PhoneStage.tsx`, `theme.ts`, `pigments.ts`, `chrome/`, `today/`, `routes/`, `trends/`, `you/`, `onboarding/`, `search/`, `themes/`, `chart/`).
+- **Watch companion**: Available at `#/watch` (Apple Watch and Galaxy Watch companion views sharing live air data and route handoff).
+- **App tabs**:
+  - **Today** (`/?tab=today`): Current air sky, AQI reading, interactive hour dial, guidance verdict, 24-hour / 3-day curve, pollutant breakdown, and freshness sheet.
+  - **Routes** (`/?tab=routes`): Full-bleed MapLibre map with a three-detent bottom sheet comparing up to 3 walking or cycling routes colored by relative PM2.5 band.
+  - **Trends** (`/?tab=trends`): 3-day forecast curve, best outdoor window today and tomorrow, 7-day bars, and pollutant ledger with provenance tags.
+  - **You** (`/?tab=you`): Profile name, language chips and offline pack manager, saved places, home sky theme picker (Calm, Bloom, Horizon), units, alert thresholds, sample-data switch, privacy/terms/sources sheets, local data reset, and version footer (`Vayu v3.0`).
+
+### Same-origin Cloudflare Pages Functions
+
+All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origin checks, method checks, small body limits, and per-IP rate budgets) and are **not** a public third-party API:
+
+- `POST /api/routes`: OpenRouteService walking/cycling route fetching, CPCB/Open-Meteo PM2.5 rating, and corridor environment enrichment.
+- `GET /api/air-monitors`: Official CPCB / `data.gov.in` real-time station monitor records.
+- `GET /api/places`: Photon geocoding proxy with intent parsing and proximity ranking.
+- `GET /api/reverse`: Reverse-locality naming proxy via Photon.
+- `POST /api/translate`: Edge translation endpoint for downloadable language packs (isolate LRU cache → Workers AI `@cf/meta/m2m100-1.2b` → optional LibreTranslate → MyMemory fallback).
+- `GET /api/geo`: Approximate city/region/country/timezone from Cloudflare edge headers (no permission prompt).
+
+## Privacy & terms summary
+
+- **Local-first**: no login, no account tracking, no Vayu-managed user database.
+- **Location permission**: requested only after an explicit user tap; silent ranking reads occur only when permission is already granted.
+- **Not medical or navigation advice**: informational decision support only; do not rely on Vayu for clinical care, emergencies, road legality, live traffic, or turn-by-turn navigation.
+- **Provided as-is**: upstream outages or rate limits may leave readings or routes unavailable.
+
+## Attributions
+
+- [data.gov.in real-time AQI](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations)
+- [CPCB NAAQS 2019](https://cpcb.nic.in/upload/NAAQS_2019.pdf)
+- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+- [OpenRouteService](https://openrouteservice.org/)
+- [Photon by komoot](https://photon.komoot.io/)
+- [MapLibre GL JS (BSD 3-Clause)](https://maplibre.org/maplibre-gl-js/docs/)
+- [MapCN](https://mapcn.dev/)
+- [CARTO attributions](https://carto.com/attributions)
+- [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright)
+
+## Key URLs
+
+- [Vayu app](https://vayu.soumik.design/)
+- [Privacy policy](https://vayu.soumik.design/privacy)
+- [Terms of use](https://vayu.soumik.design/terms)
+- [Short LLM map](https://vayu.soumik.design/llms.txt)
+- [Sitemap](https://vayu.soumik.design/sitemap.xml)
+- [Creator — Soumik](https://soumik.design/)
+- [Source repository](https://github.com/emSoumik/vayu)

@@ -73,12 +73,17 @@ export function parsePlaces(raw: string): SavedPlace[] {
   return places.length ? places : DEFAULT_PLACES;
 }
 
+let placeSeq = 0;
+
 export function PlacesProvider({ children }: { children: ReactNode }) {
-  const [firstVisit] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      readStorage<string | null>(PLACE_STORAGE_KEY, null) === null,
-  );
+  const [firstVisit] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(PLACE_STORAGE_KEY) === null;
+    } catch {
+      return false;
+    }
+  });
   const [places, setPlaces] = useState<SavedPlace[]>(() =>
     readStorage(PLACE_STORAGE_KEY, DEFAULT_PLACES, parsePlaces),
   );
@@ -119,7 +124,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       setActiveId(existing.id);
       return result;
     }
-    const created = { ...place, id: `place-${Date.now().toString(36)}` };
+    const created = { ...place, id: `place-${Date.now().toString(36)}-${++placeSeq}` };
     placesRef.current = [...placesRef.current, created];
     setPlaces(placesRef.current);
     setActiveId(created.id);
@@ -130,7 +135,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     if (!isCoordinate(place)) return null;
     const existing = findDuplicatePlace(placesRef.current, place);
     if (existing) return existing;
-    const created = { ...place, id: `place-${Date.now().toString(36)}` };
+    const created = { ...place, id: `place-${Date.now().toString(36)}-${++placeSeq}` };
     placesRef.current = [...placesRef.current, created];
     setPlaces(placesRef.current);
     return created;
@@ -151,9 +156,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [firstVisit, addAndActivate, addPlace, initialActiveId]);
 
   const removePlace = useCallback((id: string) => {
-    setPlaces((current) =>
-      current.length > 1 ? current.filter((p) => p.id !== id) : current,
-    );
+    if (placesRef.current.length <= 1) return;
+    placesRef.current = placesRef.current.filter((p) => p.id !== id);
+    setPlaces(placesRef.current);
   }, []);
 
   const value = useMemo(

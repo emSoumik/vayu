@@ -132,13 +132,15 @@ vi.mock('maplibre-gl', () => ({
   Popup: MockPopup,
   setWorkerUrl: vi.fn(),
 }));
-vi.mock('../../app/lib/routes', () => ({ loadRoutes: vi.fn() }));
-vi.mock('../../app/lib/air/monitors', () => ({ loadAirMonitors: vi.fn() }));
+vi.mock('../../app/lib/routes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../app/lib/routes')>()),
+  loadRoutes: vi.fn(),
+}));
 
 import { loadRoutes } from '../../app/lib/routes';
-import { loadAirMonitors } from '../../app/lib/air/monitors';
+import { LanguageProvider } from '../../app/context/LanguageContext';
 import { PlacesProvider } from '../../app/context/PlacesContext';
-import { RoutesScreen } from '../../app/mobile/screens/RoutesScreen';
+import { RoutesTab } from '../../app/mobile/routes/Routes';
 import {
   Map,
   MapControls,
@@ -327,50 +329,40 @@ describe('Routes tab lifecycle', () => {
     markerRecords.splice(0);
     popupRecords.splice(0);
     vi.mocked(loadRoutes).mockReset();
-    vi.mocked(loadAirMonitors).mockReset();
     vi.mocked(loadRoutes).mockImplementation(
-      () => new Promise<never>(() => undefined),
-    );
-    vi.mocked(loadAirMonitors).mockImplementation(
       () => new Promise<never>(() => undefined),
     );
   });
 
-  it('stops each Routes map and aborts its route and monitor work before the next start', async () => {
+  it('aborts in-flight route work when unmounted and starts fresh on remount', async () => {
     const { rerender } = render(
-      <PlacesProvider>
-        <RoutesScreen />
-      </PlacesProvider>,
+      <LanguageProvider>
+        <PlacesProvider>
+          <RoutesTab />
+        </PlacesProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => expect(loadRoutes).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(loadAirMonitors).toHaveBeenCalledTimes(1));
 
     const firstRouteSignal = vi.mocked(loadRoutes).mock.calls[0]?.[0].signal;
-    const firstMonitorSignal =
-      vi.mocked(loadAirMonitors).mock.calls[0]?.[0].signal;
-    if (!firstRouteSignal || !firstMonitorSignal)
-      throw new Error('Routes did not create both abortable requests.');
+    if (!firstRouteSignal)
+      throw new Error('Routes did not create an abortable request.');
     rerender(<></>);
     await waitFor(() => expect(firstRouteSignal.aborted).toBe(true));
-    expect(firstMonitorSignal.aborted).toBe(true);
 
     rerender(
-      <PlacesProvider>
-        <RoutesScreen />
-      </PlacesProvider>,
+      <LanguageProvider>
+        <PlacesProvider>
+          <RoutesTab />
+        </PlacesProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => expect(loadRoutes).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(loadAirMonitors).toHaveBeenCalledTimes(2));
 
     const secondRouteSignal = vi.mocked(loadRoutes).mock.calls[1]?.[0].signal;
-    const secondMonitorSignal =
-      vi.mocked(loadAirMonitors).mock.calls[1]?.[0].signal;
-    if (!secondRouteSignal || !secondMonitorSignal)
-      throw new Error(
-        'Restarted Routes did not create both abortable requests.',
-      );
+    if (!secondRouteSignal)
+      throw new Error('Restarted Routes did not create an abortable request.');
     rerender(<></>);
     await waitFor(() => expect(secondRouteSignal.aborted).toBe(true));
-    expect(secondMonitorSignal.aborted).toBe(true);
   });
 });

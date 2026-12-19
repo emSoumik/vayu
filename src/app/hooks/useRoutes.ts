@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   loadRoutes,
   type RouteLoadResult,
@@ -78,6 +78,14 @@ export function useRoutes(
   const currentKey = routeCacheKey(oLat, oLng, dLat, dLng, mode);
   const requestKey = `${currentKey}#${refreshNonce}`;
 
+  const lastNonceRef = useRef<{ key: string; nonce: number }>({
+    key: currentKey,
+    nonce: refreshNonce,
+  });
+  const shouldBypassCache =
+    refreshNonce !== lastNonceRef.current.nonce &&
+    currentKey === lastNonceRef.current.key;
+
   const [record, setRecord] = useState<{ key: string; state: RoutesState }>(() => {
     if (!enabled || (oLat === dLat && oLng === dLng) || refreshNonce > 0) {
       return { key: requestKey, state: { status: 'idle' } };
@@ -88,6 +96,10 @@ export function useRoutes(
 
   useEffect(() => {
     if (!enabled) return;
+    const isExplicitRetry =
+      refreshNonce !== lastNonceRef.current.nonce &&
+      currentKey === lastNonceRef.current.key;
+    lastNonceRef.current = { key: currentKey, nonce: refreshNonce };
     if (oLat === dLat && oLng === dLng) {
       setRecord({
         key: requestKey,
@@ -100,7 +112,7 @@ export function useRoutes(
       });
       return;
     }
-    if (refreshNonce === 0) {
+    if (!isExplicitRetry) {
       const cached = readClientCache(currentKey);
       if (cached) {
         setRecord({ key: requestKey, state: cached });
@@ -135,7 +147,7 @@ export function useRoutes(
       message: 'Start and destination are the same place.',
     };
   }
-  if (refreshNonce === 0) {
+  if (!shouldBypassCache) {
     const cached = readClientCache(currentKey);
     if (cached) return cached;
   }

@@ -229,6 +229,7 @@ export interface SearchOptions {
 }
 
 const CACHE_MS = 5 * 60_000;
+const MAX_SEARCH_CACHE = 64;
 const cache = new Map<string, { at: number; rows: GeoPlace[] }>();
 /** Test hook. */
 export function clearSearchCache(): void {
@@ -238,13 +239,22 @@ export function clearSearchCache(): void {
 async function fetchRows(name: string, lang: Lang, opts: SearchOptions): Promise<GeoPlace[]> {
   const key = `${lang}|${normaliseText(name)}`;
   const cached = opts.fetch ? undefined : cache.get(key);
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.rows;
+  if (cached) {
+    if (Date.now() - cached.at < CACHE_MS) return cached.rows;
+    cache.delete(key);
+  }
   const doFetch = opts.fetch ?? fetch;
   const url = `${GEOCODING_URL}?name=${encodeURIComponent(name)}&count=${REQUEST_COUNT}&language=${lang}&format=json`;
   const res = await doFetch(url, { signal: opts.signal });
   if (!res.ok) throw new Error(`City search failed (${res.status}).`);
   const rows = normaliseGeoResults(await res.json());
-  if (!opts.fetch) cache.set(key, { at: Date.now(), rows });
+  if (!opts.fetch) {
+    if (cache.size >= MAX_SEARCH_CACHE && !cache.has(key)) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) cache.delete(oldest);
+    }
+    cache.set(key, { at: Date.now(), rows });
+  }
   return rows;
 }
 

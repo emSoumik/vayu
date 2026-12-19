@@ -32,7 +32,7 @@ export interface BuiltInLangInfo extends LangInfo {
 
 export const BUILTIN_LANGS: readonly BuiltInLangInfo[] = [
   { code: 'en', native: 'English', english: 'English', locale: 'en-IN', dir: 'ltr', region: 'builtIn', builtIn: true },
-  { code: 'hi', native: 'हिन्दी', english: 'Hindi', locale: 'hi-IN', dir: 'ltr', region: 'builtIn', builtIn: true },
+  { code: 'hi', native: 'हिन्दी', english: 'Hindi', locale: 'hi-IN', dir: 'ltr', region: 'builtIn', builtIn: true, fontFamily: 'Noto+Sans+Devanagari:wght@400;500;600' },
 ];
 
 export const AVAILABLE_LANGS: readonly LangInfo[] = [
@@ -41,7 +41,7 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
   { code: 'ta', native: 'தமிழ்', english: 'Tamil', locale: 'ta-IN', dir: 'ltr', region: 'indian', corePack: true, fontFamily: 'Noto+Sans+Tamil:wght@400;500;600' },
   { code: 'te', native: 'తెలుగు', english: 'Telugu', locale: 'te-IN', dir: 'ltr', region: 'indian', corePack: true, fontFamily: 'Noto+Sans+Telugu:wght@400;500;600' },
   { code: 'bn', native: 'বাংলা', english: 'Bengali', locale: 'bn-IN', dir: 'ltr', region: 'indian', corePack: true, fontFamily: 'Noto+Sans+Bengali:wght@400;500;600' },
-  { code: 'mr', native: 'मराठी', english: 'Marathi', locale: 'mr-IN', dir: 'ltr', region: 'indian', corePack: true },
+  { code: 'mr', native: 'मराठी', english: 'Marathi', locale: 'mr-IN', dir: 'ltr', region: 'indian', corePack: true, fontFamily: 'Noto+Sans+Devanagari:wght@400;500;600' },
   { code: 'gu', native: 'ગુજરાતી', english: 'Gujarati', locale: 'gu-IN', dir: 'ltr', region: 'indian', fontFamily: 'Noto+Sans+Gujarati:wght@400;500;600' },
   { code: 'ml', native: 'മലയാളം', english: 'Malayalam', locale: 'ml-IN', dir: 'ltr', region: 'indian', fontFamily: 'Noto+Sans+Malayalam:wght@400;500;600' },
   { code: 'pa', native: 'ਪੰਜਾਬੀ', english: 'Punjabi', locale: 'pa-IN', dir: 'ltr', region: 'indian', fontFamily: 'Noto+Sans+Gurmukhi:wght@400;500;600' },

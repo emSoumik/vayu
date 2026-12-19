@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
-import V3 from './prototype/V3';
+import AppShell from './AppShell';
 
 const PHONE_W = 393;
 const PHONE_H = 852;
@@ -77,16 +77,12 @@ export function PhoneStage() {
       <div
         style={{
           position: 'fixed',
-          top: 0,
-          bottom: 0,
-          // Landscape on a notched phone: keep content out of the sensor housing.
-          left: 'env(safe-area-inset-left, 0px)',
-          right: 'env(safe-area-inset-right, 0px)',
+          inset: 0,
           overflow: 'hidden',
           overscrollBehavior: 'none',
         }}
       >
-        <V3 framed={false} />
+        <AppShell framed={false} />
       </div>
     );
   }
@@ -142,7 +138,7 @@ export function PhoneStage() {
               background: '#000',
             }}
           >
-            <V3 framed />
+            <AppShell framed />
             <div
               aria-hidden="true"
               style={{
@@ -155,6 +151,7 @@ export function PhoneStage() {
                 borderRadius: 999,
                 background: '#000',
                 zIndex: 95,
+                pointerEvents: 'none',
               }}
             />
             <div

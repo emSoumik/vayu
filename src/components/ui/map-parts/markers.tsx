@@ -182,8 +182,10 @@ function MapMarker({
     pitchAlignment,
   ]);
 
+  const markerContextValue = useMemo(() => ({ marker, map }), [marker, map]);
+
   return (
-    <MarkerContext.Provider value={{ marker, map }}>
+    <MarkerContext.Provider value={markerContextValue}>
       {children}
     </MarkerContext.Provider>
   );
@@ -266,6 +268,7 @@ function MarkerPopup({
 
     return () => {
       marker.setPopup(null);
+      popup.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);

@@ -137,25 +137,37 @@ export function tilesForCorridor(
   return { z: 12, tiles: [{ z: 12, x, y }] };
 }
 
-function readVarint(buf: Uint8Array, start: number): [number, number] {
+let varintPos = 0;
+
+function readVarintFast(buf: Uint8Array, start: number): number {
   let val = 0;
   let shift = 0;
   let pos = start;
-  while (pos < buf.length) {
+  while (pos < buf.length && shift <= 35) {
     const byte = buf[pos++];
-    val += (byte & 0x7f) * 2 ** shift;
-    if ((byte & 0x80) === 0) return [val, pos];
+    val += (byte & 0x7f) * (shift < 28 ? 1 << shift : 2 ** shift);
+    if ((byte & 0x80) === 0) {
+      varintPos = pos;
+      return val;
+    }
     shift += 7;
   }
-  return [val, pos];
+  while (pos < buf.length && (buf[pos++] & 0x80) !== 0) {
+    // Drain malformed oversized varints without looping or overflowing to Infinity.
+  }
+  varintPos = pos;
+  return val;
 }
 
 function skipWireField(buf: Uint8Array, pos: number, wire: number): number {
-  if (wire === 0) return readVarint(buf, pos)[1];
+  if (wire === 0) {
+    readVarintFast(buf, pos);
+    return varintPos;
+  }
   if (wire === 1) return pos + 8;
   if (wire === 2) {
-    const [len, next] = readVarint(buf, pos);
-    return next + len;
+    const len = readVarintFast(buf, pos);
+    return varintPos + len;
   }
   if (wire === 5) return pos + 4;
   return buf.length;
@@ -163,15 +175,17 @@ function skipWireField(buf: Uint8Array, pos: number, wire: number): number {
 
 const zigzag = (n: number): number => (n >>> 1) ^ -(n & 1);
 
-function readStringValue(buf: Uint8Array, start: number, end: number): string | null {
+function readStringRange(buf: Uint8Array, start: number, end: number): [number, number] | null {
   let pos = start;
   while (pos < end) {
-    const [tag, p1] = readVarint(buf, pos);
+    const tag = readVarintFast(buf, pos);
+    const p1 = varintPos;
     const field = tag >> 3;
     const wire = tag & 7;
     if (field === 1 && wire === 2) {
-      const [len, p2] = readVarint(buf, p1);
-      return DECODER.decode(buf.subarray(p2, p2 + len));
+      const len = readVarintFast(buf, p1);
+      const p2 = varintPos;
+      return [p2, p2 + len];
     }
     pos = skipWireField(buf, p1, wire);
   }
@@ -319,7 +333,8 @@ function rasterizeFeatureGeometry(
   target: TileTarget,
 ): void {
   const scale = CORRIDOR_GRID_SIZE / extent;
-  const rings: [number, number][][] = [];
+  const isPolygon = geom.type === 3;
+  const rings: [number, number][][] | null = isPolygon ? [] : null;
   let ring: [number, number][] | null = null;
   let gp = geom.start;
   let cx = 0;
@@ -328,39 +343,40 @@ function rasterizeFeatureGeometry(
   let sy = 0;
 
   while (gp < geom.end) {
-    const [cmdInt, p1] = readVarint(buf, gp);
-    gp = p1;
+    const cmdInt = readVarintFast(buf, gp);
+    gp = varintPos;
     const cmd = cmdInt & 7;
     const count = cmdInt >> 3;
     if (cmd === 1 || cmd === 2) {
       for (let i = 0; i < count; i += 1) {
-        const [dx, p2] = readVarint(buf, gp);
-        const [dy, p3] = readVarint(buf, p2);
-        gp = p3;
+        const dx = readVarintFast(buf, gp);
+        const dy = readVarintFast(buf, varintPos);
+        gp = varintPos;
         const nx = cx + zigzag(dx);
         const ny = cy + zigzag(dy);
         if (cmd === 1) {
-          if (ring && ring.length > 0) rings.push(ring);
-          ring = [[nx, ny]];
+          if (isPolygon && ring && ring.length > 0) rings!.push(ring);
+          if (isPolygon) ring = [[nx, ny]];
           sx = nx;
           sy = ny;
-        } else {
-          if (geom.type === 2) drawGridLine(target.grid, scale, cx, cy, nx, ny, geom.bit);
+        } else if (isPolygon) {
           if (ring) ring.push([nx, ny]);
+        } else {
+          drawGridLine(target.grid, scale, cx, cy, nx, ny, geom.bit);
         }
         cx = nx;
         cy = ny;
       }
-    } else if (cmd === 7 && ring) {
+    } else if (cmd === 7 && isPolygon && ring) {
       ring.push([sx, sy]);
-      rings.push(ring);
+      rings!.push(ring);
       ring = null;
     }
   }
-  if (ring && ring.length > 0) rings.push(ring);
+  if (isPolygon && ring && ring.length > 0) rings!.push(ring);
 
-  if (geom.type === 3 && rings.length > 0) {
-    const box = fillGridPolygon(target.grid, scale, rings, geom.bit);
+  if (isPolygon && rings!.length > 0) {
+    const box = fillGridPolygon(target.grid, scale, rings!, geom.bit);
     if (box && (geom.bit & (ENV_PARK | ENV_WOOD))) {
       const area = (box.maxX - box.minX) * (box.maxY - box.minY);
       if (area >= 140 * 140) {
@@ -385,19 +401,21 @@ function parseLayer(
   let name = '';
   let extent = 4096;
   const keys: string[] = [];
-  const vals: (string | null)[] = [];
+  const valRanges: Array<[number, number] | null> = [];
   const features: Array<[number, number]> = [];
 
   while (lp < end) {
-    const [tag, p1] = readVarint(buf, lp);
+    const tag = readVarintFast(buf, lp);
+    const p1 = varintPos;
     const field = tag >> 3;
     const wire = tag & 7;
     if (field === 5 && wire === 0) {
-      const [v, p2] = readVarint(buf, p1);
+      const v = readVarintFast(buf, p1);
       extent = v || 4096;
-      lp = p2;
+      lp = varintPos;
     } else if (wire === 2) {
-      const [len, p2] = readVarint(buf, p1);
+      const len = readVarintFast(buf, p1);
+      const p2 = varintPos;
       const fend = p2 + len;
       if (field === 1) {
         name = DECODER.decode(buf.subarray(p2, fend));
@@ -407,7 +425,7 @@ function parseLayer(
       } else if (field === 3) {
         keys.push(DECODER.decode(buf.subarray(p2, fend)));
       } else if (field === 4) {
-        vals.push(readStringValue(buf, p2, fend));
+        valRanges.push(readStringRange(buf, p2, fend));
       }
       lp = fend;
     } else {
@@ -419,6 +437,16 @@ function parseLayer(
   const kClass = keys.indexOf('class');
   const kSub = keys.indexOf('subclass');
   const kBrunnel = keys.indexOf('brunnel');
+  // Decode only string values referenced by class, subclass, or brunnel — skipping thousands of localized street names.
+  const valCache = new Map<number, string | null>();
+  const decodeVal = (idx: number): string | null => {
+    const hit = valCache.get(idx);
+    if (hit !== undefined) return hit;
+    const range = valRanges[idx];
+    const decoded = range ? DECODER.decode(buf.subarray(range[0], range[1])) : null;
+    valCache.set(idx, decoded);
+    return decoded;
+  };
 
   for (const [fs, fe] of features) {
     let fp = fs;
@@ -430,25 +458,26 @@ function parseLayer(
     let geomEnd = -1;
 
     while (fp < fe) {
-      const [tag, p1] = readVarint(buf, fp);
+      const tag = readVarintFast(buf, fp);
+      const p1 = varintPos;
       const field = tag >> 3;
       const wire = tag & 7;
       if (field === 3 && wire === 0) {
-        const [v, p2] = readVarint(buf, p1);
-        geomType = v;
-        fp = p2;
+        geomType = readVarintFast(buf, p1);
+        fp = varintPos;
       } else if (wire === 2) {
-        const [len, p2] = readVarint(buf, p1);
+        const len = readVarintFast(buf, p1);
+        const p2 = varintPos;
         const fend = p2 + len;
         if (field === 2) {
           let tp = p2;
           while (tp < fend) {
-            const [k, tp1] = readVarint(buf, tp);
-            const [v, tp2] = readVarint(buf, tp1);
-            tp = tp2;
-            if (k === kClass) cls = vals[v] ?? null;
-            else if (k === kSub) sub = vals[v] ?? null;
-            else if (k === kBrunnel) brunnel = vals[v] ?? null;
+            const k = readVarintFast(buf, tp);
+            const v = readVarintFast(buf, varintPos);
+            tp = varintPos;
+            if (k === kClass) cls = decodeVal(v);
+            else if (k === kSub) sub = decodeVal(v);
+            else if (k === kBrunnel) brunnel = decodeVal(v);
           }
         } else if (field === 4) {
           geomStart = p2;
@@ -491,11 +520,13 @@ export function rasterizeCorridorTile(
   };
   let pos = 0;
   while (pos < bytes.length) {
-    const [tag, p1] = readVarint(bytes, pos);
+    const tag = readVarintFast(bytes, pos);
+    const p1 = varintPos;
     const field = tag >> 3;
     const wire = tag & 7;
     if (field === 3 && wire === 2) {
-      const [len, p2] = readVarint(bytes, p1);
+      const len = readVarintFast(bytes, p1);
+      const p2 = varintPos;
       parseLayer(bytes, p2, p2 + len, target);
       pos = p2 + len;
     } else {

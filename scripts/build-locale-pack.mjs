@@ -27,19 +27,19 @@ async function loadCatalog() {
   const entry = `
     import { STRINGS } from './src/app/i18n/strings.ts';
     import { getSourceCatalog } from './src/app/i18n/sourceCatalog.ts';
-    import { LEDGER_COPY } from './src/app/mobile/prototype/V3/bottom/a/copy.ts';
-    import { COPY as B_COPY } from './src/app/mobile/prototype/V3/bottom/b/copy.ts';
-    import { COPY as C_COPY } from './src/app/mobile/prototype/V3/bottom/c/copy.ts';
-    import { UCOPY } from './src/app/mobile/prototype/V3/bottom/u/copy.ts';
-    import { CHART_COPY } from './src/app/mobile/prototype/V3/chart/impl/copy.ts';
+    import { LEDGER_COPY } from './src/app/mobile/today/sections/ledgerCopy.ts';
+    import { COPY as B_COPY } from './src/app/mobile/today/sections/driverCopy.ts';
+    import { COPY as C_COPY } from './src/app/mobile/today/sections/guideCopy.ts';
+    import { UCOPY } from './src/app/mobile/today/sections/forYouCopy.ts';
+    import { CHART_COPY } from './src/app/mobile/chart/impl/copy.ts';
     import {
       ADVICE_TEMPLATES, FOLLOW_TEMPLATES, LEAD_TEMPLATES, WHEN_NOW, WHEN_PART, WHEN_STATIC,
-    } from './src/app/mobile/prototype/V3/headline/copy.ts';
-    import { ONB } from './src/app/mobile/prototype/V3/onboarding/copy.ts';
-    import { ROUTE_COPY } from './src/app/mobile/prototype/V3/routes/copy.ts';
-    import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from './src/app/mobile/prototype/V3/search/copy.ts';
-    import { THEME_COPY } from './src/app/mobile/prototype/V3/themes/copy.ts';
-    import { YOU_COPY } from './src/app/mobile/prototype/V3/you/copy.ts';
+    } from './src/app/mobile/today/headline/copy.ts';
+    import { ONB } from './src/app/mobile/onboarding/copy.ts';
+    import { ROUTE_COPY } from './src/app/mobile/routes/copy.ts';
+    import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from './src/app/mobile/search/copy.ts';
+    import { THEME_COPY } from './src/app/mobile/themes/copy.ts';
+    import { YOU_COPY } from './src/app/mobile/you/copy.ts';
     export const catalog = getSourceCatalog();
     export const strings = STRINGS;
     export const tables = [

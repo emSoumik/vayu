@@ -101,9 +101,11 @@ export function useAirQuality(location: AirLocation): UseAirQuality {
   );
 
   const refresh = useCallback(() => {
-    fetchStandalone(true);
+    if (sample) return;
+    clearAirQualityCache({ latitude, longitude, name, id, timeZone: placeZone });
+    setState((prev) => ({ ...prev, loading: true }));
     refreshAirHistory();
-  }, [fetchStandalone]);
+  }, [latitude, longitude, name, id, placeZone, sample]);
 
   useEffect(() => {
     if (sample) {

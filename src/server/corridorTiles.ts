@@ -9,6 +9,7 @@ import {
   TtlCache,
   fetchJsonWithTimeout,
   nonEmptyString,
+  raceAbortSignal,
   withTimeout,
 } from './http';
 
@@ -21,6 +22,19 @@ const OPENFREEMAP_TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
 const TILE_TIMEOUT_MS = 3_500;
 const TILE_TEMPLATE_TTL_MS = 6 * 60 * 60 * 1000;
 const TILE_FAILURE_COOLDOWN_MS = 60 * 1000;
+
+function isAllowedTileTemplate(url: string): boolean {
+  try {
+    const parsed = new URL(url.replace(/\{[zxy]\}/g, '0'));
+    return (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'tiles.openfreemap.org' ||
+        parsed.hostname.endsWith('.openfreemap.org'))
+    );
+  } catch {
+    return false;
+  }
+}
 
 const corridorTileCache = new TtlCache<CorridorTileGrid>(
   24 * 60 * 60 * 1000,
@@ -45,18 +59,20 @@ async function resolveTileTemplate(signal: AbortSignal): Promise<string | null> 
     return tileTemplateCache.value;
   }
   if (now < tileTemplateFailedUntil) return null;
-  if (inFlightTileTemplate) return inFlightTileTemplate;
+  if (inFlightTileTemplate) {
+    return raceAbortSignal(inFlightTileTemplate, signal).catch(() => null);
+  }
 
   const work = (async (): Promise<string | null> => {
     try {
       const { response, payload } = await fetchJsonWithTimeout<{ tiles?: unknown }>(
         OPENFREEMAP_TILEJSON_URL,
-        { headers: { accept: 'application/json' }, signal },
+        { headers: { accept: 'application/json' } },
         TILE_TIMEOUT_MS,
       );
       const first =
         response.ok && Array.isArray(payload?.tiles) ? payload.tiles[0] : null;
-      if (!nonEmptyString(first)) {
+      if (!nonEmptyString(first) || !isAllowedTileTemplate(first)) {
         tileTemplateFailedUntil = Date.now() + TILE_FAILURE_COOLDOWN_MS;
         return null;
       }
@@ -66,9 +82,7 @@ async function resolveTileTemplate(signal: AbortSignal): Promise<string | null> 
       };
       return first;
     } catch {
-      if (!signal.aborted) {
-        tileTemplateFailedUntil = Date.now() + TILE_FAILURE_COOLDOWN_MS;
-      }
+      tileTemplateFailedUntil = Date.now() + TILE_FAILURE_COOLDOWN_MS;
       return null;
     } finally {
       inFlightTileTemplate = null;
@@ -76,7 +90,7 @@ async function resolveTileTemplate(signal: AbortSignal): Promise<string | null> 
   })();
 
   inFlightTileTemplate = work;
-  return work;
+  return raceAbortSignal(work, signal).catch(() => null);
 }
 
 async function loadSingleTile(
@@ -90,7 +104,7 @@ async function loadSingleTile(
   const cached = corridorTileCache.get(key);
   if (cached) return cached;
   const existing = inFlightTiles.get(key);
-  if (existing) return existing;
+  if (existing) return raceAbortSignal(existing, signal).catch(() => null);
 
   const url = template
     .replace('{z}', String(z))
@@ -108,7 +122,7 @@ async function loadSingleTile(
           corridorTileCache.set(key, grid);
           return grid;
         },
-        signal,
+        undefined,
         TILE_TIMEOUT_MS,
       );
     } catch {
@@ -119,7 +133,7 @@ async function loadSingleTile(
   })();
 
   inFlightTiles.set(key, work);
-  return work;
+  return raceAbortSignal(work, signal).catch(() => null);
 }
 
 export async function loadCorridorTiles(

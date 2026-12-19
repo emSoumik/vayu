@@ -44,14 +44,28 @@ const isPick = (value: unknown): value is PlacePick => {
   );
 };
 
+let cachedRaw: string | null | undefined;
+let cachedPicks: PlacePick[] = [];
+
 /** Every valid stored pick; anything unreadable is ignored (never throws). */
 export function readPicks(): PlacePick[] {
-  const raw = readStorage<unknown>(PICKS_STORAGE_KEY, []);
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter(isPick)
-    .map((p) => ({ ...p, tokens: p.tokens.filter((t): t is string => typeof t === 'string').slice(0, MAX_TOKENS) }))
-    .slice(0, MAX_PICKS);
+  if (typeof window === 'undefined') return [];
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(PICKS_STORAGE_KEY);
+  } catch {
+    return [];
+  }
+  if (raw === cachedRaw) return cachedPicks;
+  cachedRaw = raw;
+  const parsed = raw ? readStorage<unknown>(PICKS_STORAGE_KEY, []) : [];
+  cachedPicks = Array.isArray(parsed)
+    ? parsed
+        .filter(isPick)
+        .map((p) => ({ ...p, tokens: p.tokens.filter((t): t is string => typeof t === 'string').slice(0, MAX_TOKENS) }))
+        .slice(0, MAX_PICKS)
+    : [];
+  return cachedPicks;
 }
 
 export interface PickedPlace {

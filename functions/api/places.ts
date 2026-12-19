@@ -25,13 +25,16 @@ export async function photon(path: string, params: Record<string, string | reado
   }
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), timeoutMs);
-  signal.addEventListener('abort', () => timeout.abort(), { once: true });
+  const onAbort = () => timeout.abort();
+  if (signal.aborted) onAbort();
+  else signal.addEventListener('abort', onAbort, { once: true });
   try {
     const res = await fetch(url, { signal: timeout.signal, headers: { 'user-agent': 'Vayu/0.1 (air-aware routes)', accept: 'application/json' } });
     if (!res.ok) throw new Error(`photon ${res.status}`);
     return await res.json();
   } finally {
     clearTimeout(timer);
+    signal.removeEventListener('abort', onAbort);
   }
 }
 

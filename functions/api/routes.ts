@@ -225,6 +225,8 @@ export const onRequestPost = async ({
     [coordinates[0], [center.longitude, center.latitude], coordinates[1]],
     enrichmentController.signal,
   );
+  // Keep prefetch errors handled while enrichCandidates runs immediately via inFlightOpenMeteo dedupe.
+  void openMeteoPrefetch.catch(() => {});
   const tilesPromise = loadCorridorTiles(
     routeRequest.origin,
     routeRequest.destination,
@@ -288,14 +290,13 @@ export const onRequestPost = async ({
     routeRequest.mode,
   );
 
-  const prefetchedOpenMeteo = await openMeteoPrefetch;
   const enriched = await enrichCandidates(
     selected,
     routeRequest.mode,
     enrichmentController.signal,
     monitorsPromise,
-    prefetchedOpenMeteo,
   );
+  enrichmentController.abort();
   cleanupAbort();
 
   const usedValhalla = selected.some((item) => item.candidate.provider === 'valhalla');

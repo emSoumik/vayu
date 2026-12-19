@@ -224,7 +224,7 @@ export function removeInstalledPack(code: Lang): void {
 }
 
 export function isPackOutdated(pack: { version: string; stage?: PackStage }, currentVersion: string): boolean {
-  return pack.stage === 'core' || pack.version !== currentVersion;
+  return pack.stage === 'core' || (Boolean(currentVersion) && pack.version !== currentVersion);
 }
 
 /** O(1) hot-path lookup: built-ins first, then module-cached local pack. */

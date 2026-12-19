@@ -6,11 +6,11 @@
  *     trends, and sheets that install seamlessly in the background.
  */
 import { STRINGS, type StringKey } from './strings';
-import { LEDGER_COPY } from '../mobile/prototype/V3/bottom/a/copy';
-import { COPY as B_COPY } from '../mobile/prototype/V3/bottom/b/copy';
-import { COPY as C_COPY } from '../mobile/prototype/V3/bottom/c/copy';
-import { UCOPY } from '../mobile/prototype/V3/bottom/u/copy';
-import { CHART_COPY } from '../mobile/prototype/V3/chart/impl/copy';
+import { LEDGER_COPY } from '../mobile/today/sections/ledgerCopy';
+import { COPY as B_COPY } from '../mobile/today/sections/driverCopy';
+import { COPY as C_COPY } from '../mobile/today/sections/guideCopy';
+import { UCOPY } from '../mobile/today/sections/forYouCopy';
+import { CHART_COPY } from '../mobile/chart/impl/copy';
 import {
   ADVICE_TEMPLATES,
   FOLLOW_TEMPLATES,
@@ -18,12 +18,12 @@ import {
   WHEN_NOW,
   WHEN_PART,
   WHEN_STATIC,
-} from '../mobile/prototype/V3/headline/copy';
-import { ONB } from '../mobile/prototype/V3/onboarding/copy';
-import { ROUTE_COPY } from '../mobile/prototype/V3/routes/copy';
-import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from '../mobile/prototype/V3/search/copy';
-import { THEME_COPY } from '../mobile/prototype/V3/themes/copy';
-import { YOU_COPY } from '../mobile/prototype/V3/you/copy';
+} from '../mobile/today/headline/copy';
+import { ONB } from '../mobile/onboarding/copy';
+import { ROUTE_COPY } from '../mobile/routes/copy';
+import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from '../mobile/search/copy';
+import { THEME_COPY } from '../mobile/themes/copy';
+import { YOU_COPY } from '../mobile/you/copy';
 
 export interface SourceCatalog {
   version: string;

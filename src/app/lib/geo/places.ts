@@ -1,7 +1,7 @@
 /** Browser side of /api/places (any place: stations, restaurants, streets, areas) and /api/reverse (name for a point). */
 import type { Lang } from '../../i18n/strings';
 import { meetsMinQuery, type GeoPlace } from './search';
-import { localityFromPhoton, type Locality, type PlaceHit } from './photon';
+import type { Locality, PlaceHit } from './photon';
 
 export type { Locality, PlaceCategory, PlaceHit } from './photon';
 
@@ -32,7 +32,16 @@ export async function searchPlaceHits(
   return (body.results ?? []).map((h) => ({ id: h.id, name: h.name, area: h.area, latitude: h.latitude, longitude: h.longitude, kind: h.category, category: h.category, country: h.country, countryCode: h.countryCode }));
 }
 
+const MAX_RESOLVED_CACHE = 128;
 const resolved = new Map<string, Locality | null>();
+function cacheResolved(k: string, value: Locality | null): void {
+  if (resolved.has(k)) resolved.delete(k);
+  else if (resolved.size >= MAX_RESOLVED_CACHE) {
+    const oldest = resolved.keys().next().value;
+    if (oldest !== undefined) resolved.delete(oldest);
+  }
+  resolved.set(k, value);
+}
 const inflight = new Map<string, Promise<Locality | null>>();
 const key = (lat: number, lng: number, lang: Lang) => `${lang}|${lat.toFixed(4)},${lng.toFixed(4)}`;
 /** Bumped when the naming rules change, so day-long HTTP caches don't keep serving the old names. */
@@ -67,6 +76,7 @@ async function fallbackPhotonLocality(
   url.searchParams.set('radius', '3');
   const res = await fetchJsonWithTimeout(url, timeoutMs, fetchFn);
   if (!res.ok) return null;
+  const { localityFromPhoton } = await import('./photon');
   return localityFromPhoton(res.data, undefined, { lat: latitude, lon: longitude });
 }
 
@@ -99,11 +109,11 @@ export function reverseLocality(
         if (primary.ok) {
           const body = primary.data as { locality?: Locality | null };
           const locality = body.locality ?? null;
-          resolved.set(k, locality);
+          cacheResolved(k, locality);
           return locality;
         }
         const fallback = await fallbackPhotonLocality(latitude, longitude, lang, Math.max(2000, budget), fetchFn);
-        if (fallback) resolved.set(k, fallback);
+        if (fallback) cacheResolved(k, fallback);
         return fallback;
       })
       .finally(() => {

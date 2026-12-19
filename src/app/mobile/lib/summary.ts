@@ -1,6 +1,6 @@
 import type { AirDaySummary, AirHistoryPoint } from '../../lib/air';
 import type { AirReading } from '../../components/now/airReading';
-import { aqiTone, type Hue } from '../ui';
+import { aqiTone, type Hue } from '../pigments';
 
 /* ── Formatting ─────────────────────────────────────────────────────── */
 

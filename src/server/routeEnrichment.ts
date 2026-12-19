@@ -255,7 +255,7 @@ export async function enrichCandidates(
   mode: RouteTravelMode,
   signal: AbortSignal,
   monitorsPromise: Promise<AirMonitor[]>,
-  prefetchedOpenMeteo: ReadonlyMap<string, OpenMeteoCell | null>,
+  prefetchedOpenMeteo?: ReadonlyMap<string, OpenMeteoCell | null>,
 ): Promise<RouteOption[]> {
   const samples = selected.map(({ candidate }) =>
     sampleRouteEvenly(candidate.geometry, MAX_ROUTE_SAMPLES),

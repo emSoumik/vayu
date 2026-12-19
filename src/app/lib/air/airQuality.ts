@@ -89,6 +89,7 @@ export const CURRENT_AIR_FIELDS = [
   'european_aqi',
 ].join(',');
 
+const MAX_LIVE_AIR_CACHE = 64;
 const inFlightAir = new Map<string, Promise<AirQualityResult>>();
 const liveAirCache = new Map<
   string,
@@ -106,6 +107,11 @@ export function seedLiveAir(
 ): void {
   if (reading.source === 'demo') return;
   const key = airCoordKey(reading.location);
+  if (liveAirCache.has(key)) liveAirCache.delete(key);
+  else if (liveAirCache.size >= MAX_LIVE_AIR_CACHE) {
+    const oldest = liveAirCache.keys().next().value;
+    if (oldest !== undefined) liveAirCache.delete(oldest);
+  }
   liveAirCache.set(key, { reading, settledAt: nowMs });
   if (reading.usAqi != null) seedPlaceAqi(reading.location, reading.usAqi, nowMs);
 }
@@ -115,9 +121,20 @@ export function peekLiveAir(
   location: AirLocation,
   nowMs = Date.now(),
 ): AirQualityReading | null {
-  const hit = liveAirCache.get(airCoordKey(location));
-  if (!hit || nowMs - hit.settledAt >= MEMORY_CACHE_TTL_MS) return null;
+  const key = airCoordKey(location);
+  const hit = liveAirCache.get(key);
+  if (!hit) return null;
+  if (nowMs - hit.settledAt >= MEMORY_CACHE_TTL_MS) {
+    liveAirCache.delete(key);
+    return null;
+  }
   return { ...hit.reading, location };
+}
+
+const airCacheResetHooks = new Set<() => void>();
+export function registerAirCacheResetHook(fn: () => void): () => void {
+  airCacheResetHooks.add(fn);
+  return () => airCacheResetHooks.delete(fn);
 }
 
 /** Clears in-memory live/parsed air caches (used by explicit refresh or tests). */
@@ -130,6 +147,7 @@ export function clearAirQualityCache(location?: AirLocation): void {
   liveAirCache.clear();
   inFlightAir.clear();
   parsedStorageAir.clear();
+  airCacheResetHooks.forEach((fn) => fn());
 }
 
 interface Deadline {
@@ -379,7 +397,12 @@ export async function loadAirQuality(
     if (fresh) return { reading: fresh, status: 'Live air data' };
     const existing = inFlightAir.get(key);
     if (existing) {
-      const shared = await existing;
+      const shared = await raceSignal(existing, dependencies.signal).catch(() => null);
+      if (!shared) {
+        const cached = readCachedAir(location, dependencies);
+        if (cached) return { reading: cached, status: 'Last known air data', error: 'Cancelled.' };
+        return { reading: createDemoAir(location, now().toISOString()), status: 'Demo air data', error: 'Cancelled.' };
+      }
       return {
         ...shared,
         reading: { ...shared.reading, location },
@@ -453,5 +476,28 @@ export async function loadAirQuality(
     if (inFlightAir.get(key) === pending) inFlightAir.delete(key);
   });
   inFlightAir.set(key, pending);
-  return pending;
+  return raceSignal(pending, dependencies.signal).catch(() => {
+    const cached = readCachedAir(location, dependencies);
+    if (cached) return { reading: cached, status: 'Last known air data', error: 'Cancelled.' };
+    return { reading: createDemoAir(location, now().toISOString()), status: 'Demo air data', error: 'Cancelled.' };
+  });
+}
+
+function raceSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new Error('Cancelled.'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error('Cancelled.'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }

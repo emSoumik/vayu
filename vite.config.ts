@@ -32,25 +32,26 @@ export default defineConfig({
     },
   },
   plugins: [
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/vayu-icon.svg'],
       manifest: {
-        name: 'Vayu · Air quality and cleaner routes',
+        name: 'Vayu · Clear AQI readings, hours ahead',
         short_name: 'Vayu',
         description:
-          'See how clean the air is where you are, when it clears up today, and which route has less pollution for your walk or ride. Not medical advice.',
+          'See your AQI clearly, spot what is coming hours ahead, and compare walking or cycling routes by air quality. Honest source labels. Not medical advice.',
         theme_color: '#F3F5F9',
         background_color: '#F3F5F9',
+        id: '/',
+        scope: '/',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         start_url: '/',
         shortcuts: [
-          { name: 'Air summary', short_name: 'Summary', url: '/?tab=summary' },
-          { name: 'Compare routes', short_name: 'Routes', url: '/?tab=routes' },
+          { name: 'Air right now', short_name: 'Today', url: '/?tab=today' },
+          { name: 'Cleaner routes', short_name: 'Routes', url: '/?tab=routes' },
         ],
         icons: [
           {

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#E7F0FB" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="description"
+      content="How Vayu handles local browser storage, optional location access, third-party data providers, and data deletion. No accounts, no Vayu user database."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://vayu.soumik.design/privacy" />
+    <meta property="og:site_name" content="Vayu" />
+    <meta property="og:title" content="Privacy policy · Vayu" />
+    <meta
+      property="og:description"
+      content="Vayu is local-first with no accounts. See what stays on your device, what goes to data providers, and how to clear everything."
+    />
+    <meta property="og:image" content="https://vayu.soumik.design/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Privacy policy · Vayu" />
+    <meta name="twitter:image" content="https://vayu.soumik.design/og-image.png" />
+    <link rel="canonical" href="https://vayu.soumik.design/privacy" />
+    <link rel="icon" href="/icons/vayu-icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <title>Privacy policy · Vayu</title>
+    <style>
+      :root {
+        --bg: #f3f5f9;
+        --card: #ffffff;
+        --ink: #0f1f3a;
+        --ink2: #4b5d78;
+        --line: rgba(15, 31, 58, 0.09);
+        --accent: #1e5bc6;
+      }
+      * { box-sizing: border-box; }
+      html {
+        background-color: #e7f0fb;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(180deg, #e7f0fb 0%, var(--bg) 320px);
+        color: var(--ink);
+        line-height: 1.62;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: calc(40px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(80px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 36px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .brand img { width: 32px; height: 32px; border-radius: 9px; }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--accent);
+        text-decoration: none;
+        touch-action: manipulation;
+      }
+      .back:active, footer a:active { opacity: 0.72; }
+      @media (hover: hover) and (pointer: fine) {
+        .back:hover, footer a:hover { text-decoration: underline; }
+      }
+      section[id], h2[id] { scroll-margin-top: 24px; }
+      h1 {
+        font-size: 36px;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        margin: 0 0 12px;
+      }
+      .lead {
+        font-size: 17px;
+        color: var(--ink2);
+        margin: 0 0 28px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 22px 24px;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+      }
+      p { margin: 0 0 12px; color: var(--ink2); font-size: 15px; }
+      p:last-child { margin-bottom: 0; }
+      ul { margin: 0; padding-left: 20px; color: var(--ink2); font-size: 15px; }
+      li { margin-bottom: 8px; }
+      li:last-child { margin-bottom: 0; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        background: #eef2f8;
+        padding: 2px 6px;
+        border-radius: 6px;
+        color: var(--ink);
+      }
+      footer {
+        margin-top: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--ink2);
+      }
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--accent);
+        text-decoration: none;
+        touch-action: manipulation;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <a class="brand" href="/">
+          <img src="/icons/vayu-icon.svg" alt="Vayu" />
+          <span>Vayu</span>
+        </a>
+        <a class="back" href="/">Back to app</a>
+      </div>
+
+      <h1>Privacy policy</h1>
+      <p class="lead">
+        Vayu is a local-first web app with no accounts and no Vayu-managed user database. Here is what stays on your device, what goes to third-party services, and how to clear it.
+      </p>
+
+      <section>
+        <h2>What stays on your device</h2>
+        <p>
+          Preferences and app state are stored in your browser <code>localStorage</code> under the Vayu origin. That includes onboarding status, language choice, theme, saved places, active place, cached air results, and two search-ranking keys:
+        </p>
+        <ul>
+          <li><code>vayu.lastFix</code>: your last GPS fix rounded to two decimals (about 1 km), with a timestamp. Used to rank nearby results and ignored after 24 hours.</li>
+          <li><code>vayu.placePicks</code>: up to 60 places you picked in Routes search so usual spots appear first. These picks never leave your device.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Location permission</h2>
+        <p>
+          Vayu prompts for geolocation only after you tap a location action. If permission is already granted, Routes search reads your position quietly to sort nearby results. If you deny or disable location, Vayu falls back to your selected place.
+        </p>
+      </section>
+
+      <section>
+        <h2>Network recipients</h2>
+        <p>When you use live features, requests may be sent to these providers:</p>
+        <ul>
+          <li><strong>Cloudflare Pages</strong>: hosts Vayu and runs same-origin API adapters (<code>/api/routes</code>, <code>/api/air-monitors</code>, <code>/api/places</code>, <code>/api/reverse</code>, <code>/api/translate</code>).</li>
+          <li><strong>OpenRouteService</strong>: receives route origin, destination, travel mode, and alternatives server-to-server.</li>
+          <li><strong>data.gov.in / CPCB</strong>: supplies official monitor records server-to-server. API keys never reach your browser.</li>
+          <li><strong>Open-Meteo</strong>: receives coordinates for modeled PM2.5 and air-quality context.</li>
+          <li><strong>Photon (komoot)</strong>: receives place queries and a ranking point rounded to two decimals server-side.</li>
+          <li><strong>CARTO and OpenStreetMap</strong>: serve map styles and tiles for the area you view.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Clearing your data</h2>
+        <p>
+          Because there is no account, removing your data happens right in your browser. Open the You tab and tap Clear local data, or clear site data in your browser settings. Third-party providers control any request logs kept on their own servers.
+        </p>
+      </section>
+
+      <section>
+        <h2>Health and safety boundary</h2>
+        <p>
+          Air readings and route ratings are informational decision support only. They do not measure personal exposure and are not medical, diagnostic, emergency, or turn-by-turn navigation advice.
+        </p>
+      </section>
+
+      <footer>
+        <a href="/">Open Vayu</a>
+        <a href="/terms">Terms of use</a>
+        <a href="/llms.txt">llms.txt</a>
+      </footer>
+    </main>
+  </body>
+</html>

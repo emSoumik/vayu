@@ -7,6 +7,13 @@
  *   4. Free MyMemory public fallback (newline-packed + concurrent)
  */
 
+import {
+  BodyTooLargeError,
+  raceAbortSignal,
+  readJsonBody,
+  withTimeout,
+} from '../../src/server/http';
+
 interface AiBinding {
   run(
     model: string,
@@ -36,8 +43,13 @@ const MAX_BATCH = 40;
 const MAX_TEXT_LEN = 320;
 const M2M100_MODEL = '@cf/meta/m2m100-1.2b';
 const MYMEMORY_PACK_BYTES = 400;
+const UPSTREAM_TIMEOUT_MS = 8_000;
+const MAX_TRANSLATE_BODY = 16 * 1024;
 const MEM_CACHE_MAX = 4000;
 const MEM_CACHE = new Map<string, string>();
+const TEXT_ENCODER = new TextEncoder();
+
+class TranslationQuotaError extends Error {}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -46,26 +58,33 @@ const json = (body: unknown, status = 200) =>
   });
 
 function cacheGet(target: string, text: string): string | undefined {
-  return MEM_CACHE.get(`${target}|${text}`);
+  const key = `${target}|${text}`;
+  const hit = MEM_CACHE.get(key);
+  if (hit === undefined) return undefined;
+  MEM_CACHE.delete(key);
+  MEM_CACHE.set(key, hit);
+  return hit;
 }
 
 function cacheSet(target: string, text: string, value: string): void {
-  if (MEM_CACHE.size >= MEM_CACHE_MAX) {
+  const key = `${target}|${text}`;
+  if (MEM_CACHE.has(key)) MEM_CACHE.delete(key);
+  else if (MEM_CACHE.size >= MEM_CACHE_MAX) {
     const oldest = MEM_CACHE.keys().next().value;
     if (oldest !== undefined) MEM_CACHE.delete(oldest);
   }
-  MEM_CACHE.set(`${target}|${text}`, value);
+  MEM_CACHE.set(key, value);
 }
 
 /** Cleans mechanical MT punctuation artifacts (em/en dashes, exclamation marks, stray CJK spaces). */
 export function polishTranslation(text: string, target: string): string {
   let out = text
-    .replace(/\s*[—–]\s*/g, CJK_LANGS.has(target) ? '、' : ', ')
+    .replace(/[ \t]*[—–][ \t]*/g, CJK_LANGS.has(target) ? '、' : ', ')
     .replace(/!/g, '')
-    .replace(/\s{2,}/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim();
   if (CJK_LANGS.has(target)) {
-    out = out.replace(/\s+([。、，．])/g, '$1').replace(/([。、，．])\s+/g, '$1');
+    out = out.replace(/[ \t]+([。、，．])/g, '$1').replace(/([。、，．])[ \t]+/g, '$1');
   }
   return out;
 }
@@ -96,42 +115,56 @@ async function runLibreTranslate(
   target: string,
   texts: readonly string[],
   apiKey?: string,
+  signal?: AbortSignal,
 ): Promise<string[]> {
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/translate`;
   return mapConcurrent(texts, 4, async (q) => {
     const body: Record<string, string> = { q, source: 'en', target, format: 'text' };
     if (apiKey) body.api_key = apiKey;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error(`LibreTranslate error ${res.status}`);
-    const data = (await res.json()) as { translatedText?: string };
-    const raw = typeof data.translatedText === 'string' && data.translatedText.trim() ? data.translatedText : q;
-    return polishTranslation(raw, target) || q;
+    return withTimeout(async (upstreamSignal) => {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: upstreamSignal,
+      });
+      if (!res.ok) throw new Error(`LibreTranslate error ${res.status}`);
+      const data = (await res.json()) as { translatedText?: string };
+      const raw = typeof data.translatedText === 'string' && data.translatedText.trim() ? data.translatedText : q;
+      return polishTranslation(raw, target) || q;
+    }, signal, UPSTREAM_TIMEOUT_MS, 'LibreTranslate request timed out.');
   });
 }
 
-async function queryMyMemory(target: string, q: string, email?: string): Promise<string> {
+async function queryMyMemory(
+  target: string,
+  q: string,
+  email?: string,
+  signal?: AbortSignal,
+  polish = true,
+): Promise<string> {
   const params = new URLSearchParams({ q, langpair: `en|${target}` });
   if (email) params.set('de', email);
-  const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
-  if (!res.ok) throw new Error(`MyMemory error ${res.status}`);
-  const data = (await res.json()) as { responseStatus?: number; responseData?: { translatedText?: string } };
-  if (data.responseStatus === 429) throw new Error('Translation quota reached; try again later.');
-  const translated = data.responseData?.translatedText;
-  return typeof translated === 'string' && translated.trim() ? polishTranslation(translated, target) : q;
+  return withTimeout(async (upstreamSignal) => {
+    const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`, {
+      signal: upstreamSignal,
+    });
+    if (!res.ok) throw new Error(`MyMemory error ${res.status}`);
+    const data = (await res.json()) as { responseStatus?: number; responseData?: { translatedText?: string } };
+    if (data.responseStatus === 429) throw new TranslationQuotaError('Translation quota reached; try again later.');
+    const translated = data.responseData?.translatedText;
+    if (typeof translated !== 'string' || !translated.trim()) return q;
+    return polish ? polishTranslation(translated, target) : translated;
+  }, signal, UPSTREAM_TIMEOUT_MS, 'MyMemory request timed out.');
 }
 
 function packForMyMemory(texts: readonly string[]): string[][] {
   const groups: string[][] = [];
   let current: string[] = [];
   let bytes = 0;
-  const enc = new TextEncoder();
   for (const text of texts) {
     const clean = text.replace(/\n+/g, ' ');
-    const size = enc.encode(clean).length + 1;
+    const size = TEXT_ENCODER.encode(clean).length + 1;
     if (current.length > 0 && (bytes + size > MYMEMORY_PACK_BYTES || current.length >= 8)) {
       groups.push(current);
       current = [];
@@ -144,14 +177,20 @@ function packForMyMemory(texts: readonly string[]): string[][] {
   return groups;
 }
 
-async function runMyMemory(target: string, texts: readonly string[], email?: string): Promise<string[]> {
+async function runMyMemory(
+  target: string,
+  texts: readonly string[],
+  email?: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
   const groups = packForMyMemory(texts);
   const translatedGroups = await mapConcurrent(groups, 4, async (group) => {
-    if (group.length === 1) return [await queryMyMemory(target, group[0], email)];
-    const raw = await queryMyMemory(target, group.join('\n'), email);
+    if (group.length === 1) return [await queryMyMemory(target, group[0], email, signal, true)];
+    // Do not polish before splitting: newline delimiters must survive until each item is separated.
+    const raw = await queryMyMemory(target, group.join('\n'), email, signal, false);
     const lines = raw.split(/\r?\n/);
     if (lines.length === group.length) return lines.map((l, i) => polishTranslation(l, target) || group[i]);
-    return mapConcurrent(group, 4, (item) => queryMyMemory(target, item, email));
+    return mapConcurrent(group, 4, (item) => queryMyMemory(target, item, email, signal, true));
   });
   return translatedGroups.flat();
 }
@@ -159,8 +198,9 @@ async function runMyMemory(target: string, texts: readonly string[], email?: str
 export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> => {
   let payload: { target?: unknown; texts?: unknown };
   try {
-    payload = (await request.json()) as { target?: unknown; texts?: unknown };
-  } catch {
+    payload = (await readJsonBody(request, MAX_TRANSLATE_BODY)) as { target?: unknown; texts?: unknown };
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return json({ error: 'Request body too large' }, 413);
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
@@ -196,10 +236,16 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
       translated = await runWorkersM2m(env.AI, target, missTexts);
       engine = 'm2m100';
     } else if (env.LIBRETRANSLATE_URL) {
-      translated = await runLibreTranslate(env.LIBRETRANSLATE_URL, target, missTexts, env.LIBRETRANSLATE_API_KEY);
+      translated = await raceAbortSignal(
+        runLibreTranslate(env.LIBRETRANSLATE_URL, target, missTexts, env.LIBRETRANSLATE_API_KEY, request.signal),
+        request.signal,
+      );
       engine = 'libretranslate';
     } else {
-      translated = await runMyMemory(target, missTexts, env.MYMEMORY_EMAIL);
+      translated = await raceAbortSignal(
+        runMyMemory(target, missTexts, env.MYMEMORY_EMAIL, request.signal),
+        request.signal,
+      );
       engine = 'mymemory';
     }
     for (let j = 0; j < missIndexes.length; j++) {
@@ -210,7 +256,9 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
     }
     return json({ translations: out, engine });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Translation service unavailable';
-    return json({ error: message }, 503);
+    if (err instanceof TranslationQuotaError) {
+      return json({ error: err.message }, 429);
+    }
+    return json({ error: 'Translation service unavailable' }, 503);
   }
 };

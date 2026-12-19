@@ -2,4 +2,4 @@
 # Secrets are NOT stored here. Locally they live in .dev.vars; in Cloudflare they are Pages secrets.
 name = "vayu"
 pages_build_output_dir = "dist"
-compatibility_date = "2025-06-01"
+compatibility_date = "2026-12-19"

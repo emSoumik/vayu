@@ -75,7 +75,9 @@ export interface RequestDedupe {
   clear(): void;
 }
 
-export function createRequestDedupe(ttlMs = 60_000): RequestDedupe {
+const MAX_DEDUPE_ENTRIES = 32;
+
+export function createRequestDedupe(ttlMs = 60_000, maxEntries = MAX_DEDUPE_ENTRIES): RequestDedupe {
   const entries = new Map<
     string,
     { promise: Promise<RawAirHistory>; settledAt: number | null }
@@ -85,6 +87,15 @@ export function createRequestDedupe(ttlMs = 60_000): RequestDedupe {
       const hit = entries.get(key);
       if (hit && (hit.settledAt == null || nowMs - hit.settledAt < ttlMs))
         return hit.promise;
+      if (entries.size >= maxEntries && !entries.has(key)) {
+        for (const [k, v] of entries) {
+          if (v.settledAt != null && nowMs - v.settledAt >= ttlMs) entries.delete(k);
+        }
+        if (entries.size >= maxEntries) {
+          const oldest = entries.keys().next().value;
+          if (oldest !== undefined) entries.delete(oldest);
+        }
+      }
       const entry = {
         promise: load(),
         settledAt: null as number | null,

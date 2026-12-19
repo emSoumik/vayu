@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useLanguage, type BackgroundSyncState } from '../context/LanguageContext';
+import { useLanguage, useLanguageSync, type BackgroundSyncState } from '../context/LanguageContext';
 import { BUILTIN_LANGS, langInfo, type LangInfo } from './catalog';
 import { translate, type Vars } from './translate';
 import type { Lang, StringKey } from './strings';
@@ -7,6 +7,7 @@ import type { InstalledPackMeta } from './packs';
 import type { DownloadOptions, DownloadResult } from './downloader';
 
 export { ALL_LANGS, AVAILABLE_LANGS, BUILTIN_LANGS, LANGS, translate, normalizeLang } from './translate';
+export { useLanguageSync };
 export type { BackgroundSyncState, Lang, LangInfo, StringKey };
 
 export function useI18n(): {
@@ -18,7 +19,6 @@ export function useI18n(): {
   installedPacks: readonly InstalledPackMeta[];
   packRevision: number;
   catalogVersion: string;
-  bgSync: Readonly<Record<Lang, BackgroundSyncState>>;
   downloadLanguage: (code: Lang, opts?: DownloadOptions) => Promise<DownloadResult>;
   syncLanguageDetails: (code: Lang) => Promise<void>;
   removeLanguage: (code: Lang) => void;
@@ -29,7 +29,6 @@ export function useI18n(): {
     installedPacks,
     packRevision,
     catalogVersion,
-    bgSync,
     downloadLanguage,
     syncLanguageDetails,
     removeLanguage,
@@ -60,7 +59,6 @@ export function useI18n(): {
     installedPacks,
     packRevision,
     catalogVersion,
-    bgSync,
     downloadLanguage,
     syncLanguageDetails,
     removeLanguage,

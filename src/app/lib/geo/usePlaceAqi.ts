@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { usePrefs } from '../../hooks/usePrefs';
 import { useOnlineStatus } from '../air/connectivity';
 import { aqiKey, cachedAqi, loadPlaceAqi, type AqiPoint } from './placeAqi';
@@ -13,9 +13,15 @@ export function usePlaceAqi(points: AqiPoint[]): { aqiFor: (p: AqiPoint) => numb
   const online = useOnlineStatus();
   const enabled = !prefs.sampleData && online;
   const [version, bump] = useReducer((n: number) => n + 1, 0);
+  const failedRef = useRef<Set<string>>(new Set());
   const signature = useMemo(() => [...new Set(points.map(aqiKey))].sort().join('|'), [points]);
+
+  useEffect(() => {
+    failedRef.current.clear();
+  }, [enabled, signature]);
+
   const loading = useMemo(
-    () => enabled && points.some((p) => cachedAqi(p) === undefined),
+    () => enabled && points.some((p) => cachedAqi(p) === undefined && !failedRef.current.has(aqiKey(p))),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version re-checks the cache after a load
     [enabled, signature, version],
   );
@@ -26,8 +32,15 @@ export function usePlaceAqi(points: AqiPoint[]): { aqiFor: (p: AqiPoint) => numb
     if (!missing.length) return;
     const controller = new AbortController();
     loadPlaceAqi(missing, { signal: controller.signal })
-      .catch(() => undefined)
       .then(() => {
+        for (const p of missing) failedRef.current.delete(aqiKey(p));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          for (const p of missing) failedRef.current.add(aqiKey(p));
+        }
+      })
+      .finally(() => {
         if (!controller.signal.aborted) bump();
       });
     return () => controller.abort();

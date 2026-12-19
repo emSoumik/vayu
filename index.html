@@ -7,27 +7,149 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#F3F5F9" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="only light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="application-name" content="Vayu" />
     <meta name="apple-mobile-web-app-title" content="Vayu" />
+    <meta name="robots" content="index, follow" />
     <meta
       name="description"
-      content="See how clean the air is where you are, when it clears up today, and which route has less pollution for your walk or ride. Not medical advice."
+      content="See your AQI clearly, spot what is coming hours ahead, and compare walking or cycling routes by air quality. Honest source labels. Not medical advice."
+    />
+    <meta
+      name="keywords"
+      content="Vayu, air quality, AQI, PM2.5, cleaner routes, walking routes, cycling routes, Bengaluru air quality, India air quality"
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Vayu · Air quality and cleaner routes" />
+    <meta property="og:url" content="https://vayu.soumik.design/" />
+    <meta property="og:site_name" content="Vayu" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="Vayu · Clear AQI readings, hours ahead" />
     <meta
       property="og:description"
-      content="See how clean the air is where you are, when it clears up today, and which route has less pollution for your walk or ride. Not medical advice."
+      content="See your air clearly right now, spot what is coming over the next hours, and compare routes with honest source labels. Not medical advice."
     />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Vayu · Air quality and cleaner routes" />
+    <meta property="og:image" content="https://vayu.soumik.design/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Vayu preview showing the Today mobile screen with 76 AQI, hourly dial, and upcoming forecast"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vayu · Clear AQI readings, hours ahead" />
     <meta
       name="twitter:description"
-      content="See how clean the air is where you are, when it clears up today, and which route has less pollution for your walk or ride. Not medical advice."
+      content="See your air clearly right now, spot what is coming over the next hours, and compare routes with honest source labels. Not medical advice."
     />
+    <meta name="twitter:image" content="https://vayu.soumik.design/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Vayu preview showing the Today mobile screen with 76 AQI, hourly dial, and upcoming forecast"
+    />
+    <link rel="canonical" href="https://vayu.soumik.design/" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Vayu LLM context" />
+    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Vayu full LLM reference" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://vayu.soumik.design/#organization",
+            "name": "Vayu",
+            "alternateName": "वायु",
+            "url": "https://vayu.soumik.design/",
+            "logo": "https://vayu.soumik.design/icons/vayu-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://vayu.soumik.design/#website",
+            "url": "https://vayu.soumik.design/",
+            "name": "Vayu",
+            "description": "Read the air where you are, see when the sky clears today, and pick a walking or cycling route with less haze. Not medical advice.",
+            "inLanguage": ["en", "hi"],
+            "publisher": { "@id": "https://vayu.soumik.design/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://vayu.soumik.design/#app",
+            "name": "Vayu",
+            "alternateName": "वायु",
+            "url": "https://vayu.soumik.design/",
+            "softwareVersion": "3.0",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web, iOS, Android",
+            "description": "Read the air where you are, see when the sky clears today, and pick a walking or cycling route with less haze. Honest data labels everywhere. Not medical advice.",
+            "image": "https://vayu.soumik.design/og-image.png",
+            "inLanguage": ["en", "hi"],
+            "author": { "@type": "Person", "name": "Soumik", "url": "https://soumik.design/" },
+            "featureList": [
+              "Current air quality reading with source labels",
+              "Hourly clarity window and 7-day air trends",
+              "Walking and cycling route comparison by rated PM2.5 and corridor greenery",
+              "Local-first storage with no account required",
+              "Built-in English and Hindi with 20 downloadable regional Indian and world language packs"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "publisher": { "@id": "https://vayu.soumik.design/#organization" }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://vayu.soumik.design/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Vayu?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Vayu is a local-first web app that shows current air quality, hourly clarity windows, 7-day trends, and road routes ranked by rated PM2.5 with honest source labels."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where does Vayu get its air quality data?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Observed monitor records come from India's data.gov.in real-time AQI resource (CPCB context) when fresh and nearby. Open-Meteo supplies modeled coordinate-based PM2.5 context and fallback route samples."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Vayu rank cleaner routes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Vayu samples up to 12 equal-distance points along each OpenRouteService road alternative. Fresh CPCB monitors within 15 km take precedence; Open-Meteo modeled PM2.5 fills gaps. Cleanest means the lowest rated returned alternative only."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Vayu give medical advice?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Air readings and route ratings are comparative decision-support context only, not medical, diagnostic, emergency, or turn-by-turn navigation advice."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What data does Vayu store?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No account is required. Preferences, saved places, cached readings, your last rounded GPS fix (ignored after 24 hours), and recent search picks stay in your browser localStorage."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" href="/icons/vayu-icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icons/vayu-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/vayu-apple-180.png" />
@@ -39,7 +161,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
     />
-    <title>Vayu · Air quality and cleaner routes</title>
+    <title>Vayu · Clear AQI readings, hours ahead</title>
   </head>
   <body>
     <div id="root"></div>

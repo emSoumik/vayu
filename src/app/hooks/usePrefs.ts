@@ -76,12 +76,24 @@ function getSnapshot(): Prefs {
   return lastPrefs;
 }
 
+const listeners = new Set<() => void>();
+let bound = false;
+const notifyAll = () => listeners.forEach((fn) => fn());
+
 function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  if (!bound && typeof window !== 'undefined') {
+    bound = true;
+    window.addEventListener(CHANGE_EVENT, notifyAll);
+    window.addEventListener('storage', notifyAll);
+  }
+  listeners.add(onChange);
   return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    listeners.delete(onChange);
+    if (bound && listeners.size === 0 && typeof window !== 'undefined') {
+      bound = false;
+      window.removeEventListener(CHANGE_EVENT, notifyAll);
+      window.removeEventListener('storage', notifyAll);
+    }
   };
 }
 

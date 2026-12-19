@@ -1,7 +1,7 @@
 import type { RouteOption } from '../../lib/routes';
 import { isWithinIndiaBounds, type LocationPoint } from '../../data/navigation';
 import type { SavedPlace } from '../../data/profile';
-import { SYS, TEXT, type Hue } from '../ui';
+import { SYS, TEXT, type Hue } from '../pigments';
 import { sourceMixLabel } from '../../utils/routes';
 
 /** 'slate' is the neutral "no rating" tone; it is deliberately not a pollution hue. */
@@ -168,8 +168,12 @@ export function describeRouteError(message: string): RouteErrorView {
   if (/\(503\)/.test(message)) {
     return {
       kind: 'not-configured',
-      title: 'Routing is not set up on this server',
-      body: 'The route service needs OPENROUTESERVICE_API_KEY as a server-side secret (Cloudflare Pages environment variable, or a Pages-compatible local runtime). It must never go in a VITE_ variable. See README, "Local setup" and "Cloudflare Pages deployment".',
+      title: import.meta.env.DEV
+        ? 'Routing is not set up on this server'
+        : 'Route comparison is temporarily unavailable',
+      body: import.meta.env.DEV
+        ? 'The route service needs OPENROUTESERVICE_API_KEY as a server-side secret (Cloudflare Pages environment variable, or a Pages-compatible local runtime). It must never go in a VITE_ variable. See README, "Local setup" and "Cloudflare Pages deployment".'
+        : 'Route comparison is temporarily unavailable. Check back shortly and try again.',
       retryable: true,
     };
   }
@@ -210,7 +214,7 @@ export function pinnedLocation(lat: number, lng: number): PickResult {
 /** Routes rate air along the road with CPCB monitors, so they cover India only. Searching places and reading their air works worldwide. */
 export type RouteCoverageGap = 'origin' | 'destination' | 'both';
 
-/** English text for a trip with an end outside route coverage (the V3 screens bring translated copy of their own). */
+/** English text for a trip with an end outside route coverage (the screens bring translated copy of their own). */
 export const ROUTES_COVERAGE_TITLE = 'Routes cover Indian cities for now';
 export const ROUTES_COVERAGE_BODY =
   'Places and air quality work anywhere. Choose a start and a destination in India to compare routes.';

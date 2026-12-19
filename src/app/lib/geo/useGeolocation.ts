@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** 'outside' is no longer produced (places work worldwide); it stays in the union so older callers still compile. */
 export type GeolocationStatus =
@@ -22,6 +22,13 @@ export function useGeolocation(): {
   locate: () => Promise<Coords | null>;
 } {
   const [status, setStatus] = useState<GeolocationStatus>('idle');
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const locate = useCallback((): Promise<Coords | null> => {
     if (isGeolocationInsecure()) {
@@ -38,18 +45,20 @@ export function useGeolocation(): {
         ({ coords }) => {
           const { latitude, longitude } = coords;
           if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-            setStatus('unavailable');
+            if (mountedRef.current) setStatus('unavailable');
             resolve(null);
             return;
           }
-          setStatus('ok');
+          if (mountedRef.current) setStatus('ok');
           resolve({ latitude, longitude });
         },
         (error) => {
-          if (isGeolocationInsecure(error)) {
-            setStatus('insecure');
-          } else {
-            setStatus(error.code === 1 ? 'denied' : 'unavailable');
+          if (mountedRef.current) {
+            if (isGeolocationInsecure(error)) {
+              setStatus('insecure');
+            } else {
+              setStatus(error.code === 1 ? 'denied' : 'unavailable');
+            }
           }
           resolve(null);
         },

@@ -1,7 +1,7 @@
 {
   "name": "vayu",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "sh -c 'wrangler pages dev --port 8788 & WR=$!; trap \"kill $WR\" EXIT INT TERM; vite'",
@@ -57,7 +57,7 @@
     "vitest": "^3.0.8",
     "wrangler": "^4.20.0"
   },
-  "description": "Vayu — air-aware route and health companion for Indian cities (PWA + watch companion).",
+  "description": "Vayu · Clear AQI readings, hours ahead. Air-aware forecast and route PWA.",
   "engines": {
     "node": ">=20"
   },

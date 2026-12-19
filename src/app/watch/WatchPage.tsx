@@ -33,7 +33,7 @@ export function WatchPage() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Watch companion · Vayu';
+    document.title = 'On your wrist · Vayu';
     return () => {
       document.title = previous;
     };

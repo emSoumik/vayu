@@ -178,6 +178,14 @@ export async function fetchOrsPayload(
     try {
       const candidate = await callOrs(true, ORS_ALTERNATIVES_TIMEOUT_MS);
       if (candidate.response.ok && candidate.payload) return candidate;
+      // Auth/quota errors affect the single-route endpoint identically; skip the doomed retry.
+      if (
+        candidate.response.status === 401 ||
+        candidate.response.status === 403 ||
+        candidate.response.status === 429
+      ) {
+        return candidate;
+      }
     } catch {
       if (signal.aborted) return null;
     }

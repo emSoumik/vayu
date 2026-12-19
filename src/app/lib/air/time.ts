@@ -10,15 +10,20 @@ export const DAY_MS = 24 * HOUR_MS;
 /** Used only when a place has no known zone (India is the app's home market). */
 export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
 
+let cachedDeviceZone: string | null = null;
+
 /** The device's own zone, for callers that have no place zone (legacy behaviour). */
 export function deviceTimeZone(): string {
+  if (cachedDeviceZone) return cachedDeviceZone;
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    cachedDeviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
-    return 'UTC';
+    cachedDeviceZone = 'UTC';
   }
+  return cachedDeviceZone;
 }
 
+const MAX_PARTS_FORMATTERS = 64;
 const partsFormatters = new Map<string, Intl.DateTimeFormat | null>();
 
 function partsFormatter(timeZone: string): Intl.DateTimeFormat | null {
@@ -38,7 +43,13 @@ function partsFormatter(timeZone: string): Intl.DateTimeFormat | null {
   } catch {
     formatter = null;
   }
-  partsFormatters.set(timeZone, formatter);
+  if (formatter !== null || partsFormatters.size < MAX_PARTS_FORMATTERS) {
+    if (partsFormatters.size >= MAX_PARTS_FORMATTERS) {
+      const oldest = partsFormatters.keys().next().value;
+      if (oldest !== undefined) partsFormatters.delete(oldest);
+    }
+    partsFormatters.set(timeZone, formatter);
+  }
   return formatter;
 }
 
@@ -169,7 +180,9 @@ export function wallClockToEpoch(
   if (!isValidTimeZone(timeZone)) {
     if (typeof fallbackOffsetSeconds === 'number' && Number.isFinite(fallbackOffsetSeconds))
       return naive - fallbackOffsetSeconds * 1000;
-    return wallClockToEpoch(local, deviceTimeZone());
+    const dev = deviceTimeZone();
+    if (!isValidTimeZone(dev)) return naive;
+    return wallClockToEpoch(local, dev);
   }
   // Guess with the offset at the naive instant, then refine only when the offset shifted across a DST edge.
   const first = naive - zoneOffsetMs(naive, timeZone);
@@ -284,10 +297,11 @@ export function localHourString(epoch: number, timeZone: string): string {
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:00`;
 }
 
+const MAX_DISPLAY_FORMATTERS = 128;
 const displayFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function optionsKey(options: Intl.DateTimeFormatOptions): string {
-  return `${options.year ?? ''}|${options.month ?? ''}|${options.day ?? ''}|${options.weekday ?? ''}|${options.hour ?? ''}|${options.minute ?? ''}|${options.hour12 ?? ''}|${options.hourCycle ?? ''}`;
+  return `${options.year ?? ''}|${options.month ?? ''}|${options.day ?? ''}|${options.weekday ?? ''}|${options.hour ?? ''}|${options.minute ?? ''}|${options.second ?? ''}|${options.dayPeriod ?? ''}|${options.timeZoneName ?? ''}|${options.dateStyle ?? ''}|${options.timeStyle ?? ''}|${options.hour12 ?? ''}|${options.hourCycle ?? ''}`;
 }
 
 /** Formats an instant in the place's zone, in the app language (en-IN / hi-IN / kn-IN). */
@@ -303,6 +317,10 @@ export function formatInZone(
   let formatter = displayFormatters.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: zone });
+    if (displayFormatters.size >= MAX_DISPLAY_FORMATTERS) {
+      const oldest = displayFormatters.keys().next().value;
+      if (oldest !== undefined) displayFormatters.delete(oldest);
+    }
     displayFormatters.set(key, formatter);
   }
   return formatter.format(new Date(epoch));

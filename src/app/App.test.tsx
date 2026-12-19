@@ -19,14 +19,13 @@ vi.mock('./hooks/useAirHistory', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./hooks/useAirHistory')>();
   return { ...actual, useAirHistory: () => ({ status: 'loading' }) };
 });
-vi.mock('./mobile/prototype/V3/Routes', () => ({
+vi.mock('./mobile/routes/Routes', () => ({
   RoutesTab: () => <h1>Routes screen</h1>,
 }));
 
 import App from './App';
-import { ONBOARDED_KEY } from './mobile/prototype/V3/onboardingKey';
+import { ONBOARDED_KEY } from './mobile/onboardingKey';
 import { parseView } from './route';
-import { tabFromQuery } from './mobile/tabs';
 
 class IntersectionObserverStub {
   observe() {}
@@ -103,12 +102,10 @@ describe('App', () => {
     expect(parseView('#/other')).toBe('phone');
   });
 
-  it('tabFromQuery accepts current and legacy names', () => {
-    expect(tabFromQuery('?tab=routes')).toBe('routes');
-    expect(tabFromQuery('?tab=navigate')).toBe('routes');
-    expect(tabFromQuery('?tab=plan')).toBe('routes');
-    expect(tabFromQuery('?tab=trends')).toBe('trends');
-    expect(tabFromQuery('?tab=now')).toBe('summary');
-    expect(tabFromQuery('')).toBe('summary');
+  it('defaults unknown ?tab= values to Today', async () => {
+    window.history.replaceState(null, '', '/?tab=bogus');
+    render(<App />);
+    await screen.findByRole('tablist');
+    expect(selected()).toHaveAttribute('aria-label', 'Today');
   });
 });

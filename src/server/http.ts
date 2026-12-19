@@ -188,5 +188,29 @@ export function haversineKm(
     Math.cos(toRadians(latitudeA)) *
       Math.cos(toRadians(latitudeB)) *
       Math.sin(dLng / 2) ** 2;
-  return 2 * earthRadiusKm * Math.asin(Math.sqrt(arc));
+  return 2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, Math.max(0, arc))));
+}
+
+/** Races a shared promise against a caller AbortSignal without aborting the shared work. */
+export function raceAbortSignal<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal | null,
+  message = 'Request aborted.',
+): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new Error(message));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error(message));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }

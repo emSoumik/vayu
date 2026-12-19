@@ -1,82 +1,38 @@
-# Vayu air monitor
+# Vayu (वायु)
 
-Vayu is a mobile-first React and Vite PWA for Indian daily mobility. It is
-health-adjacent decision support, not a medical device, clinical tool, or
-turn-by-turn navigation service.
+> Vayu (v3.0) is a local-first progressive web app (PWA) for reading current US AQI, tracking hourly clarity windows and 7-day trends, and comparing walking or cycling routes by rated PM2.5 and corridor greenery with explicit source labels. It is decision support only, not a medical device or turn-by-turn navigation service.
 
-## Architecture
+Vayu is designed and built by [Soumik](https://soumik.design/) and hosted at [vayu.soumik.design](https://vayu.soumik.design/). There are no user accounts and no Vayu-managed user database: preferences, saved places, downloaded language packs, cached air readings, and search-ranking state stay in browser `localStorage` on the user's device. English (`en`) and Hindi (`hi`) are built in, with 20 downloadable offline packs covering regional Indian and world languages (including RTL Arabic and Urdu). Same-origin Cloudflare Pages Functions under `/api/*` power the web app only and are not a public third-party API; provider API keys remain strictly server-side.
 
-- Browser UI: React PWA with Summary, Routes, Trends, a Profile sheet, and a watch companion page (#/watch).
-- Map: vendored MapCN registry component powered by MapLibre GL JS, using CARTO
-  streets and visible OpenStreetMap/CARTO attribution.
-- Routes: same-origin `POST /api/routes` Cloudflare Pages Function. It accepts
-  valid distinct `origin` and `destination` coordinates, `walk`/`cycle`/`drive`
-  mode, and 1–3 alternatives; it returns validated ORS GeoJSON road geometry,
-  distance, duration, route ratings, and provider attribution.
-- Routing secret: `OPENROUTESERVICE_API_KEY` remains server-side only; it never
-  belongs in `VITE_*`, browser storage, or client code.
-- Observed monitors: same-origin `GET /api/air-monitors` Cloudflare Pages
-  Function, sourced from data.gov.in/CPCB real-time AQI records.
-- Monitor secret: `DATA_GOV_IN_API_KEY` remains server-side only; it never
-  belongs in `VITE_*`, browser storage, or client code.
-- Modeled context: Open-Meteo coordinate-based PM2.5. It is never a monitor,
-  station, sensor, or observed measurement.
-- Local data: browser `localStorage` for preferences, saved places, and cached
-  client results; a service worker caches static app assets.
+## App views
 
-## Route air-rating method and limits
+- [Vayu web app](https://vayu.soumik.design/): Main installable PWA shell with a sky-reactive interface, three home themes (Calm, Bloom, Horizon), and a floating navigation dock.
+- [Today](https://vayu.soumik.design/?tab=today): Current US AQI reading, interactive hour dial, clarity guidance, 24-hour and 3-day air curve, pollutant breakdown, and freshness details.
+- [Routes](https://vayu.soumik.design/?tab=routes): Map comparison of up to three walking or cycling road alternatives rated by PM2.5, corridor greenery, arterial traffic exposure, surface dust, and elevation.
+- [Trends](https://vayu.soumik.design/?tab=trends): 3-day forecast curve, best outdoor window today and tomorrow, 7-day daily summary bars, and current pollutant ledger.
+- [You & settings](https://vayu.soumik.design/?tab=you): Local profile name, built-in and downloadable language packs, saved places, home sky theme picker, units, alert thresholds, sample-data switch, privacy/terms sheets, and local data reset.
 
-- For each ORS road route, Vayu takes up to 12 equal-distance samples.
-- A fresh CPCB/data.gov.in PM2.5 monitor within 15 km takes precedence at a
-  sample; Open-Meteo modeled PM2.5 fills an observed-data gap; otherwise the
-  sample is unrated.
-- Each sample receives an equal share of the aggregate ORS duration. The
-  resulting time-weighted PM2.5 comparison assumes constant speed; it is not
-  based on measured or provider-supplied segment travel times.
-- Counts and timestamps disclose observed, modeled, and unrated input.
-- “Cleanest” means the lowest rated returned alternative only. It isn't a claim
-  of safety, health benefit, lower personal exposure, or a recommendation.
-- An unrated route is never called clean. ORS geometry isn't a traffic,
-  navigability, or turn-by-turn guarantee.
-- Route responses can include optional `mapData` schema version 1: GeoJSON
-  `[longitude, latitude]` road segments, immutable observed/modelled/unrated
-  sample evidence, source timestamps, coverage, uncertainty, expiry, and an
-  `algorithmVersion`. Segment colors compare sections within the selected route;
-  they are not street-level measurements.
+## Reference & policies
 
-## Evidence labels
+- [Full technical & policy reference](https://vayu.soumik.design/llms-full.txt): Single-fetch Markdown dossier covering route scoring, corridor enrichment, evidence taxonomy, architecture, API adapters, privacy, and attributions.
+- [Privacy policy](https://vayu.soumik.design/privacy): Breakdown of local `localStorage` keys (`vayu.lastFix`, `vayu.placePicks`), location permission rules, third-party network recipients, server-side secrets, and deletion.
+- [Terms of use](https://vayu.soumik.design/terms): Scope of service, non-medical disclaimer, route comparison limits, and provider attribution notices.
+- [Web app manifest](https://vayu.soumik.design/manifest.webmanifest): Installable PWA metadata, icons, scope, display overrides, and app shortcuts.
 
-- Observed: usable CPCB/data.gov.in monitor record.
-- Modeled: Open-Meteo coordinate-based estimate.
-- Mixed: route rating with observed and modeled samples.
-- Cached: prior result that retains observed or modeled lineage.
-- Demo: static fixture, never environmental data.
-- Empty: successful observed-monitor request without a usable result.
-- Unavailable: a provider or adapter failed, was misconfigured, was
-  rate-limited, or returned unusable data.
+## Data & routing sources
 
-## Verification boundary
+- [data.gov.in real-time AQI](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations): Official Government of India / CPCB monitor records fetched server-side through `/api/air-monitors`.
+- [CPCB NAAQS 2019](https://cpcb.nic.in/upload/NAAQS_2019.pdf): Regulatory ambient air quality reference used as context.
+- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api): Coordinate-based modeled PM2.5, hourly/3-day forecasts, and fallback route samples (never labeled as a physical station).
+- [OpenRouteService](https://openrouteservice.org/): Walking and cycling road geometry, distance, duration, and up to three alternatives.
+- [Photon by komoot](https://photon.komoot.io/): OpenStreetMap-based place search and reverse-locality naming.
+- [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/): Interactive WebGL vector map engine (BSD 3-Clause).
+- [MapCN](https://mapcn.dev/): Vendored map UI component layer.
+- [CARTO](https://carto.com/attributions): Basemap styles and tile service.
+- [OpenStreetMap contributors](https://www.openstreetmap.org/copyright): Underlying road, park, tree, and land-use map data (ODbL).
 
-Vite and local automated checks don't prove live Cloudflare Functions, secret
-configuration, ORS road output, CPCB/data.gov.in or Open-Meteo availability,
-provider terms, or real-device behavior. Validate a configured Cloudflare Pages
-preview or production deployment before making live-data or route-quality claims.
+## Optional
 
-## Documents
-
-- [Application](/)
-- [Manifest](/manifest.webmanifest)
-- Repository documentation: `README.md`, `ARCHITECTURE.md`,
-  `DATA_SOURCES.md`, `DATA_AND_PRIVACY.md`, and `ATTRIBUTIONS.md`.
-
-## Primary sources
-
-- https://openrouteservice.org/
-- https://mapcn.dev/
-- https://maplibre.org/maplibre-gl-js/docs/
-- https://carto.com/attributions
-- https://www.openstreetmap.org/copyright
-- https://www.data.gov.in/resource/real-time-air-quality-index-various-locations
-- https://www.data.gov.in/catalog/real-time-air-quality-index
-- https://cpcb.nic.in/upload/NAAQS_2019.pdf
-- https://open-meteo.com/en/docs/air-quality-api
+- [Sitemap](https://vayu.soumik.design/sitemap.xml): XML sitemap of indexable Vayu URLs.
+- [Creator — Soumik](https://soumik.design/): Portfolio and contact site of Vayu's creator.
+- [Source repository](https://github.com/emSoumik/vayu): Project documentation, architecture notes, and source code.

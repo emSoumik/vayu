@@ -113,17 +113,19 @@ export function rankNamed<T extends RankablePlace>(rows: readonly T[], query: st
 export function rankNearest<T extends RankablePlace>(rows: readonly T[], intent: PlaceIntent, here: Point, limit = 8): T[] {
   const ofKind = dedupeNearby(rows.filter((r) => !!r.category && intent.categories.includes(r.category)));
   if (!ofKind.length) return rankNamed(rows, parseQuery(intent.text), here, limit);
+  const distByRow = new Map<T, number>();
+  for (const row of ofKind) distByRow.set(row, km(here, row));
   const order = (list: T[]) =>
     list
-      .map((row) => ({ row, d: km(here, row), demoted: !!intent.demote?.test(row.name) }))
+      .map((row) => ({ row, d: distByRow.get(row) ?? Infinity, demoted: !!intent.demote?.test(row.name) }))
       .sort((a, b) => Number(a.demoted) - Number(b.demoted) || a.d - b.d)
       .map((k) => k.row);
   const reach = Math.max(LOCAL_KM, intent.radiusKm);
-  const byDistance = [...ofKind].sort((a, b) => km(here, a) - km(here, b));
-  const local = order(byDistance.filter((r) => km(here, r) <= reach));
+  const byDistance = [...ofKind].sort((a, b) => (distByRow.get(a) ?? Infinity) - (distByRow.get(b) ?? Infinity));
+  const local = order(byDistance.filter((r) => (distByRow.get(r) ?? Infinity) <= reach));
   const clusters: { seed: T; rows: T[] }[] = [];
   for (const row of byDistance) {
-    if (km(here, row) <= reach) continue;
+    if ((distByRow.get(row) ?? Infinity) <= reach) continue;
     const home = clusters.find((c) => km(c.seed, row) <= CLUSTER_KM);
     if (home) home.rows.push(row);
     else clusters.push({ seed: row, rows: [row] });
@@ -131,13 +133,20 @@ export function rankNearest<T extends RankablePlace>(rows: readonly T[], intent:
   const farCount = clusters.reduce((n, c) => n + c.rows.length, 0);
   const noMetroHere = !!intent.nextCity && farCount > 0 && !inMetroCity(here) && !!nextMetroCity(here);
   const out = noMetroHere ? [] : local.slice(0, limit - Math.min(FAR_SLOTS, farCount));
+  const seen = new Set<T>(out);
   for (const c of clusters) {
     if (out.length >= limit) break;
-    out.push(...order(c.rows).slice(0, Math.min(PER_FAR_CITY, limit - out.length)));
+    for (const row of order(c.rows).slice(0, Math.min(PER_FAR_CITY, limit - out.length))) {
+      out.push(row);
+      seen.add(row);
+    }
   }
   for (const row of local) {
     if (out.length >= limit) break;
-    if (!out.includes(row)) out.push(row);
+    if (!seen.has(row)) {
+      out.push(row);
+      seen.add(row);
+    }
   }
   return out;
 }

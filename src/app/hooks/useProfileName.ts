@@ -1,10 +1,15 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { readStorage, writeStorage } from '../lib/storage';
+import { writeStorage } from '../lib/storage';
 
 export const PROFILE_NAME_KEY = 'vayu.profileName';
 export const DEFAULT_PROFILE_NAME = 'You';
 const MAX_NAME_LENGTH = 40;
 const CHANGE_EVENT = 'vayu:profile-name';
+
+const GRAPHEME_SEGMENTER =
+  typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
 
 /** Trims, collapses whitespace and caps the length; an empty name falls back to the default. */
 export function normaliseProfileName(raw: string): string {
@@ -14,11 +19,8 @@ export function normaliseProfileName(raw: string): string {
 }
 
 function firstLetter(word: string): string {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, {
-      granularity: 'grapheme',
-    });
-    const first = segmenter.segment(word)[Symbol.iterator]().next();
+  if (GRAPHEME_SEGMENTER) {
+    const first = GRAPHEME_SEGMENTER.segment(word)[Symbol.iterator]().next();
     if (!first.done) return first.value.segment;
   }
   return Array.from(word)[0] ?? '';
@@ -39,21 +41,45 @@ export function initials(name: string): string {
   return letters.toLocaleUpperCase();
 }
 
+const listeners = new Set<() => void>();
+let bound = false;
+const notifyAll = () => listeners.forEach((fn) => fn());
+
 function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  if (!bound && typeof window !== 'undefined') {
+    bound = true;
+    window.addEventListener(CHANGE_EVENT, notifyAll);
+    window.addEventListener('storage', notifyAll);
+  }
+  listeners.add(onChange);
   return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    listeners.delete(onChange);
+    if (bound && listeners.size === 0 && typeof window !== 'undefined') {
+      bound = false;
+      window.removeEventListener(CHANGE_EVENT, notifyAll);
+      window.removeEventListener('storage', notifyAll);
+    }
   };
 }
 
-const readName = () =>
-  readStorage<string>(
-    PROFILE_NAME_KEY,
-    DEFAULT_PROFILE_NAME,
-    normaliseProfileName,
-  );
+let lastRaw: string | null | undefined;
+let lastName = DEFAULT_PROFILE_NAME;
+let lastInitials = initials(DEFAULT_PROFILE_NAME);
+
+const readName = () => {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(PROFILE_NAME_KEY);
+  } catch {
+    raw = null;
+  }
+  if (raw !== lastRaw) {
+    lastRaw = raw;
+    lastName = raw == null ? DEFAULT_PROFILE_NAME : normaliseProfileName(raw);
+    lastInitials = initials(lastName);
+  }
+  return lastName;
+};
 
 /** Display name kept on this device only; every consumer updates when it changes. */
 export function useProfileName() {
@@ -66,5 +92,5 @@ export function useProfileName() {
     writeStorage(PROFILE_NAME_KEY, normaliseProfileName(next));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
-  return { name, setName, initials: initials(name) };
+  return { name, setName, initials: name === lastName ? lastInitials : initials(name) };
 }

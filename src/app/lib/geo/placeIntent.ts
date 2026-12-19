@@ -169,7 +169,54 @@ export function tokensOf(value: string): string[] {
 /** "metros" is "metro"; short words ("bus") and Indic words are left alone. */
 const singular = (w: string) => (w.length >= 4 && /^[a-z]+s$/.test(w) && !w.endsWith('ss') ? w.slice(0, -1) : w);
 
-const PHRASES = INTENTS.flatMap((intent) => intent.words.map((w) => ({ intent, words: tokensOf(w).map(singular) }))).sort((a, b) => b.words.length - a.words.length);
+interface PhraseEntry {
+  intent: PlaceIntent;
+  words: string[];
+}
+
+interface IntentIndex {
+  byFirstToken: Map<string, PhraseEntry[]>;
+  cjkSuffix: PhraseEntry[];
+  wordsByCategory: Map<PlaceCategory, Set<string>>;
+}
+
+let intentIndex: IntentIndex | null = null;
+
+function getIntentIndex(): IntentIndex {
+  if (intentIndex) return intentIndex;
+  const phrases = INTENTS.flatMap((intent) =>
+    intent.words.map((w) => ({ intent, words: tokensOf(w).map(singular) })),
+  )
+    .filter((p) => p.words.length > 0)
+    .sort((a, b) => b.words.length - a.words.length);
+
+  const byFirstToken = new Map<string, PhraseEntry[]>();
+  const wordsByCategory = new Map<PlaceCategory, Set<string>>();
+  for (const phrase of phrases) {
+    const first = phrase.words[0];
+    let bucket = byFirstToken.get(first);
+    if (!bucket) {
+      bucket = [];
+      byFirstToken.set(first, bucket);
+    }
+    bucket.push(phrase);
+    for (const cat of phrase.intent.categories) {
+      let words = wordsByCategory.get(cat);
+      if (!words) {
+        words = new Set();
+        wordsByCategory.set(cat, words);
+      }
+      for (const w of phrase.words) words.add(w);
+    }
+  }
+
+  const cjkSuffix = phrases
+    .filter((p) => p.words.length === 1 && /[\u3040-\u30ff\u3400-\u9fff]/.test(p.words[0]))
+    .sort((a, b) => b.words[0].length - a.words[0].length);
+
+  intentIndex = { byFirstToken, cjkSuffix, wordsByCategory };
+  return intentIndex;
+}
 
 export interface ParsedQuery {
   intent: PlaceIntent | null;
@@ -181,25 +228,42 @@ export interface ParsedQuery {
   tokens: string[];
 }
 
-const CJK_SUFFIX_PHRASES = PHRASES.filter((p) => p.words.length === 1 && /[\u3040-\u30ff\u3400-\u9fff]/.test(p.words[0])).sort((a, b) => b.words[0].length - a.words[0].length);
-
 /** Finds the longest category phrase in the query, as whole words ("gas station" beats "station") or CJK suffix ("渋谷駅"). */
 export function parseQuery(query: string): ParsedQuery {
   const tokens = tokensOf(query);
   const flat = tokens.map(singular);
-  for (const phrase of PHRASES) {
-    const n = phrase.words.length;
-    for (let i = 0; i + n <= flat.length; i += 1) {
-      if (phrase.words.every((w, j) => flat[i + j] === w)) {
-        const rest = tokens.filter((_, k) => (k < i || k >= i + n) && !FILLER.has(tokens[k]));
-        return { intent: phrase.intent, rest, categoryWords: tokens.slice(i, i + n), tokens };
+  const { byFirstToken, cjkSuffix } = getIntentIndex();
+  let best: { phrase: PhraseEntry; index: number } | null = null;
+  for (let i = 0; i < flat.length; i += 1) {
+    const candidates = byFirstToken.get(flat[i]);
+    if (!candidates) continue;
+    for (const phrase of candidates) {
+      const n = phrase.words.length;
+      if (best && n <= best.phrase.words.length) break;
+      if (i + n > flat.length) continue;
+      let match = true;
+      for (let j = 1; j < n; j += 1) {
+        if (flat[i + j] !== phrase.words[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        best = { phrase, index: i };
+        break;
       }
     }
+  }
+  if (best) {
+    const { phrase, index } = best;
+    const n = phrase.words.length;
+    const rest = tokens.filter((_, k) => (k < index || k >= index + n) && !FILLER.has(tokens[k]));
+    return { intent: phrase.intent, rest, categoryWords: tokens.slice(index, index + n), tokens };
   }
   // CJK queries omit spaces ("渋谷駅" = Shibuya + station, "東京公園" = Tokyo + park).
   if (tokens.length === 1) {
     const t = tokens[0];
-    for (const phrase of CJK_SUFFIX_PHRASES) {
+    for (const phrase of cjkSuffix) {
       const suffix = phrase.words[0];
       if (t.length > suffix.length && t.endsWith(suffix)) {
         const stem = t.slice(0, t.length - suffix.length);
@@ -216,8 +280,7 @@ export function parseQuery(query: string): ParsedQuery {
  */
 export function isCategoryWord(word: string, category: PlaceCategory | undefined): boolean {
   if (!category || category === 'place') return false;
-  const w = singular(word);
-  return PHRASES.some((p) => p.intent.categories.includes(category) && p.words.includes(w));
+  return getIntentIndex().wordsByCategory.get(category)?.has(singular(word)) ?? false;
 }
 
 /** Cities with a metro network (approximate centre), for "the next city's metro" after your own. */

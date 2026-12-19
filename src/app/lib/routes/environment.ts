@@ -379,14 +379,11 @@ export function decodePolyline(
   return coords;
 }
 
-/** Estimates spatial overlap (0–1) between two routes via 16 evenly-spaced corridor probes. */
-export function routeOverlapRatio(
-  a: readonly RouteCoordinate[],
-  b: readonly RouteCoordinate[],
+function overlapRatioFromSamples(
+  sa: readonly { coordinate: RouteCoordinate }[],
+  sb: readonly { coordinate: RouteCoordinate }[],
   thresholdMeters = 85,
 ): number {
-  const sa = sampleRouteEvenly(a, 16);
-  const sb = sampleRouteEvenly(b, 16);
   if (sa.length === 0 || sb.length === 0) return 0;
   let close = 0;
   for (const pa of sa) {
@@ -399,6 +396,15 @@ export function routeOverlapRatio(
     if (minD <= thresholdMeters) close += 1;
   }
   return close / sa.length;
+}
+
+/** Estimates spatial overlap (0–1) between two routes via 16 evenly-spaced corridor probes. */
+export function routeOverlapRatio(
+  a: readonly RouteCoordinate[],
+  b: readonly RouteCoordinate[],
+  thresholdMeters = 85,
+): number {
+  return overlapRatioFromSamples(sampleRouteEvenly(a, 16), sampleRouteEvenly(b, 16), thresholdMeters);
 }
 
 export interface DiverseCandidate {
@@ -425,16 +431,21 @@ export function selectDiverseCandidates<T extends DiverseCandidate>(
     (c) => c.distanceMeters <= minDistance * 1.38,
   );
   const pool = reasonable.length > 0 ? reasonable : [...candidates];
+  const samples = new Map<T, readonly { coordinate: RouteCoordinate }[]>();
+  for (const candidate of pool) {
+    samples.set(candidate, sampleRouteEvenly(candidate.geometry, 16));
+  }
 
   // Keep highest-richness route first when two providers return the same corridor.
   const deduped: T[] = [];
   for (const candidate of pool) {
+    const candidateSamples = samples.get(candidate)!;
     const duplicateIndex = deduped.findIndex((existing) => {
       const sameProvider =
         candidate.provider !== undefined &&
         candidate.provider === existing.provider;
       const threshold = sameProvider ? 0.97 : 0.82;
-      return routeOverlapRatio(candidate.geometry, existing.geometry) >= threshold;
+      return overlapRatioFromSamples(candidateSamples, samples.get(existing)!) >= threshold;
     });
     if (duplicateIndex < 0) {
       deduped.push(candidate);

@@ -32,16 +32,32 @@ const isRecent = (value: unknown): value is RecentPlace => {
 
 function dropLegacy(): void {
   try {
-    if (typeof window !== 'undefined') window.localStorage.removeItem(LEGACY_KEY);
+    if (typeof window !== 'undefined' && window.localStorage.getItem(LEGACY_KEY) !== null) {
+      window.localStorage.removeItem(LEGACY_KEY);
+    }
   } catch {
     /* storage unavailable */
   }
 }
 
+const rawCache = new Map<RecentScope, { raw: string | null; value: RecentPlace[] }>();
+
 export function readRecents(scope: RecentScope): RecentPlace[] {
   dropLegacy();
-  const raw = readStorage<unknown>(recentKey(scope), []);
-  return Array.isArray(raw) ? raw.filter(isRecent).slice(0, MAX_RECENT) : [];
+  const key = recentKey(scope);
+  if (typeof window === 'undefined') return [];
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(key);
+  } catch {
+    return [];
+  }
+  const hit = rawCache.get(scope);
+  if (hit && hit.raw === raw) return hit.value;
+  const parsed = raw ? readStorage<unknown>(key, []) : [];
+  const value = Array.isArray(parsed) ? parsed.filter(isRecent).slice(0, MAX_RECENT) : [];
+  rawCache.set(scope, { raw, value });
+  return value;
 }
 
 const sameSpot = (a: RecentPlace, b: RecentPlace) =>

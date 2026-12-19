@@ -124,10 +124,8 @@ Home theme).
 ```text
 functions/api/            Cloudflare Pages Functions: routes.ts, air-monitors.ts
 src/app/
-  mobile/                 PhoneStage (phone frame on desktop, full screen on phones)
-    prototype/V3/         The app UI ("Sky"): Today, Routes, Trends, You, onboarding
-      themes/             Home themes: Calm, Bloom, Horizon (store, picker, preview bar)
-    screens/, components/ Earlier Summary/Routes/Trends screens: not mounted, kept for reference
+  mobile/                 PhoneStage, AppShell, theme.ts, pigments.ts, chrome/, today/, routes/,
+                          trends/, you/, onboarding/, search/, themes/, chart/, lib/
   watch/                  Watch companion UI and data adapter
   hooks/                  useAirQuality, useAirHistory, useAirMonitors, useRoutes, usePrefs
   context/                Language and saved-places providers

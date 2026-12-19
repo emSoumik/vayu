@@ -19,7 +19,7 @@ import { onRequestPost, polishTranslation } from '../../../functions/api/transla
 import { photonLang } from '../../../functions/api/places';
 import { parseQuery } from '../lib/geo/placeIntent';
 import { meetsMinQuery, rankPlaces } from '../lib/geo/search';
-import { composeHeadline } from '../mobile/prototype/V3/headline';
+import { composeHeadline } from '../mobile/today/headline';
 import {
   ADVICE_TEMPLATES,
   FOLLOW_TEMPLATES,
@@ -27,7 +27,7 @@ import {
   WHEN_NOW,
   WHEN_PART,
   WHEN_STATIC,
-} from '../mobile/prototype/V3/headline/copy';
+} from '../mobile/today/headline/copy';
 
 describe('language catalog', () => {
   it('ships only English and Hindi as built-in defaults and offers regional Indian + global packs', () => {
