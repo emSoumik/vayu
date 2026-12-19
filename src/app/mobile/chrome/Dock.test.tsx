@@ -30,7 +30,7 @@ describe('Dock', () => {
     resetDockScroll();
   });
 
-  it('renders four equal-column Liquid Glass tabs with accessible names and selection state', async () => {
+  it('renders four tabs with accessible names, one capsule, and selection state', async () => {
     const user = userEvent.setup();
     render(<Host />);
 
@@ -40,7 +40,7 @@ describe('Dock', () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(tabs[0]).toHaveAttribute('tabindex', '0');
     expect(tabs[1]).toHaveAttribute('tabindex', '-1');
-    expect(tablist.querySelector('.app-dock-lens')).not.toBeNull();
+    expect(tablist.querySelector('.app-dock-capsule')).not.toBeNull();
 
     await user.click(screen.getByRole('tab', { name: 'Trends' }));
     expect(screen.getByRole('tab', { name: 'Trends' })).toHaveAttribute('aria-selected', 'true');

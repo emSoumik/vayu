@@ -5,7 +5,7 @@ import { useI18n, type StringKey } from '../i18n/useI18n';
 import { OverlayCtx } from './chrome/overlayContext';
 import { Sky, TodayTopFade } from './chrome/Sky';
 import { Dock } from './chrome/Dock';
-import { DOCK_H, TABS, dockBottom, type Tab } from './chrome/dockConfig';
+import { DOCK_H_CSS, TABS, dockBottom, type Tab } from './chrome/dockConfig';
 import { resetDockScroll } from './chrome/dockScroll';
 import { EdgeChrome } from './chrome/EdgeChrome';
 import { ThemePickerCtx, useThemePicker } from './themes/picker';
@@ -94,7 +94,8 @@ function ListFallback() {
   );
 }
 
-/** Smooth eased fade under the dock derived from the active tab's bottom surface so content dissolves without banding. */
+/** Eased fade under the dock, in the tab's bottom surface colour. It reaches solid paper exactly where the bottom edge strip begins, so content
+ * dissolves before it meets the strip (which Safari extends behind its toolbar) and never shows a cut line there. */
 function DockScrim({ surface }: { surface: string }) {
   const c = (a: number) => rgbaHex(surface, a);
   return (
@@ -105,10 +106,10 @@ function DockScrim({ surface }: { surface: string }) {
         left: 0,
         right: 0,
         bottom: 0,
-        height: 132,
+        height: 'calc(120px + var(--vw-edge-bottom, 0px))',
         zIndex: 1,
         pointerEvents: 'none',
-        background: `linear-gradient(to bottom, ${c(0)} 0%, ${c(0.06)} 22%, ${c(0.2)} 42%, ${c(0.46)} 62%, ${c(0.76)} 82%, ${c(0.95)} 100%)`,
+        background: `linear-gradient(to bottom, ${c(0)} 0px, ${c(0.06)} 22px, ${c(0.2)} 43px, ${c(0.46)} 65px, ${c(0.76)} 86px, ${c(0.94)} 106px, ${c(1)} 120px)`,
       }}
     />
   );
@@ -251,7 +252,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
               ['--vw-r-sheet' as string]: 'clamp(22px, 6.6cqi, 32px)',
               ['--vw-r-card' as string]: 'clamp(18px, 5.6cqi, 24px)',
               ['--vw-r-control' as string]: 'clamp(14px, 4.5cqi, 20px)',
-              ['--vw-dock-h' as string]: `${DOCK_H}px`,
+              ['--vw-dock-h' as string]: DOCK_H_CSS,
               ['--vw-dock-bottom' as string]: dockBottom(framed),
               ['--vw-dock-inset' as string]: `calc(var(--vw-dock-bottom) + var(--vw-dock-h) + 20px)`,
             }}
@@ -303,7 +304,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
                 style={{ position: 'absolute', inset: 0, zIndex: Z.dock, pointerEvents: 'none' }}
               >
                 <DockScrim surface={tab === 'routes' ? COLORS.white : COLORS.ground} />
-                <Dock tab={tab} onTab={setTab} onIntent={prefetchTab} framed={framed} />
+                <Dock tab={tab} onTab={setTab} onIntent={prefetchTab} framed={framed} aqi={aqi} />
               </motion.div>
             )}
             <LanguageSyncPill />

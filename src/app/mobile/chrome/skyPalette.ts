@@ -448,6 +448,12 @@ export function resolveEdgePalette(input: EdgePaletteInput): { top: string; bott
   return { top: top.toLowerCase(), bottom: bottom.toLowerCase() };
 }
 
+/** The dock's night tone: the band's night zenith and its horizon glow, from the same palette the Horizon sky paints. */
+export function dockNight(aqi: number | null): { night: string; glow: string } {
+  const c = aqi == null ? HORIZON_NEUTRAL : HORIZON[bandIndex(aqi)];
+  return { night: c.night, glow: mixOk(c.nglow, '#FFFFFF', 0.3) };
+}
+
 /** Colour for large text on the sky at this AQI and theme. */
 export const skyText = (aqi: number | null, theme: HomeTheme = 'calm', hour?: number): string => {
   if (theme === 'horizon' && hour != null && skyDark(hour, aqi == null ? -1 : bandIndex(aqi))) return '#FFFFFF';
