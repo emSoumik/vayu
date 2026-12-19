@@ -1,1 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title"><title>Vāyu</title><rect width="512" height="512" rx="112" fill="#0d0d0d"/><path fill="#f5edda" d="M115 293c35 0 58-16 77-47 26-43 48-67 92-67 42 0 73 31 73 73 0 57-51 99-119 99h-46v-43h47c39 0 73-28 73-55 0-18-12-31-29-31-21 0-34 15-55 50-27 45-62 65-113 65v-44Zm-2-102c25-49 66-72 116-72h31v43h-31c-33 0-61 18-77 48l-39-19Z"/><circle cx="393" cy="161" r="29" fill="#f4c430"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title>Vayu</title>
+  <defs>
+    <linearGradient id="pc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F3FA"/>
+    </linearGradient>
+    <linearGradient id="pc-neel" x1="100" y1="140" x2="255" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2F3FBF"/>
+      <stop offset="100%" stop-color="#14123A"/>
+    </linearGradient>
+    <linearGradient id="pc-mor" x1="210" y1="380" x2="430" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2F3FBF"/>
+      <stop offset="48%" stop-color="#00A39A"/>
+      <stop offset="100%" stop-color="#22A04B"/>
+    </linearGradient>
+    <linearGradient id="pc-kesar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5B700"/>
+      <stop offset="100%" stop-color="#FF8A00"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#pc-bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#C9971C" stroke-opacity="0.26" stroke-width="3"/>
+  <!-- Flowing Mor wind ribbon rising into right arm + peacock curl -->
+  <path d="M206 376C228 394 258 388 274 358L338 236C354 206 372 192 388 194C400 196 406 206 402 216C398 224 388 226 380 220C372 224 370 238 382 246C406 262 438 250 448 222C460 190 444 156 410 146C370 134 330 156 306 202L242 326L206 376Z" fill="url(#pc-mor)"/>
+  <!-- Bold Neel left sweep forming the V apex -->
+  <path d="M108 148C138 148 166 168 190 218L244 336C252 356 244 380 224 386C208 390 194 378 184 356L134 242C120 212 108 196 90 192C78 189 80 148 108 148Z" fill="url(#pc-neel)"/>
+  <!-- Kesar/Haldi breath spark -->
+  <circle cx="384" cy="118" r="28" fill="url(#pc-kesar)"/>
+  <circle cx="384" cy="118" r="39" fill="none" stroke="#C9971C" stroke-opacity="0.38" stroke-width="3"/>
+</svg>

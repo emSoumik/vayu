@@ -1,8 +1,5 @@
 import type { RouteOption } from '../../lib/routes';
-import {
-  isWithinBengaluruDemoBounds,
-  type LocationPoint,
-} from '../../data/navigation';
+import { isWithinIndiaBounds, type LocationPoint } from '../../data/navigation';
 import type { SavedPlace } from '../../data/profile';
 import { SYS, TEXT, type Hue } from '../ui';
 import { sourceMixLabel } from '../../utils/routes';
@@ -29,7 +26,7 @@ export interface RouteChip {
 }
 
 export interface RouteErrorView {
-  kind: 'not-configured' | 'same-place' | 'unavailable';
+  kind: 'not-configured' | 'same-place' | 'unavailable' | 'service-unavailable';
   title: string;
   body: string;
   retryable: boolean;
@@ -40,13 +37,18 @@ export interface RouteErrorView {
  * follow by duration, so an unrated route is never listed ahead of a rated one.
  */
 export function rankRoutes(routes: readonly RouteOption[]): RouteOption[] {
+  const effectivePm25 = (route: RouteOption) =>
+    route.environment?.adjustedPm25 ?? (route.pollution.pm25 as number);
   return [...routes].sort((a, b) => {
     const aRated = a.pollution.pm25 !== null;
     const bRated = b.pollution.pm25 !== null;
     if (aRated !== bRated) return aRated ? -1 : 1;
     if (aRated && bRated) {
-      const diff = (a.pollution.pm25 as number) - (b.pollution.pm25 as number);
+      const diff = effectivePm25(a) - effectivePm25(b);
       if (diff) return diff;
+      const greenDiff =
+        (b.environment?.greenScore ?? 0) - (a.environment?.greenScore ?? 0);
+      if (greenDiff) return greenDiff;
     }
     return a.durationMinutes - b.durationMinutes;
   });
@@ -154,6 +156,15 @@ export function routeTileHue(route: RouteOption): ChipTone {
 
 /** How a failed route request should be explained. A 503 means routing is not configured server-side. */
 export function describeRouteError(message: string): RouteErrorView {
+  // In development a 404 on /api/routes means the Pages Functions are not running.
+  if (import.meta.env.DEV && /\(404\)/.test(message)) {
+    return {
+      kind: 'service-unavailable',
+      title: "Route service isn't running",
+      body: "Route service isn't running. In development start it with: npm run dev:api (needs OPENROUTESERVICE_API_KEY in .dev.vars).",
+      retryable: true,
+    };
+  }
   if (/\(503\)/.test(message)) {
     return {
       kind: 'not-configured',
@@ -182,18 +193,37 @@ export type PickResult =
   { ok: true; point: LocationPoint } | { ok: false; message: string };
 
 export const OUT_OF_BOUNDS_MESSAGE =
-  'That point is outside the Bengaluru area Vāyu covers. Tap somewhere inside Bengaluru, or pick from the list.';
+  'That point is outside India, and routes cover Indian cities for now. Tap somewhere inside India, or pick from the list.';
 
-/** Turns a map tap into a named place, only if it lies inside the Bengaluru demo bounds. */
+/** Turns a map tap into a place, only if it lies inside India. The name is plain ("Pinned location"): the planner swaps in the nearest locality once it is known, and coordinates are never shown. */
 export function pinnedLocation(lat: number, lng: number): PickResult {
   const point: LocationPoint = {
-    name: `Pinned · ${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E`,
+    name: 'Pinned location',
     lat,
     lng,
   };
-  return isWithinBengaluruDemoBounds(point)
+  return isWithinIndiaBounds(point)
     ? { ok: true, point }
     : { ok: false, message: OUT_OF_BOUNDS_MESSAGE };
+}
+
+/** Routes rate air along the road with CPCB monitors, so they cover India only. Searching places and reading their air works worldwide. */
+export type RouteCoverageGap = 'origin' | 'destination' | 'both';
+
+/** English text for a trip with an end outside route coverage (the V3 screens bring translated copy of their own). */
+export const ROUTES_COVERAGE_TITLE = 'Routes cover Indian cities for now';
+export const ROUTES_COVERAGE_BODY =
+  'Places and air quality work anywhere. Choose a start and a destination in India to compare routes.';
+
+/** Which end of a trip falls outside route coverage, or null when both ends are inside. */
+export function routeCoverageGap(
+  origin: Pick<LocationPoint, 'lat' | 'lng'>,
+  destination: Pick<LocationPoint, 'lat' | 'lng'>,
+): RouteCoverageGap | null {
+  const o = isWithinIndiaBounds(origin);
+  const d = isWithinIndiaBounds(destination);
+  if (o && d) return null;
+  return !o && !d ? 'both' : !o ? 'origin' : 'destination';
 }
 
 export function locationFromPlace(

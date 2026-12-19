@@ -1,4 +1,3 @@
-import React from 'react';
 import { Smartphone } from 'lucide-react';
 import { useWatch } from '../context';
 import {

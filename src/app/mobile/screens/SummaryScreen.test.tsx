@@ -349,4 +349,43 @@ describe('SummaryScreen', () => {
     expect(onProfile).toHaveBeenCalled();
     expect(onTrends).toHaveBeenCalled();
   });
+
+  it('renders genuine 0 µg/m³ as 0 and null/missing pollutants as —', () => {
+    const customReading = reading({
+      pollutants: [
+        {
+          id: 'pm25',
+          label: 'PM2.5',
+          value: 0,
+          unit: 'µg/m³',
+          guide: 60,
+          note: '',
+        },
+        {
+          id: 'pm10',
+          label: 'PM10',
+          value: 0,
+          unit: 'µg/m³',
+          guide: 100,
+          note: '',
+        },
+        { id: 'no2', label: 'NO₂', value: 31, unit: 'µg/m³', guide: 80, note: '' },
+        { id: 'o3', label: 'O₃', value: null, unit: 'µg/m³', guide: 100, note: '' },
+      ],
+    });
+    mockAir(customReading);
+    airHistory.mockReturnValue(availableHistory());
+    render(<SummaryScreen onTrends={() => undefined} />);
+
+    // Pinned PM2.5 tile should render 0 and accessible description with 0
+    expect(
+      screen.getByLabelText(/PM2.5 0 micrograms per cubic metre/),
+    ).toBeInTheDocument();
+
+    // Pollutants row: O3 is missing so it renders '—'
+    expect(screen.getByText('—')).toBeInTheDocument();
+    // PM2.5 and PM10 render '0'
+    const zeroElements = screen.getAllByText('0');
+    expect(zeroElements.length).toBeGreaterThanOrEqual(1);
+  });
 });

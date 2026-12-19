@@ -48,7 +48,7 @@ export function Dock({
   return (
     <div
       role="tablist"
-      aria-label="Vāyu"
+      aria-label="Vayu"
       style={{
         display: 'grid',
         gridTemplateColumns: `repeat(${TABS.length}, 1fr)`,

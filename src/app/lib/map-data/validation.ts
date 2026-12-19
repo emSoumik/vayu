@@ -1,7 +1,8 @@
 import {
-  deriveRouteMapData,
+  buildRouteMapData,
+  coordinateAtDistance,
   MAP_DATA_ALGORITHM_VERSION,
-  routeCoordinateAtProgress,
+  routeDistances,
 } from './route-segments';
 import type { MapDataCoordinate, RouteMapData } from './types';
 
@@ -174,30 +175,106 @@ export function isRouteMapData(value: unknown): value is RouteMapData {
   );
 }
 
-function sameJson(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+function sameStringArray(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    if (left[i] !== right[i]) return false;
+  }
+  return true;
+}
+
+function sameCoordinates(
+  left: readonly MapDataCoordinate[],
+  right: readonly MapDataCoordinate[],
+): boolean {
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    if (left[i][0] !== right[i][0] || left[i][1] !== right[i][1]) return false;
+  }
+  return true;
+}
+
+function sameDerivedMapData(
+  left: RouteMapData,
+  right: RouteMapData,
+): boolean {
+  if (
+    left.schemaVersion !== right.schemaVersion ||
+    left.algorithmVersion !== right.algorithmVersion ||
+    left.generatedAt !== right.generatedAt ||
+    left.expiresAt !== right.expiresAt ||
+    left.uncertainty.level !== right.uncertainty.level ||
+    left.uncertainty.unratedFraction !== right.uncertainty.unratedFraction ||
+    left.coverage.totalSamples !== right.coverage.totalSamples ||
+    left.coverage.ratedSamples !== right.coverage.ratedSamples ||
+    left.coverage.observedSamples !== right.coverage.observedSamples ||
+    left.coverage.modelledSamples !== right.coverage.modelledSamples ||
+    left.coverage.unratedSamples !== right.coverage.unratedSamples ||
+    left.coverage.ratedFraction !== right.coverage.ratedFraction ||
+    left.coverage.observedFraction !== right.coverage.observedFraction ||
+    left.coverage.modelledFraction !== right.coverage.modelledFraction ||
+    left.segments.length !== right.segments.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < left.segments.length; i += 1) {
+    const a = left.segments[i];
+    const b = right.segments[i];
+    if (
+      a.id !== b.id ||
+      a.startSampleIndex !== b.startSampleIndex ||
+      a.endSampleIndex !== b.endSampleIndex ||
+      a.rating !== b.rating ||
+      a.geometry.type !== b.geometry.type ||
+      a.summary.estimatedPm25 !== b.summary.estimatedPm25 ||
+      a.summary.sourceMix !== b.summary.sourceMix ||
+      a.summary.sampleCount !== b.summary.sampleCount ||
+      a.summary.observedSampleCount !== b.summary.observedSampleCount ||
+      a.summary.modelledSampleCount !== b.summary.modelledSampleCount ||
+      a.summary.unratedSampleCount !== b.summary.unratedSampleCount ||
+      a.summary.timestamps.observedAt !== b.summary.timestamps.observedAt ||
+      a.summary.timestamps.modelledAt !== b.summary.timestamps.modelledAt ||
+      a.summary.validAt !== b.summary.validAt ||
+      !sameStringArray(a.summary.sourceIds, b.summary.sourceIds) ||
+      !sameCoordinates(a.geometry.coordinates, b.geometry.coordinates)
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function samplesFollowRoute(
   samples: RouteMapData['samples'],
   geometry: readonly MapDataCoordinate[],
+  cumulative: Float64Array,
+  total: number,
 ): boolean {
   if (samples.length < 2 || geometry.length < 2) return false;
   const tolerance = 1e-8;
-  return samples.every((sample, index) => {
+  let edge = 1;
+  for (let index = 0; index < samples.length; index += 1) {
+    const sample = samples[index];
     if (
       (index === 0 && sample.progress !== 0) ||
       (index === samples.length - 1 && sample.progress !== 1) ||
       (index > 0 && sample.progress <= samples[index - 1].progress)
     )
       return false;
-    const expected = routeCoordinateAtProgress(geometry, sample.progress);
-    return (
-      expected !== null &&
-      Math.abs(expected[0] - sample.coordinate[0]) <= tolerance &&
-      Math.abs(expected[1] - sample.coordinate[1]) <= tolerance
-    );
-  });
+    const dist = Math.max(0, Math.min(1, sample.progress)) * total;
+    while (edge < geometry.length - 1 && cumulative[edge] < dist) edge += 1;
+    const expected = coordinateAtDistance(geometry, cumulative, dist, edge);
+    if (
+      Math.abs(expected[0] - sample.coordinate[0]) > tolerance ||
+      Math.abs(expected[1] - sample.coordinate[1]) > tolerance
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -211,18 +288,30 @@ export function isRouteMapDataForRoute(
 ): value is RouteMapData {
   if (
     !isRouteMapData(value) ||
-    value.algorithmVersion !== MAP_DATA_ALGORITHM_VERSION ||
-    !samplesFollowRoute(value.samples, geometry)
+    value.algorithmVersion !== MAP_DATA_ALGORITHM_VERSION
   )
     return false;
-  const expected = deriveRouteMapData({
-    routeId,
-    geometry,
-    samples: value.samples,
-    generatedAt: value.generatedAt,
-    expiresAt: value.expiresAt,
-    uncertaintyLevel: value.uncertainty.level,
-    algorithmVersion: value.algorithmVersion,
-  });
-  return sameJson(value, expected);
+  const distances = routeDistances(geometry);
+  if (
+    !samplesFollowRoute(
+      value.samples,
+      geometry,
+      distances.cumulative,
+      distances.total,
+    )
+  )
+    return false;
+  const expected = buildRouteMapData(
+    {
+      routeId,
+      geometry,
+      samples: value.samples,
+      generatedAt: value.generatedAt,
+      expiresAt: value.expiresAt,
+      uncertaintyLevel: value.uncertainty.level,
+      algorithmVersion: value.algorithmVersion,
+    },
+    distances,
+  );
+  return sameDerivedMapData(value, expected);
 }

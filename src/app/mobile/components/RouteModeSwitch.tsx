@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Bike, Car, Footprints } from 'lucide-react';
+import { Bike, Footprints } from 'lucide-react';
 import { EASE, FONT, UI, useT } from '../ui';
 import type { RouteTravelMode } from '../../lib/routes';
 
@@ -9,7 +9,7 @@ interface RouteModeSwitchProps {
   onChange: (mode: RouteTravelMode) => void;
 }
 
-/** Walk / cycle / drive segmented control. 44px tall so every segment is a full touch target. */
+/** Walk / cycle segmented control. 44px tall so every segment is a full touch target. */
 export function RouteModeSwitch({ value, onChange }: RouteModeSwitchProps) {
   const { t } = useT();
   const id = useId();
@@ -32,12 +32,6 @@ export function RouteModeSwitch({ value, onChange }: RouteModeSwitchProps) {
       sub: t('साइकिल', 'ಸೈಕಲ್'),
       icon: <Bike size={17} strokeWidth={2.2} aria-hidden="true" />,
     },
-    {
-      id: 'drive',
-      label: 'Drive',
-      sub: t('गाड़ी', 'ಕಾರು'),
-      icon: <Car size={17} strokeWidth={2.2} aria-hidden="true" />,
-    },
   ];
   return (
     <div
@@ -45,7 +39,7 @@ export function RouteModeSwitch({ value, onChange }: RouteModeSwitchProps) {
       aria-label="Travel mode"
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
         padding: 2,
         borderRadius: 999,
         background: UI.fill,

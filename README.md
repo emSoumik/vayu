@@ -1,6 +1,6 @@
 <div align="center">
 
-# Vāyu · वायु
+# Vayu · वायु
 
 **Air-aware routes and a calm daily air summary for Bengaluru, with an Apple Watch and Galaxy Watch companion.**
 
@@ -13,7 +13,7 @@
 
 </div>
 
-Vāyu helps you decide **when** and **where** to move through the city. It shows
+Vayu helps you decide **when** and **where** to move through the city. It shows
 current air, a 7-day trend, and road routes ranked by the air along them. Every
 number says where it came from: observed by an official monitor, modelled,
 cached, or a demo fixture. It is decision support, not a medical device or a
@@ -23,8 +23,9 @@ navigation service.
 
 |                      |                                                                                                                                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Summary**          | Current US AQI on a continuous Indic-pigment scale, pollutants (PM2.5, PM10, NO₂, O₃) against guide values, an air-comfort score, the day's peak, and the cleanest day this week.                                                              |
-| **Routes**           | Up to three real road routes (walk, cycle, drive) from OpenRouteService, each rated by PM2.5 from official CPCB monitors where fresh, filled by Open-Meteo modelling where not. Coloured route segments and monitor markers on a MapLibre map. |
+| **Today**            | Current US AQI as one large number on a sky that takes the colour of the air, an hour dial, a plain sentence on what comes next, what to do now, the day's air curve and the pollutants against guide values.                                  |
+| **Home theme**       | Three skies for Today (Calm, Bloom, Horizon), chosen in You > Home theme. Tap one to try it on the real Today screen, then Choose or Cancel. A toast offers Undo for six seconds. Saved on the device.                                         |
+| **Routes**           | Up to three real road routes (walk or cycle) from OpenRouteService, each rated by PM2.5 from official CPCB monitors where fresh, filled by Open-Meteo modelling where not. Coloured route segments and monitor markers on a MapLibre map. |
 | **Trends**           | 24-hour curve and 7-day bars from hourly modelled data, with the same provenance labels.                                                                                                                                                       |
 | **Watch**            | An Apple Watch and Galaxy Watch companion (`#/watch`) driven by the same live data and the route you send from your phone.                                                                                                                     |
 | **Honest by design** | Observed, modelled, cached, offline, demo and unrated states are all visible. Health-sensor tiles have no data source and are tagged _Sample_.                                                                                                 |
@@ -47,7 +48,7 @@ are archived in [design/figma-source](design/figma-source).
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[React PWA<br/>Summary · Routes · Trends · Watch]
+    UI[React PWA<br/>Today · Routes · Trends · You · Watch]
     LS[(localStorage<br/>places, prefs, cache)]
   end
   subgraph Cloudflare Pages
@@ -75,13 +76,14 @@ Requires **Node.js 20+**.
 git clone https://github.com/emSoumik/vayu.git
 cd vayu
 npm ci
-npm run dev          # http://localhost:5173
+npm run dev          # app on http://localhost:5173, Functions on :8788
 ```
 
-`npm run dev` runs the frontend. Current air and trends work immediately (no key
-needed). Routes and observed monitors need the two server functions, below.
+`npm run dev` starts the Pages Functions (Wrangler, :8788) and Vite (:5173); Vite
+proxies `/api` to Wrangler. Current air and trends work immediately (no key
+needed). Routes and observed monitors need the provider keys, below.
 
-### Run the full stack locally (routes + monitors)
+### Provider keys (routes + monitors)
 
 1. Get free keys:
    - [OpenRouteService](https://openrouteservice.org/dev/#/signup) for routes
@@ -90,20 +92,25 @@ needed). Routes and observed monitors need the two server functions, below.
    ```bash
    cp .dev.vars.example .dev.vars   # then paste your two keys
    ```
-3. Start Vite behind Wrangler (Functions on :8788):
-   ```bash
-   npm run dev:api                  # open http://localhost:8788
-   ```
+3. Restart `npm run dev`. Use `npm run dev:web` for the frontend alone (no `/api`).
 
 Without keys the app still works: the Routes screen shows a clear "routing is
 not configured" state and the map omits observed monitors. Nothing is faked.
+
+### Dev URL parameters
+
+The app has one UI. `?tab=today|routes|trends|you` opens a tab, `?onboard=1`
+replays first-run, and in dev `?aqi=N` overrides the Today number (to see every
+AQI colour). There is no variant switcher: the home theme is a setting (You >
+Home theme).
 
 ## Scripts
 
 | Command                           | What it does                                     |
 | --------------------------------- | ------------------------------------------------ |
-| `npm run dev`                     | Vite dev server (frontend only)                  |
-| `npm run dev:api`                 | Wrangler Pages dev with Functions, proxying Vite |
+| `npm run dev`                     | Wrangler Functions (:8788) plus Vite (:5173)     |
+| `npm run dev:web`                 | Vite only (no `/api`)                            |
+| `npm run dev:api`                 | Functions (:8788) plus a second Vite on :5199    |
 | `npm run build` / `preview`       | Production build to `dist/` and static preview   |
 | `npm run typecheck`               | `tsc --noEmit` (strict)                          |
 | `npm run lint` / `lint:fix`       | ESLint                                           |
@@ -117,7 +124,10 @@ not configured" state and the map omits observed monitors. Nothing is faked.
 ```text
 functions/api/            Cloudflare Pages Functions: routes.ts, air-monitors.ts
 src/app/
-  mobile/                 Phone UI: screens, map, charts, design tokens (ui.tsx)
+  mobile/                 PhoneStage (phone frame on desktop, full screen on phones)
+    prototype/V3/         The app UI ("Sky"): Today, Routes, Trends, You, onboarding
+      themes/             Home themes: Calm, Bloom, Horizon (store, picker, preview bar)
+    screens/, components/ Earlier Summary/Routes/Trends screens: not mounted, kept for reference
   watch/                  Watch companion UI and data adapter
   hooks/                  useAirQuality, useAirHistory, useAirMonitors, useRoutes, usePrefs
   context/                Language and saved-places providers

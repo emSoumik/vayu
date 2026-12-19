@@ -11,10 +11,22 @@ body,
 }
 html {
   color-scheme: light;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* iOS zooms the page when a focused field is under 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 body {
   margin: 0;
   background: #f6f3fa;
+  font-size-adjust: from-font;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -79,7 +91,7 @@ button {
   transform: scale(0.97);
 }
 
-/* ── Vāyu watch ───────────────────────────────────────────────────────── */
+/* ── Vayu watch ───────────────────────────────────────────────────────── */
 .vw-root button {
   font-family: inherit;
   cursor: pointer;
@@ -95,15 +107,14 @@ button {
     opacity: 0.25;
   }
 }
-.vw-pulse {
-  animation: vw-pulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .vw-pulse {
+    animation: vw-pulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+  }
 }
 
 /* ── Reduced motion: keep state changes, drop movement ────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .vw-pulse {
-    animation: none;
-  }
   .vy-press,
   .vy-press:active {
     transition: none;

@@ -1,11 +1,15 @@
-import type { AirQualityResult } from '../../lib/air';
+import type {
+  AirHistory,
+  AirHistoryPoint,
+  AirQualityResult,
+} from '../../lib/air';
 
 export type AirReadingState = 'fresh' | 'stale' | 'offline' | 'demo';
 
 export type AirPollutant = {
   id: 'pm25' | 'pm10' | 'no2' | 'o3';
   label: string;
-  value: number;
+  value: number | null;
   unit: string;
   guide: number;
   note: string;
@@ -24,20 +28,28 @@ export type AirReading = {
   pollutants: AirPollutant[];
 };
 
-const referenceTrend = [
-  { time: '06', aqi: 38 },
-  { time: '07', aqi: 42 },
-  { time: '08', aqi: 48 },
-  { time: '09', aqi: 56 },
-  { time: '10', aqi: 61 },
-  { time: '11', aqi: 64 },
-  { time: '12', aqi: 68 },
-  { time: '13', aqi: 72 },
-  { time: '14', aqi: 66 },
-  { time: '15', aqi: 59 },
-  { time: '16', aqi: 54 },
-  { time: 'Now', aqi: 52 },
-];
+export function trendFromHistory(
+  history?: AirHistory | readonly AirHistoryPoint[] | null,
+): Array<{ time: string; aqi: number }> {
+  if (!history) return [];
+  const points: readonly AirHistoryPoint[] = Array.isArray(history)
+    ? history
+    : 'today' in history && history.today && history.today.length > 0
+      ? history.today
+      : 'hourly' in history && history.hourly
+        ? history.hourly
+        : [];
+  const result: Array<{ time: string; aqi: number }> = [];
+  for (const pt of points) {
+    if (typeof pt.usAqi === 'number' && Number.isFinite(pt.usAqi)) {
+      const timeStr = pt.time.includes('T')
+        ? pt.time.slice(11, 13)
+        : pt.time.slice(0, 2);
+      result.push({ time: timeStr, aqi: Math.round(pt.usAqi) });
+    }
+  }
+  return result;
+}
 
 const demoPollutants: AirPollutant[] = [
   {
@@ -100,19 +112,31 @@ function ageLabel(timestamp: string, now = new Date()): string {
 function pollutant(
   id: AirPollutant['id'],
   label: string,
-  value: number | null,
+  value: number | null | undefined,
   guide: number,
   note: string,
 ): AirPollutant {
-  return { id, label, value: value ?? 0, unit: 'µg/m³', guide, note };
+  return {
+    id,
+    label,
+    value: typeof value === 'number' && Number.isFinite(value) ? value : null,
+    unit: 'µg/m³',
+    guide,
+    note,
+  };
 }
 
 /** Maps the typed provider result into display-safe copy and explicit provenance. */
 export function getAirReading(
   result: AirQualityResult,
   isOnline = true,
-  now = new Date(),
+  historyOrNow?: AirHistory | readonly AirHistoryPoint[] | Date | null,
+  nowOrLater = new Date(),
 ): AirReading {
+  const isDate = historyOrNow instanceof Date;
+  const history = isDate ? null : historyOrNow;
+  const now = isDate ? historyOrNow : nowOrLater;
+
   const provider = result.reading;
   const aqi = provider.usAqi ?? provider.europeanAqi;
   const sourceState: AirReadingState =
@@ -130,13 +154,18 @@ export function getAirReading(
         : 'Illustrative Bengaluru fixture';
   const updated = ageLabel(provider.fetchedAt, now);
 
+  const confidence: AirReading['confidence'] =
+    !isOnline || aqi == null || provider.source === 'demo'
+      ? 'Unavailable'
+      : 'Medium';
+
   return {
     state,
     aqi,
     category: categoryForAqi(aqi),
-    observedAt: provider.fetchedAt,
+    observedAt: provider.modelledAt ?? null,
     source,
-    confidence: 'Medium',
+    confidence,
     location: `${provider.location.name ?? 'Selected location'} model point`,
     updatedLabel:
       state === 'offline'
@@ -144,7 +173,7 @@ export function getAirReading(
         : provider.source === 'demo'
           ? 'Demo data · not a live reading'
           : updated,
-    trend: referenceTrend,
+    trend: trendFromHistory(history),
     pollutants: [
       pollutant(
         'pm25',
@@ -186,7 +215,7 @@ export function getSampleAirReading(
       confidence: 'Unavailable',
       location: 'Bengaluru demo model point',
       updatedLabel: 'Offline · demo fixture has no live update',
-      trend: referenceTrend,
+      trend: [],
       pollutants: demoPollutants,
     };
   }
@@ -203,7 +232,7 @@ export function getSampleAirReading(
       state === 'stale'
         ? 'Demo preview · illustrative stale state'
         : 'Demo data · not a live reading',
-    trend: referenceTrend,
+    trend: [],
     pollutants: demoPollutants,
   };
 }

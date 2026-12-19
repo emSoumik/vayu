@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Check,
   ChevronRight,
@@ -7,12 +7,13 @@ import {
   MapPin,
   Plus,
   Trash2,
-  Watch,
 } from 'lucide-react';
-import { useLanguage, type SecondaryLang } from '../../context/LanguageContext';
+import { useLanguage, type Lang } from '../../context/LanguageContext';
 import { usePlaces } from '../../context/PlacesContext';
 import { PRESET_LOCATIONS, type LocationPoint } from '../../data/navigation';
 import { useProfileName } from '../../hooks/useProfileName';
+import { nameCurrentSpot } from '../../lib/geo/places';
+import { isGeolocationInsecure } from '../../lib/geo/useGeolocation';
 import {
   usePrefs,
   type AlertLevel,
@@ -186,48 +187,62 @@ function Identity() {
 function AddPlace({ onDone }: { onDone: () => void }) {
   const { addPlace } = usePlaces();
   const { t } = useT();
+  const { lang } = useLanguage();
   const [name, setName] = useState('');
   const [point, setPoint] = useState<LocationPoint | null>(null);
   const [area, setArea] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const nameId = useId();
+  /** The area name we typed in for the visitor, so a later preset pick can take it back out. */
+  const autoName = useRef<string | null>(null);
+  /** Bumped by every pick: a GPS answer that lands after a preset tap must not overwrite it. */
+  const pickSeq = useRef(0);
 
   const choose = (preset: LocationPoint) => {
+    pickSeq.current += 1;
+    setLocating(false);
     setPoint(preset);
     setArea(undefined);
     setError(null);
+    if (autoName.current !== null) setName((typed) => (typed === autoName.current ? '' : typed));
+    autoName.current = null;
   };
 
   const useCurrentLocation = () => {
-    if (!('geolocation' in navigator)) {
+    if (isGeolocationInsecure() || !('geolocation' in navigator)) {
       setError(describeGeolocationError(null));
       return;
     }
     setLocating(true);
     setError(null);
+    const seq = ++pickSeq.current;
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
+        if (seq !== pickSeq.current) return;
+        const { latitude, longitude } = pos.coords;
+        // The popular area the visitor is in ("Indiranagar"), or the plain literals if it can't be named in ~2.5 s.
+        const spot = await nameCurrentSpot(latitude, longitude, { name: 'Current location', area: 'Near your location' }, { lang });
+        if (seq !== pickSeq.current) return;
         setLocating(false);
-        const here: LocationPoint = {
-          name: 'Current location',
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        };
-        const check = validateNewPlace({
-          name: '',
-          point: here,
-          area: 'Near your location',
-        });
+        const here: LocationPoint = { name: spot.name, lat: latitude, lng: longitude };
+        const check = validateNewPlace({ name: '', point: here, area: spot.area });
         if (!check.ok) {
           setPoint(null);
           setError(check.message);
           return;
         }
         setPoint(here);
-        setArea('Near your location');
+        setArea(spot.area);
+        if (spot.named)
+          setName((typed) => {
+            if (typed.trim() && typed !== autoName.current) return typed;
+            autoName.current = spot.name;
+            return spot.name;
+          });
       },
       (err) => {
+        if (seq !== pickSeq.current) return;
         setLocating(false);
         setError(describeGeolocationError(err));
       },
@@ -331,9 +346,8 @@ function AddPlace({ onDone }: { onDone: () => void }) {
 
       {point && area !== undefined && (
         <Caption size={13}>
-          Using {point.lat.toFixed(4)}, {point.lng.toFixed(4)}. Your location is
-          read once and not sent anywhere except the air-data request for that
-          point.
+          {point.name !== 'Current location' && `Using ${point.name}. `}Your location is read once and only sent to
+          look up the air data and the area name for that point.
         </Caption>
       )}
 
@@ -407,7 +421,7 @@ function Places() {
     <Group
       header={`Places · ${t('स्थान', 'ಸ್ಥಳಗಳು')}`}
       label="Places"
-      footer="The active place drives Summary, Trends and the watch. Places stay on this device."
+      footer="The active place drives Summary and Trends. Places stay on this device."
     >
       {places.map((p) => {
         const active = p.id === activePlace.id;
@@ -593,7 +607,7 @@ function About() {
           </p>
           <p style={{ margin: 0 }}>
             <strong style={{ color: UI.label }}>Sample.</strong> Breath rate,
-            lung load and SpO₂ have no sensor in Vāyu. They are labelled Sample
+            lung load and SpO₂ have no sensor in Vayu. They are labelled Sample
             and are not measurements. Derived scores say how they are
             calculated.
           </p>
@@ -603,7 +617,7 @@ function About() {
             labels instead of a live look.
           </p>
           <p style={{ margin: 0 }}>
-            Vāyu is information, not a medical device or medical advice. Full
+            Vayu is information, not a medical device or medical advice. Full
             source list: DATA_SOURCES.md in the project repository (linked from
             the README).
           </p>
@@ -659,7 +673,7 @@ function ClearData() {
                 color: UI.label2,
               }}
             >
-              This resets Vāyu on this device and reloads the app. It cannot be
+              This resets Vayu on this device and reloads the app. It cannot be
               undone.
             </p>
           </div>
@@ -696,9 +710,9 @@ export function ProfileSheet({ onDone }: { onDone?: () => void }) {
   const { prefs, update } = usePrefs();
   const { t } = useT();
 
-  const langs: { id: SecondaryLang; script: string; name: string }[] = [
-    { id: 'hindi', script: 'हिंदी', name: 'Hindi' },
-    { id: 'kannada', script: 'ಕನ್ನಡ', name: 'Kannada' },
+  const langs: { id: Lang; script: string; name: string }[] = [
+    { id: 'hi', script: 'हिंदी', name: 'Hindi' },
+    { id: 'kn', script: 'ಕನ್ನಡ', name: 'Kannada' },
   ];
 
   return (
@@ -757,7 +771,7 @@ export function ProfileSheet({ onDone }: { onDone?: () => void }) {
           header={`Second language · ${t('दूसरी भाषा', 'ಎರಡನೇ ಭಾಷೆ')}`}
           role="radiogroup"
           label="Second language"
-          footer="Shown alongside English across Vāyu."
+          footer="Shown alongside English across Vayu."
         >
           {langs.map((o) => (
             <Row
@@ -833,7 +847,7 @@ export function ProfileSheet({ onDone }: { onDone?: () => void }) {
             <Switch
               on={prefs.aqiAlerts}
               onChange={(aqiAlerts) => update({ aqiAlerts })}
-              label="AQI alerts on the watch"
+              label="AQI alerts"
             />
           </Row>
           <Row>
@@ -858,40 +872,7 @@ export function ProfileSheet({ onDone }: { onDone?: () => void }) {
           </Row>
         </Group>
 
-        <Group
-          header="Watch"
-          label="Watch"
-          footer="A browser preview of the watch companion. It reads the same air data and the route you send from Routes. Pairing a real watch is not available yet."
-        >
-          <a
-            href="#/watch"
-            className="vy-focus"
-            style={{ textDecoration: 'none', display: 'block' }}
-          >
-            <Row minHeight={56}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Tile hue="pink">
-                  <Watch size={17} strokeWidth={2.2} aria-hidden="true" />
-                </Tile>
-                <span
-                  style={{
-                    fontFamily: FONT.text,
-                    fontSize: 17,
-                    color: UI.label,
-                  }}
-                >
-                  Open watch companion
-                </span>
-              </span>
-              <ChevronRight
-                size={18}
-                strokeWidth={2.4}
-                color={UI.label3}
-                aria-hidden="true"
-              />
-            </Row>
-          </a>
-        </Group>
+
 
         <About />
         <ClearData />
@@ -907,7 +888,7 @@ export function ProfileSheet({ onDone }: { onDone?: () => void }) {
         >
           <VayuMark size={36} />
           <Caption size={13} color={UI.label3}>
-            Vāyu · वायु · ವಾಯು
+            Vayu · वायु · ವಾಯು
           </Caption>
           <Caption size={12} color={UI.label3}>
             Air-aware routes for Bengaluru

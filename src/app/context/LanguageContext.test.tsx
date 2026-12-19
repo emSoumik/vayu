@@ -26,7 +26,7 @@ describe('LanguageProvider', () => {
   });
 
   it('hydrates from localStorage and persists updates', async () => {
-    window.localStorage.setItem(STORAGE_KEYS.language, 'kannada');
+    window.localStorage.setItem(STORAGE_KEYS.language, 'kannada'); // legacy value
     const user = userEvent.setup();
 
     render(
@@ -35,11 +35,11 @@ describe('LanguageProvider', () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getByText('kannada')).toBeInTheDocument();
+    expect(screen.getByText('kn')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Hindi' }));
 
-    expect(screen.getByText('hindi')).toBeInTheDocument();
-    expect(window.localStorage.getItem(STORAGE_KEYS.language)).toBe('hindi');
+    expect(screen.getByText('hi')).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEYS.language)).toBe('hi');
   });
 });

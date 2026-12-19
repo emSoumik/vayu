@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoutesState } from '../../hooks/useRoutes';
 import { PlacesProvider } from '../../context/PlacesContext';
 import { makeRoute } from '../lib/fixtures';
-import { WATCH_HANDOFF_KEY } from '../lib/handoff';
 import { RoutesScreen } from './RoutesScreen';
 
 const { hookState, mapProps } = vi.hoisted(() => ({
@@ -106,8 +105,9 @@ describe('RoutesScreen requests', () => {
     renderScreen();
     await user.click(screen.getByRole('radio', { name: /cycle/i }));
     expect(lastCall()[2]).toBe('cycle');
-    await user.click(screen.getByRole('radio', { name: /drive/i }));
-    expect(lastCall()[2]).toBe('drive');
+    await user.click(screen.getByRole('radio', { name: /walk/i }));
+    expect(lastCall()[2]).toBe('walk');
+    expect(screen.queryByRole('radio', { name: /drive/i })).not.toBeInTheDocument();
   });
 
   it('lets the person pick a Bengaluru destination from the sheet', async () => {
@@ -155,9 +155,9 @@ describe('RoutesScreen map picking', () => {
       'true',
     );
 
-    act(() => mapProps.current?.onPick?.(19.076, 72.8777));
+    act(() => mapProps.current?.onPick?.(51.5, -0.12));
     expect(screen.getByRole('alert')).toHaveTextContent(
-      /outside the Bengaluru area/i,
+      /outside India/i,
     );
     expect(screen.getByTestId('route-map')).toHaveAttribute(
       'data-picking',
@@ -166,7 +166,7 @@ describe('RoutesScreen map picking', () => {
 
     act(() => mapProps.current?.onPick?.(12.9352, 77.6245));
     expect(
-      screen.getByText(/^Pinned · 12\.935°N, 77\.62\d°E$/),
+      screen.getByText('Pinned location'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByTestId('route-map')).toHaveAttribute(
@@ -196,9 +196,6 @@ describe('RoutesScreen states', () => {
     const { container } = renderScreen();
     expect(container.querySelectorAll('.vr-skel').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-route-row]')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /send to watch/i }),
-    ).not.toBeInTheDocument();
   });
 
   it('lists ranked routes with duration, distance, PM2.5, evidence, badges and detour', () => {
@@ -328,51 +325,5 @@ describe('RoutesScreen states', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('You are offline');
     expect(screen.getByText('Offline')).toBeInTheDocument();
     online.mockRestore();
-  });
-});
-
-describe('RoutesScreen send to watch', () => {
-  it('stores the selected route summary, announces it and notifies the watch', async () => {
-    hookState.current = available([clean, quick]);
-    const listener = vi.fn();
-    window.addEventListener('vayu:watch-handoff', listener);
-    const user = userEvent.setup();
-    renderScreen();
-    await user.click(screen.getByRole('radio', { name: /outer ring road/i }));
-    await user.click(
-      screen.getByRole('button', { name: /send to watch · 24 min/i }),
-    );
-    window.removeEventListener('vayu:watch-handoff', listener);
-
-    const stored = JSON.parse(
-      window.localStorage.getItem(WATCH_HANDOFF_KEY) ?? 'null',
-    );
-    expect(stored).toMatchObject({
-      routeId: 'quick',
-      name: 'Outer Ring Road',
-      durationMinutes: 24,
-      distanceKm: 6.1,
-      pm25: 61,
-      sourceMix: 'modelled',
-      origin: { name: 'Home' },
-    });
-    expect(listener).toHaveBeenCalledOnce();
-    expect(
-      screen.getByRole('button', { name: 'Sent to Watch' }),
-    ).toBeInTheDocument();
-  });
-
-  it('clears the confirmation when the selected route changes', async () => {
-    hookState.current = available([clean, quick]);
-    const user = userEvent.setup();
-    renderScreen();
-    await user.click(screen.getByRole('button', { name: /send to watch/i }));
-    expect(
-      screen.getByRole('button', { name: 'Sent to Watch' }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /outer ring road/i }));
-    expect(
-      screen.getByRole('button', { name: /send to watch · 24 min/i }),
-    ).toBeInTheDocument();
   });
 });

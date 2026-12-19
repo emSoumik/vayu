@@ -9,6 +9,16 @@ export interface SavedPlace {
   kind: PlaceKind;
   latitude: number;
   longitude: number;
+  /** IANA zone of the place ("Europe/London"), when known: lets the app show its local time and day. */
+  timeZone?: string;
+  /** Country name as shown in search results. */
+  country?: string;
+  /** ISO 3166-1 alpha-2, upper case. */
+  countryCode?: string;
+  /** Saved from the visitor's own position: shown as "My location · <name>". */
+  fromGps?: boolean;
+  /** Naming rule version that produced the name of a GPS place (see gpsPlace NAMING_V). */
+  namedV?: number;
 }
 
 export const DEFAULT_PLACES: SavedPlace[] = [

@@ -59,7 +59,7 @@ const reading: AirReading = {
       note: '',
     },
     { id: 'no2', label: 'NO₂', value: 85, unit: 'µg/m³', guide: 80, note: '' },
-    { id: 'o3', label: 'O₃', value: 0, unit: 'µg/m³', guide: 100, note: '' },
+    { id: 'o3', label: 'O₃', value: null, unit: 'µg/m³', guide: 100, note: '' },
   ],
 };
 
@@ -228,5 +228,31 @@ describe('TrendsScreen', () => {
     const calls = airHistory.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(airHistory.mock.calls.length).toBeGreaterThan(calls);
+  });
+
+  it('renders a genuine 0 µg/m³ measurement as 0 with Within guide and missing data as — with Unavailable', () => {
+    airQuality.mockReturnValue({
+      result: null,
+      loading: false,
+      online: true,
+      refresh: () => undefined,
+      reading: {
+        ...reading,
+        pollutants: [
+          { id: 'pm25', label: 'PM2.5', value: 0, unit: 'µg/m³', guide: 60, note: '' },
+          { id: 'o3', label: 'O₃', value: null, unit: 'µg/m³', guide: 100, note: '' },
+        ],
+      },
+    });
+    airHistory.mockReturnValue(available());
+    render(<TrendsScreen />);
+
+    // 0 is displayed as a valid numeric measurement with 'Within guide'
+    expect(screen.getByText(/Within guide/)).toBeInTheDocument();
+    expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(1);
+
+    // null is displayed as '—' with 'Unavailable'
+    expect(screen.getByText(/Unavailable/)).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

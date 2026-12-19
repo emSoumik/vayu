@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestGet } from '../../../../functions/api/air-monitors';
+import { clearMonitorCache, onRequestGet } from '../../../../functions/api/air-monitors';
 
 const requestFor = (query = 'latitude=12.9716&longitude=77.5946&radiusKm=10') =>
   new Request(`https://vayu.local/api/air-monitors?${query}`);
@@ -7,6 +7,7 @@ const requestFor = (query = 'latitude=12.9716&longitude=77.5946&radiusKm=10') =>
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  clearMonitorCache();
 });
 
 describe('air-monitors Pages Function', () => {

@@ -108,7 +108,7 @@ export function InstallPrompt({
         >
           {showIosGuidance ? (
             <aside
-              aria-label="Add Vāyu to your Home Screen"
+              aria-label="Add Vayu to your Home Screen"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -129,7 +129,7 @@ export function InstallPrompt({
                     color: UI.label,
                   }}
                 >
-                  Add Vāyu to Home Screen
+                  Add Vayu to Home Screen
                 </strong>
                 <span
                   style={{
@@ -158,7 +158,7 @@ export function InstallPrompt({
                   color: UI.label,
                 }}
               >
-                Use Vāyu like an app
+                Use Vayu like an app
               </span>
               <button
                 type="button"

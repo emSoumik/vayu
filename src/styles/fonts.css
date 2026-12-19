@@ -3,3 +3,11 @@
  * are loaded from index.html with preconnect, so they never block CSS parsing.
  * System fonts (SF on Apple devices) are listed first in mobile/ui.tsx.
  */
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  ascent-override: 93%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}

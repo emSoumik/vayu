@@ -73,7 +73,8 @@ export function SummaryHistory({
 
   // PM2.5 (current model value) is real even while history is still loading.
   const pm = reading?.pollutants.find((p) => p.id === 'pm25');
-  const pmOk = !!pm && pm.value > 0;
+  const pmValue = pm?.value;
+  const pmOk = typeof pmValue === 'number' && Number.isFinite(pmValue);
   const pmSeries = available
     ? available.today.map((p) => p.pm25).filter((v): v is number => v != null)
     : [];
@@ -126,7 +127,7 @@ export function SummaryHistory({
             local={t('सूक्ष्म कण', 'ಸೂಕ್ಷ್ಮ ಕಣಗಳು')}
             hue="teal"
             icon={<Wind size={15} strokeWidth={2.3} />}
-            value={pmOk ? <CountUp value={Math.round(pm.value)} /> : '—'}
+            value={pmOk ? <CountUp value={Math.round(pmValue)} /> : '—'}
             unit={pmOk ? 'µg/m³' : undefined}
             note={pm ? `guide ${pm.guide}` : ''}
             data={pmSeries}
@@ -134,7 +135,7 @@ export function SummaryHistory({
             loading={!reading}
             label={
               pmOk
-                ? `PM2.5 ${Math.round(pm.value)} micrograms per cubic metre, ${pmChip}. Open trends.`
+                ? `PM2.5 ${Math.round(pmValue)} micrograms per cubic metre, ${pmChip}. Open trends.`
                 : 'PM2.5 unavailable'
             }
             onClick={onTrends}

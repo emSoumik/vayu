@@ -18,10 +18,27 @@ describe('parsePrefs', () => {
   it('keeps valid values and ignores unknown ones', () => {
     expect(
       parsePrefs('{"units":"imperial","aqiAlerts":false,"alertLevel":150}'),
-    ).toEqual({ units: 'imperial', aqiAlerts: false, alertLevel: 150 });
+    ).toEqual({
+      units: 'imperial',
+      aqiAlerts: false,
+      alertLevel: 150,
+      sampleData: false,
+      homeTheme: 'calm',
+    });
+    expect(parsePrefs('{"sampleData":true}').sampleData).toBe(true);
+    expect(parsePrefs('{"sampleData":"yes"}').sampleData).toBe(false);
     expect(parsePrefs('{"units":"parsecs","alertLevel":7}')).toEqual(
       DEFAULT_PREFS,
     );
+  });
+
+  it('defaults the home theme to calm and only accepts the known themes', () => {
+    expect(DEFAULT_PREFS.homeTheme).toBe('calm');
+    expect(parsePrefs('{"units":"metric"}').homeTheme).toBe('calm');
+    expect(parsePrefs('{"homeTheme":"bloom"}').homeTheme).toBe('bloom');
+    expect(parsePrefs('{"homeTheme":"horizon"}').homeTheme).toBe('horizon');
+    expect(parsePrefs('{"homeTheme":"orb"}').homeTheme).toBe('calm');
+    expect(parsePrefs('{"homeTheme":7}').homeTheme).toBe('calm');
   });
 });
 
@@ -50,9 +67,28 @@ describe('usePrefs', () => {
       units: 'imperial',
       aqiAlerts: false,
       alertLevel: 100,
+      sampleData: false,
+      homeTheme: 'calm',
     });
     expect(
       JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? '{}'),
     ).toMatchObject({ units: 'imperial', aqiAlerts: false });
+  });
+
+  it('persists the home theme and shares it between consumers', () => {
+    const a = renderHook(() => usePrefs());
+    const b = renderHook(() => usePrefs());
+    expect(b.result.current.prefs.homeTheme).toBe('calm');
+
+    act(() => a.result.current.update({ homeTheme: 'horizon' }));
+
+    expect(b.result.current.prefs.homeTheme).toBe('horizon');
+    expect(
+      JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? '{}'),
+    ).toMatchObject({ homeTheme: 'horizon' });
+    // A fresh read from storage (a reload) keeps the choice.
+    expect(
+      parsePrefs(window.localStorage.getItem(PREFS_KEY)).homeTheme,
+    ).toBe('horizon');
   });
 });

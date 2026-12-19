@@ -79,7 +79,7 @@ describe('InstallPrompt', () => {
     render(<InstallPrompt />);
 
     expect(
-      screen.getByLabelText('Add Vāyu to your Home Screen'),
+      screen.getByLabelText('Add Vayu to your Home Screen'),
     ).toHaveTextContent('In Safari, tap Share, then Add to Home Screen.');
     expect(
       screen.queryByRole('button', { name: 'Install Vayu' }),
@@ -91,7 +91,7 @@ describe('InstallPrompt', () => {
     render(<InstallPrompt />);
 
     expect(
-      screen.queryByLabelText('Add Vāyu to your Home Screen'),
+      screen.queryByLabelText('Add Vayu to your Home Screen'),
     ).not.toBeInTheDocument();
   });
 

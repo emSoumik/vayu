@@ -19,7 +19,6 @@ const { mapTestState } = vi.hoisted(() => ({
 vi.mock('../../lib/air/monitors', () => ({ loadAirMonitors: vi.fn() }));
 
 vi.mock('@/components/ui/map', async () => {
-  const React = await import('react');
   return {
     Map: ({
       children,
@@ -166,6 +165,7 @@ const routes: RouteOption[] = [
       observedSampleCount: 1,
       modelledSampleCount: 0,
       unratedSampleCount: 0,
+      monitorCount: 1,
       timestamps: { observedAt: '2026-08-13T05:00:00.000Z', modelledAt: null },
     },
     flags: { cleanest: true, fastest: false, direct: false },
@@ -191,6 +191,7 @@ const routes: RouteOption[] = [
       observedSampleCount: 0,
       modelledSampleCount: 0,
       unratedSampleCount: 1,
+      monitorCount: 0,
       timestamps: { observedAt: null, modelledAt: null },
     },
     flags: { cleanest: false, fastest: true, direct: true },
@@ -267,6 +268,32 @@ describe('RouteMap', () => {
     await user.click(screen.getByTestId('unrated-line'));
     expect(onSelectRoute).toHaveBeenCalledWith('unrated');
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  });
+
+  it('lets lineColor override the line hue and falls back to the role colour on undefined', () => {
+    vi.mocked(loadAirMonitors).mockResolvedValue({
+      status: 'empty',
+      monitors: [],
+      fetchedAt: observedMonitor.fetchedAt,
+    });
+    render(
+      <RouteMap
+        routes={routes}
+        selectedRoute="clean"
+        onSelectRoute={vi.fn()}
+        lineColor={(route, selected) =>
+          route.id === 'clean' ? (selected ? '#D4A514' : '#9AA3B5') : undefined
+        }
+      />,
+    );
+    expect(screen.getByTestId('clean-line')).toHaveAttribute(
+      'data-color',
+      '#D4A514',
+    );
+    expect(screen.getByTestId('unrated-line')).toHaveAttribute(
+      'data-color',
+      '#6E7191',
+    );
   });
 
   it('renders and inspects versioned segment evidence when the route service provides it', async () => {

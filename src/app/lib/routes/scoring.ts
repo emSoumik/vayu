@@ -112,11 +112,17 @@ export function classifyRouteOptions(
   routes: readonly RouteOption[],
 ): RouteOption[] {
   const rated = routes.filter((route) => route.pollution.pm25 !== null);
-  const cleanest = rated.reduce<RouteOption | undefined>(
-    (best, route) =>
-      !best || route.pollution.pm25! < best.pollution.pm25! ? route : best,
-    undefined,
-  );
+  const effectivePm25 = (route: RouteOption) =>
+    route.environment?.adjustedPm25 ?? (route.pollution.pm25 as number);
+  const cleanest = rated.reduce<RouteOption | undefined>((best, route) => {
+    if (!best) return route;
+    const diff = effectivePm25(route) - effectivePm25(best);
+    if (diff !== 0) return diff < 0 ? route : best;
+    return (route.environment?.greenScore ?? 0) >
+      (best.environment?.greenScore ?? 0)
+      ? route
+      : best;
+  }, undefined);
   const fastest = routes.reduce<RouteOption | undefined>(
     (best, route) =>
       !best || route.durationSeconds < best.durationSeconds ? route : best,

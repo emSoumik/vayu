@@ -138,4 +138,46 @@ describe('route loader', () => {
     expect(Object.isFrozen(result.routes[0].mapData)).toBe(true);
     expect(Object.isFrozen(result.routes[0].mapData?.segments)).toBe(true);
   });
+
+  it('accepts valid route environment profiles and rejects malformed ratios', async () => {
+    const validEnv = {
+      greenScore: 76,
+      greenCoverRatio: 0.42,
+      treeCanopyRatio: 0.2,
+      highwayRatio: 0.1,
+      quietWayRatio: 0.78,
+      waterRatio: 0.05,
+      unpavedRatio: 0,
+      hotspotRatio: 0,
+      ascentMeters: 18,
+      steepRatio: 0.02,
+      exposureFactor: 0.88,
+      adjustedPm25: 24.6,
+      context: { pm10: 35, no2: 18, ozone: 52, uvIndex: 6 },
+      highlights: ['trees', 'avoids-highways'],
+      sources: ['osm-tiles', 'ors-waytype', 'open-meteo-context'],
+    };
+    const ok = await loadRoutes(request, {
+      fetch: async () =>
+        Response.json({
+          routes: [{ ...route, environment: validEnv }],
+          fetchedAt: '2026-08-13T10:00:00.000Z',
+          attribution: 'openrouteservice',
+        }),
+    });
+    expect(ok.status).toBe('available');
+    if (ok.status === 'available') {
+      expect(ok.routes[0].environment?.greenScore).toBe(76);
+    }
+
+    const bad = await loadRoutes(request, {
+      fetch: async () =>
+        Response.json({
+          routes: [{ ...route, environment: { ...validEnv, greenCoverRatio: 1.5 } }],
+          fetchedAt: '2026-08-13T10:00:00.000Z',
+          attribution: 'openrouteservice',
+        }),
+    });
+    expect(bad.status).toBe('error');
+  });
 });

@@ -4,7 +4,7 @@ export interface LocationPoint {
   lng: number;
 }
 
-export type TravelMode = 'walk' | 'cycle' | 'drive';
+export type TravelMode = 'walk' | 'cycle';
 export type RoutePriority = 'lower-exposure' | 'fastest' | 'balanced';
 
 /**
@@ -72,6 +72,28 @@ export function isWithinBengaluruDemoBounds({
     lat <= BENGALURU_DEMO_BOUNDS.maxLat &&
     lng >= BENGALURU_DEMO_BOUNDS.minLng &&
     lng <= BENGALURU_DEMO_BOUNDS.maxLng
+  );
+}
+
+/** Rough bounding box of India; a guardrail, not a border. */
+export const INDIA_BOUNDS = {
+  minLat: 6.0,
+  maxLat: 37.6,
+  minLng: 68.0,
+  maxLng: 97.5,
+} as const;
+
+export function isWithinIndiaBounds({
+  lat,
+  lng,
+}: Pick<LocationPoint, 'lat' | 'lng'>): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= INDIA_BOUNDS.minLat &&
+    lat <= INDIA_BOUNDS.maxLat &&
+    lng >= INDIA_BOUNDS.minLng &&
+    lng <= INDIA_BOUNDS.maxLng
   );
 }
 

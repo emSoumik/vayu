@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_PLACE_NAME,
-  OUTSIDE_COVERAGE_MESSAGE,
   clearVayuStorage,
+  composeArea,
   describeGeolocationError,
   validateNewPlace,
 } from './newPlace';
@@ -37,13 +37,14 @@ describe('validateNewPlace', () => {
     expect(long.ok && long.place.name).toHaveLength(MAX_PLACE_NAME);
   });
 
-  it('rejects points outside the Bengaluru bounds', () => {
+  it('accepts points anywhere in the world', () => {
     expect(
       validateNewPlace({
-        name: 'Mumbai',
-        point: { name: 'Bandra', lat: 19.06, lng: 72.83 },
+        name: 'London',
+        point: { name: 'London', lat: 51.5, lng: -0.12 },
+        timeZone: 'Europe/London',
       }),
-    ).toEqual({ ok: false, message: OUTSIDE_COVERAGE_MESSAGE });
+    ).toMatchObject({ ok: true, place: { name: 'London', timeZone: 'Europe/London' } });
   });
 
   it('rejects non-finite coordinates', () => {
@@ -53,6 +54,15 @@ describe('validateNewPlace', () => {
         point: { name: 'x', lat: Number.NaN, lng: 77.6 },
       }),
     ).toMatchObject({ ok: false });
+  });
+});
+
+describe('composeArea', () => {
+  it('leads with the place name so the headline never says the region', () => {
+    expect(composeArea('London', 'England, United Kingdom')).toBe('London, England, United Kingdom');
+    expect(composeArea('Pune', 'Pune, Maharashtra')).toBe('Pune, Maharashtra');
+    expect(composeArea('Pune')).toBe('Pune');
+    expect(composeArea('Pune', '  ')).toBe('Pune');
   });
 });
 

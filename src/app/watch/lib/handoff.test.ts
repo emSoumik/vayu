@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeRoute } from './fixtures';
+import { makeRoute } from '../../mobile/lib/fixtures';
 import {
   WATCH_HANDOFF_EVENT,
   WATCH_HANDOFF_KEY,

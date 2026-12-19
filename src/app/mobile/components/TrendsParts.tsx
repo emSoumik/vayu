@@ -39,17 +39,18 @@ export function TrendsPollutants({ reading }: { reading: AirReading | null }) {
         />
       </div>
       {reading.pollutants.map((q, i) => {
-        const ok = q.value > 0;
-        const r = ok ? q.value / q.guide : 0;
+        const val = q.value;
+        const hasValue = typeof val === 'number' && Number.isFinite(val);
+        const r = hasValue ? val / q.guide : 0;
         const hue = pollutantHue(r);
-        const status = !ok
+        const status = !hasValue
           ? t('उपलब्ध नहीं', 'ಲಭ್ಯವಿಲ್ಲ')
           : r >= 1
             ? t('मानक से ऊपर', 'ಮಾನದಂಡ ಮೀರಿದೆ')
             : r >= 0.75
               ? t('मानक के करीब', 'ಮಾನದಂಡಕ್ಕೆ ಹತ್ತಿರ')
               : t('मानक के भीतर', 'ಮಾನದಂಡದೊಳಗೆ');
-        const statusEn = !ok
+        const statusEn = !hasValue
           ? 'Unavailable'
           : r >= 1
             ? 'Above guide'
@@ -103,7 +104,7 @@ export function TrendsPollutants({ reading }: { reading: AirReading | null }) {
                   style={{
                     fontFamily: FONT.text,
                     fontSize: 13,
-                    color: ok ? TEXT[hue] : UI.label2,
+                    color: hasValue ? TEXT[hue] : UI.label2,
                   }}
                 >
                   {statusEn} · {status}
@@ -111,8 +112,8 @@ export function TrendsPollutants({ reading }: { reading: AirReading | null }) {
               </span>
               <span style={{ textAlign: 'right' }}>
                 <Value
-                  value={ok ? Math.round(q.value) : '—'}
-                  unit={ok ? q.unit : undefined}
+                  value={hasValue ? Math.round(val) : '—'}
+                  unit={hasValue ? q.unit : undefined}
                   size={20}
                 />
                 <div
@@ -137,7 +138,7 @@ export function TrendsPollutants({ reading }: { reading: AirReading | null }) {
                 overflow: 'hidden',
               }}
             >
-              {ok && (
+              {hasValue && (
                 <motion.div
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: Math.min(1, r) }}

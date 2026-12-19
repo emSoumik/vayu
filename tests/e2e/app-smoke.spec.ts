@@ -217,7 +217,7 @@ test('opens on Summary with Summary, Routes and Trends tabs and switches between
   page,
 }) => {
   await openFresh(page);
-  const tabs = page.getByRole('tablist', { name: 'Vāyu' });
+  const tabs = page.getByRole('tablist', { name: 'Vayu' });
   await expect(tabs.getByRole('tab')).toHaveCount(3);
   await expect(tabs.getByRole('tab', { name: /^Summary/ })).toHaveAttribute(
     'aria-selected',

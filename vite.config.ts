@@ -8,6 +8,29 @@ import { VitePWA } from 'vite-plugin-pwa';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  // Dev: /api goes to the Pages Functions served by `wrangler pages dev` on :8788 (OpenRouteService key from .dev.vars).
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8788',
+        configure: (proxy) => {
+          // Without the API server the app falls back to modelled data; say so once instead of a stack trace per request.
+          let warned = false;
+          proxy.on('error', (_err, _req, res) => {
+            if (!warned) {
+              warned = true;
+              console.warn('[vayu] /api proxy: nothing on :8788. Start it with "npm run dev" (runs wrangler + vite) or "npx wrangler pages dev --port 8788".');
+            }
+            const r = res as import('node:http').ServerResponse;
+            if (r.writeHead && !r.headersSent) {
+              r.writeHead(503, { 'content-type': 'application/json' });
+              r.end(JSON.stringify({ error: 'API server not running on :8788' }));
+            }
+          });
+        },
+      },
+    },
+  },
   plugins: [
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them
@@ -17,8 +40,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/vayu-icon.svg'],
       manifest: {
-        name: 'Vāyu — Air & Routes for Bengaluru',
-        short_name: 'Vāyu',
+        name: 'Vayu — Air & Routes for Bengaluru',
+        short_name: 'Vayu',
         description:
           'Modelled air quality and cleaner-route comparison for Bengaluru. Not medical advice.',
         theme_color: '#F6F3FA',
@@ -89,12 +112,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Only packages every screen needs get a named chunk. Anything else from node_modules stays with the lazy
+        // chunk that imports it, so a Routes- or Trends-only dependency never lands in the first load.
         manualChunks(id) {
-          if (id.includes('maplibre-gl')) return 'map-vendor';
-          if (id.includes('recharts') || id.includes('d3-'))
-            return 'chart-vendor';
-          if (id.includes('motion')) return 'motion-vendor';
-          if (id.includes('node_modules')) return 'vendor';
+          if (!id.includes('/node_modules/')) return undefined;
+          if (id.includes('/node_modules/maplibre-gl/')) return 'map-vendor';
+          if (/\/node_modules\/(recharts|d3-[^/]+)\//.test(id)) return 'chart-vendor';
+          if (/\/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id)) return 'motion-vendor';
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor';
           return undefined;
         },
       },

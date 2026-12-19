@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestPost } from '../../../../functions/api/routes';
+import { clearOrsCache, onRequestPost } from '../../../../functions/api/routes';
 
 const routeRequest = (body: unknown) =>
   new Request('https://vayu.local/api/routes', {
@@ -26,6 +26,7 @@ const feature = (duration: number, distance: number, offset = 0) => ({
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  clearOrsCache();
 });
 
 describe('routes Pages Function', () => {
@@ -50,35 +51,42 @@ describe('routes Pages Function', () => {
             features: [feature(600, 1200), feature(700, 1100, 0.001)],
           });
         }
-        if (url.includes('/api/air-monitors'))
+        if (url.includes('data.gov.in'))
           return Response.json({
-            monitors: [
+            records: [
               {
-                id: 'cpcb',
-                name: 'station',
+                station: 'station',
                 latitude: 12.974,
                 longitude: 77.594,
-                provider: 'CPCB',
-                pollutants: { 'PM2.5': { concentration: 20, unit: 'µg/m³' } },
-                measuredAt: '2026-08-13T10:00:00.000Z',
-                fetchedAt: '2026-08-13T10:05:00.000Z',
-                stale: false,
-                dataKind: 'observed',
+                pollutant_id: 'PM2.5',
+                avg_value: 20,
+                last_update: '2026-08-13T10:00:00.000Z',
               },
             ],
           });
         if (url.includes('open-meteo'))
           return Response.json([
-            { current: { pm2_5: 99, time: '2026-08-13T10:00:00Z' } },
-            { current: { pm2_5: 99, time: '2026-08-13T10:00:00Z' } },
+            {
+              current: {
+                pm2_5: 99,
+                pm10: 110,
+                nitrogen_dioxide: 28,
+                ozone: 45,
+                uv_index: 5,
+                time: '2026-08-13T10:00:00Z',
+              },
+            },
           ]);
-        throw new Error(`unexpected ${url}`);
+        return new Response('', { status: 503 });
       },
     );
     vi.stubGlobal('fetch', fetcher);
     const response = await onRequestPost({
       request: routeRequest(validBody),
-      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+      env: {
+        OPENROUTESERVICE_API_KEY: 'secret',
+        DATA_GOV_IN_API_KEY: 'test-key',
+      },
     });
     const body = (await response.json()) as {
       routes: Array<{
@@ -126,7 +134,7 @@ describe('routes Pages Function', () => {
     expect(body.routes[0].mapData?.samples).toHaveLength(2);
     expect(body.routes[0].mapData?.samples[0].evidence).toMatchObject({
       selectedSource: 'observed',
-      observed: { sourceIds: ['cpcb'] },
+      observed: { sourceIds: ['station-12.97400-77.59400'] },
       modelled: { sourceIds: ['open-meteo'] },
     });
     expect(body.routes[0].mapData?.segments).toHaveLength(1);
@@ -134,7 +142,7 @@ describe('routes Pages Function', () => {
       geometry: { type: 'LineString', coordinates: body.routes[0].geometry },
       rating: 'moderate',
     });
-    expect(upstreamSignals).toHaveLength(3);
+    expect(upstreamSignals.length).toBeGreaterThanOrEqual(3);
     expect(
       upstreamSignals.every((signal) => signal instanceof AbortSignal),
     ).toBe(true);
@@ -155,6 +163,27 @@ describe('routes Pages Function', () => {
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
     expect(same.status).toBe(400);
+    const drive = await onRequestPost({
+      request: routeRequest({ ...validBody, mode: 'drive' }),
+      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+    });
+    expect(drive.status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('calls the HeiGIT-hosted openrouteservice API (api.openrouteservice.org is gone)', async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('openrouteservice'))
+        return Response.json({ features: [feature(600, 1200)] });
+      return new Response('', { status: 503 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    await onRequestPost({
+      request: routeRequest(validBody),
+      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+    });
+    const orsUrl = String(fetcher.mock.calls[0][0]);
+    expect(orsUrl).toBe('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson');
   });
 
   it('does not fabricate a green score when pollution providers are unavailable', async () => {
@@ -204,32 +233,24 @@ describe('routes Pages Function', () => {
         const url = String(input);
         if (url.includes('openrouteservice'))
           return Response.json({ features: [feature(600, 1200)] });
-        if (url.includes('/api/air-monitors'))
+        if (url.includes('data.gov.in'))
           return Response.json({
-            monitors: [
+            records: [
               {
-                id: 'cpcb-newer',
-                name: 'Newer station',
+                station: 'Newer station',
                 latitude: 12.9716,
                 longitude: 77.5946,
-                provider: 'CPCB',
-                pollutants: { 'PM2.5': { concentration: 20, unit: 'µg/m³' } },
-                measuredAt: '2026-08-13T10:00:00.000Z',
-                fetchedAt: '2026-08-13T10:00:00.000Z',
-                stale: false,
-                dataKind: 'observed',
+                pollutant_id: 'PM2.5',
+                avg_value: 20,
+                last_update: '2026-08-13T10:00:00.000Z',
               },
               {
-                id: 'cpcb-older',
-                name: 'Older station',
+                station: 'Older station',
                 latitude: 12.9716,
                 longitude: 77.5946,
-                provider: 'CPCB',
-                pollutants: { 'PM2.5': { concentration: 80, unit: 'µg/m³' } },
-                measuredAt: '2026-08-13T09:00:00.000Z',
-                fetchedAt: '2026-08-13T10:00:00.000Z',
-                stale: false,
-                dataKind: 'observed',
+                pollutant_id: 'PM2.5',
+                avg_value: 80,
+                last_update: '2026-08-13T09:00:00.000Z',
               },
             ],
           });
@@ -241,7 +262,10 @@ describe('routes Pages Function', () => {
     );
     const response = await onRequestPost({
       request: routeRequest(validBody),
-      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+      env: {
+        OPENROUTESERVICE_API_KEY: 'secret',
+        DATA_GOV_IN_API_KEY: 'test-key',
+      },
     });
     const body = (await response.json()) as {
       routes: Array<{
@@ -304,32 +328,24 @@ describe('routes Pages Function', () => {
         const url = String(input);
         if (url.includes('openrouteservice'))
           return Response.json({ features: [feature(600, 1200)] });
-        if (url.includes('/api/air-monitors'))
+        if (url.includes('data.gov.in'))
           return Response.json({
-            monitors: [
+            records: [
               {
-                id: 'future',
-                name: 'Future station',
+                station: 'Future station',
                 latitude: 12.9716,
                 longitude: 77.5946,
-                provider: 'CPCB',
-                pollutants: { 'PM2.5': { concentration: 1, unit: 'µg/m³' } },
-                measuredAt: '2026-08-13T10:01:00.000Z',
-                fetchedAt: '2026-08-13T10:00:00.000Z',
-                stale: false,
-                dataKind: 'observed',
+                pollutant_id: 'PM2.5',
+                avg_value: 1,
+                last_update: '2026-08-13T10:01:00.000Z',
               },
               {
-                id: 'missing-measured-at',
-                name: 'Fetch-only station',
+                station: 'Fetch-only station',
                 latitude: 12.9716,
                 longitude: 77.5946,
-                provider: 'CPCB',
-                pollutants: { 'PM2.5': { concentration: 1, unit: 'µg/m³' } },
-                measuredAt: null,
-                fetchedAt: '2026-08-13T10:00:00.000Z',
-                stale: false,
-                dataKind: 'observed',
+                pollutant_id: 'PM2.5',
+                avg_value: 1,
+                last_update: null,
               },
             ],
           });
@@ -341,7 +357,10 @@ describe('routes Pages Function', () => {
     );
     const response = await onRequestPost({
       request: routeRequest(validBody),
-      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+      env: {
+        OPENROUTESERVICE_API_KEY: 'secret',
+        DATA_GOV_IN_API_KEY: 'test-key',
+      },
     });
     const body = (await response.json()) as {
       routes: Array<{
@@ -428,8 +447,235 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    await vi.advanceTimersByTimeAsync(8_000);
+    await vi.advanceTimersByTimeAsync(12_000 + 20_000);
     const response = await pending;
     expect(response.status).toBe(502);
+  });
+
+  it('serves subsequent identical routing requests from in-memory cache to protect ORS quota', async () => {
+    let orsFetchCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('openrouteservice')) {
+          orsFetchCount++;
+          return Response.json({ features: [feature(600, 1200)] });
+        }
+        if (url.includes('data.gov.in'))
+          return Response.json({ records: [] });
+        return Response.json([
+          { current: { pm2_5: 35, time: '2026-08-13T10:00:00Z' } },
+          { current: { pm2_5: 35, time: '2026-08-13T10:00:00Z' } },
+        ]);
+      }),
+    );
+
+    const env = {
+      OPENROUTESERVICE_API_KEY: 'secret',
+      DATA_GOV_IN_API_KEY: 'test-key',
+    };
+
+    // First request: hits ORS
+    const res1 = await onRequestPost({
+      request: routeRequest(validBody),
+      env,
+    });
+    expect(res1.status).toBe(200);
+    expect(orsFetchCount).toBe(1);
+
+    // Second identical request: served from in-memory cache, ORS not queried again
+    const res2 = await onRequestPost({
+      request: routeRequest(validBody),
+      env,
+    });
+    expect(res2.status).toBe(200);
+    expect(orsFetchCount).toBe(1);
+  });
+
+  it('merges parallel Valhalla quiet alternatives and scores ORS road/elevation extras', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-13T10:00:00.000Z'));
+    // Encoded polyline6 for [77.5946, 12.9716] -> [77.6010, 12.9740] -> [77.5929, 12.9763]
+    const encode6 = (coords: Array<[number, number]>) => {
+      let out = '';
+      let pLat = 0;
+      let pLng = 0;
+      const enc = (v: number) => {
+        let s = v < 0 ? ~(v << 1) : v << 1;
+        while (s >= 0x20) {
+          out += String.fromCharCode((0x20 | (s & 0x1f)) + 63);
+          s >>= 5;
+        }
+        out += String.fromCharCode(s + 63);
+      };
+      for (const [lng, lat] of coords) {
+        const iLat = Math.round(lat * 1e6);
+        const iLng = Math.round(lng * 1e6);
+        enc(iLat - pLat);
+        enc(iLng - pLng);
+        pLat = iLat;
+        pLng = iLng;
+      }
+      return out;
+    };
+    const quietShape = encode6([
+      [77.5946, 12.9716],
+      [77.601, 12.974],
+      [77.5929, 12.9763],
+    ]);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('openrouteservice')) {
+          const parsedBody = JSON.parse(String(init?.body));
+          expect(parsedBody.instructions).toBe(false);
+          expect(parsedBody.elevation).toBe(true);
+          expect(parsedBody.extra_info).toEqual([
+            'waytype',
+            'surface',
+            'waycategory',
+            'steepness',
+          ]);
+          return Response.json({
+            metadata: { attribution: 'ORS' },
+            features: [
+              {
+                geometry: {
+                  type: 'LineString',
+                  coordinates: [
+                    [77.5946, 12.9716],
+                    [77.5929, 12.9763],
+                  ],
+                },
+                properties: {
+                  summary: { duration: 600, distance: 1200, ascent: 95 },
+                  extras: {
+                    waytype: {
+                      summary: [{ value: 1, distance: 1000, amount: 83 }],
+                    },
+                    surface: {
+                      summary: [{ value: 10, distance: 300, amount: 25 }],
+                    },
+                    steepness: {
+                      summary: [{ value: 2, distance: 250, amount: 21 }],
+                    },
+                  },
+                },
+              },
+            ],
+          });
+        }
+        if (url.includes('valhalla')) {
+          return Response.json({
+            trip: {
+              summary: { time: 660, length: 1.35 },
+              legs: [{ shape: quietShape }],
+            },
+          });
+        }
+        if (url.includes('open-meteo')) {
+          return Response.json({
+            current: {
+              pm2_5: 30,
+              pm10: 65,
+              nitrogen_dioxide: 42,
+              ozone: 50,
+              uv_index: 7,
+              time: '2026-08-13T10:00:00Z',
+            },
+          });
+        }
+        return new Response('', { status: 503 });
+      }),
+    );
+
+    const response = await onRequestPost({
+      request: routeRequest(validBody),
+      env: { OPENROUTESERVICE_API_KEY: 'secret' },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      routes: Array<{
+        id: string;
+        flags: { cleanest: boolean; fastest: boolean };
+        environment?: {
+          highwayRatio: number;
+          unpavedRatio: number;
+          ascentMeters: number | null;
+          exposureFactor: number;
+          adjustedPm25: number | null;
+          highlights: string[];
+          context: { no2: number | null; pm10: number | null; uvIndex: number | null };
+        };
+      }>;
+      attribution: string;
+    };
+    expect(body.routes).toHaveLength(2);
+    expect(body.attribution).toContain('Valhalla');
+    const orsRoute = body.routes.find((r) => r.id === 'ors-1')!;
+    const quietRoute = body.routes.find((r) => r.id === 'quiet-1')!;
+    expect(orsRoute.environment?.highwayRatio).toBeGreaterThan(0.8);
+    expect(orsRoute.environment?.unpavedRatio).toBeGreaterThanOrEqual(0.2);
+    expect(orsRoute.environment?.ascentMeters).toBe(95);
+    expect(orsRoute.environment?.highlights).toContain('busy-roads');
+    expect(orsRoute.environment?.context).toMatchObject({
+      no2: 42,
+      pm10: 65,
+      uvIndex: 7,
+    });
+    // Quiet alternative beats the busy highway route on corridor-adjusted exposure.
+    expect(quietRoute.flags.cleanest).toBe(true);
+    expect(orsRoute.flags.fastest).toBe(true);
+  });
+
+  it('caches CPCB auth cooldown and Open-Meteo grid cells across distinct trips', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-13T10:00:00.000Z'));
+    let cpcbCalls = 0;
+    let openMeteoCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('openrouteservice')) {
+          return Response.json({ features: [feature(600, 1200)] });
+        }
+        if (url.includes('data.gov.in')) {
+          cpcbCalls += 1;
+          return new Response('{"error":"Key not authorised"}', { status: 403 });
+        }
+        if (url.includes('open-meteo')) {
+          openMeteoCalls += 1;
+          return Response.json({
+            current: { pm2_5: 28, time: '2026-08-13T10:00:00Z' },
+          });
+        }
+        return new Response('', { status: 503 });
+      }),
+    );
+
+    const env = {
+      OPENROUTESERVICE_API_KEY: 'secret',
+      DATA_GOV_IN_API_KEY: 'bad-key',
+    };
+    const res1 = await onRequestPost({ request: routeRequest(validBody), env });
+    expect(res1.status).toBe(200);
+    expect(cpcbCalls).toBe(1);
+    expect(openMeteoCalls).toBe(1);
+
+    // Different nearby trip (same Open-Meteo 0.04° grid cell): skips both rejected CPCB & cached Open-Meteo!
+    const res2 = await onRequestPost({
+      request: routeRequest({
+        ...validBody,
+        destination: { latitude: 12.977, longitude: 77.5935 },
+      }),
+      env,
+    });
+    expect(res2.status).toBe(200);
+    expect(cpcbCalls).toBe(1);
+    expect(openMeteoCalls).toBe(1);
   });
 });

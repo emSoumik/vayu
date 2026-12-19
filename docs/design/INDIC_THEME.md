@@ -1,6 +1,6 @@
 # Indic colour and theme direction
 
-Vāyu keeps the Figma layout (Apple Health structure) and replaces its neutral iOS
+Vayu keeps the Figma layout (Apple Health structure) and replaces its neutral iOS
 palette with a saturated Indic one. The direction comes from the research below,
 translated into named tokens.
 
@@ -21,11 +21,11 @@ translated into named tokens.
   (Madhubani, Pattachitra, Warli traditions; Rooftop).
 - Indic script should run at full weight, not caption size (Aka Noodles).
 - Sarvam's brand uses a continuous blue-to-orange spectrum rather than flat
-  blocks. Vāyu borrows that idea for the AQI scale and the page wash.
+  blocks. Vayu borrows that idea for the AQI scale and the page wash.
 
 ## Tokens
 
-Names are Hindi/regional pigment names. Hex values are Vāyu's own design
+Names are Hindi/regional pigment names. Hex values are Vayu's own design
 choices inspired by those pigments; there is no canonical standard hex for
 these names.
 

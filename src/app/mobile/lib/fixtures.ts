@@ -35,6 +35,7 @@ export function makeRoute(
       observedSampleCount: mix === 'observed' || mix === 'mixed' ? 2 : 0,
       modelledSampleCount: rated ? 2 : 0,
       unratedSampleCount: rated ? 0 : 4,
+      monitorCount: mix === 'observed' || mix === 'mixed' ? 1 : 0,
       timestamps: { observedAt: null, modelledAt: null },
     },
     flags: { cleanest: false, fastest: false, direct: false },

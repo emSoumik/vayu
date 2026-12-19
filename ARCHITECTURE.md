@@ -1,6 +1,6 @@
-# Vāyu architecture
+# Vayu architecture
 
-Vāyu is a client-rendered React PWA with explicit security and provenance
+Vayu is a client-rendered React PWA with explicit security and provenance
 boundaries around routes and air data. This document describes the implemented
 system, not a future proposal. Local checks do not establish live deployment or
 provider behavior.
@@ -14,7 +14,7 @@ in the UI.
 
 ```text
 ┌──────────────────────────── Browser ────────────────────────────┐
-│ React PWA: Summary, Routes, Trends + Profile sheet; Watch page   │
+│ React PWA: Today, Routes, Trends, You; Watch page                │
 │ Vendored MapCN registry component → MapLibre GL JS               │
 │ CARTO streets with OpenStreetMap and CARTO attribution           │
 │ localStorage: preferences, saved places, cached client results   │
@@ -35,9 +35,13 @@ in the UI.
 
 ## Client application and map
 
-The Vite entry point mounts `src/app/App.tsx`. The app shell coordinates
-Summary, Routes, Trends, the Profile sheet, the watch companion page, online/offline messaging, and PWA install
-affordances. It has no backend database, accounts, or analytics service.
+The Vite entry point mounts `src/app/App.tsx`, which mounts `PhoneStage` and, in
+it, the app UI in `src/app/mobile/prototype/V3` ("Sky"). The shell
+(`V3/index.tsx`) coordinates the Today, Routes, Trends and You tabs, first-run
+onboarding, the watch companion page and the home-theme preview. It has no
+backend database, accounts, or analytics service. The earlier Summary, Routes and
+Trends screens under `src/app/mobile/screens` are not mounted; they stay on disk
+for reference.
 
 `src/components/ui/map.tsx` is a vendored MapCN registry component. It renders
 with MapLibre GL JS and uses CARTO's Positron or Dark Matter style endpoints.
@@ -45,20 +49,53 @@ The route map supplies visible OpenStreetMap and CARTO attribution. The basemap,
 labels, markers, and route line provide geographic context only; they do not
 prove a route is navigable or that air measurements apply to every point.
 
+## Home themes
+
+Today sits on a sky that takes the colour of the air. There are three looks, all
+drawn by `V3/Sky.tsx` and shown by name in You > Home theme: **Calm** (one soft
+wash easing into the page, the default), **Bloom** (the colour opens from behind
+the number) and **Horizon** (soft bands with a haze that rises as the air gets
+worse). The saved choice is `homeTheme` in `usePrefs` (`vayu.prefs`); an unknown
+or missing value reads as Calm, and server rendering and tests see Calm.
+
+Choosing is a preview first. Tapping a theme card calls `useThemePicker.start`
+(`V3/themes/picker.ts`), which switches to the real Today tab, resets its scroll,
+makes Today and the dock `inert`, and sets a module-level preview
+(`themes/store.ts`). `useHomeTheme()` returns the preview while one is set and the
+saved theme otherwise, so Sky, the numeral colour and the onboarding tone all
+follow it. A bar (`themes/PreviewBar.tsx`) replaces the dock: it switches between
+the three themes, **Cancel** (or Escape) returns to You with nothing saved, and
+**Choose** saves the pref, ends the preview, lands on Today and raises a toast
+(`V3/Toast.tsx`): "<Name> theme selected" with **Undo** and a six-second
+countdown. Undo restores the theme that was saved when the picker opened and stays
+on Today. The toast is one live region (`aria-live="polite"`), one at a time, and
+pauses while pressed, hovered or focused. The countdown keeps running under
+reduced motion; only the slide is dropped.
+
+Text on the sky was measured per theme and AQI band (small text 4.5:1, the large
+numeral 3:1), which is why a few bands switch the numeral or the dial text to
+white (`skyText`, `arcText` in `Sky.tsx`).
+
 ## Source layout
 
 ```text
 functions/api/          Cloudflare Pages Functions (routes, air-monitors)
 src/app/
   App.tsx, route.ts     providers and hash routing (#/ phone, #/watch)
-  mobile/               Figma "Apple Health" UI: PhoneStage, Dock, Sheet, ui.tsx tokens
-    screens/            SummaryScreen, RoutesScreen, TrendsScreen, ProfileSheet
+  components/           now/ (air reading models, health demo), shared/ (ConnectivityBanner, InstallPrompt)
+  data/                 navigation presets and profile metadata
+  mobile/               PhoneStage (frame on desktop, full screen on phones), ui.tsx tokens
+    prototype/V3/       The app UI: Today, Routes, Trends, You, onboarding, Sky, Dock, Toast
+      themes/           Home themes (Calm, Bloom, Horizon): store, picker, preview bar
+      bottom/           Today's lower half (the "U" layout): chart, advice, pollutants
+    screens/            Earlier Summary/Routes/Trends/Profile screens (not mounted)
     components/         RouteMap (MapLibre), charts, skeletons, status chips
     lib/                pure view helpers (summary, routes-view, handoff, newPlace)
   watch/                Figma watch companion (Apple/Galaxy shapes) + useWatchData adapter
-  hooks/                useAirQuality, useAirHistory, useAirMonitors, useRoutes, usePrefs
+  hooks/                useAirQuality, useAirHistory, useRoutes, useProfileName, usePrefs
   context/              LanguageContext, PlacesContext
   lib/                  air/, routes/, map-data/, storage: typed clients and pure logic
+  utils/                routes formatting and distance/duration utilities
 src/components/ui/map.tsx  vendored MapCN component
 ```
 
@@ -82,7 +119,7 @@ JSON with `origin`, `destination`, `mode`, and optional `maxAlternatives`:
 }
 ```
 
-Coordinates must be valid and distinct. `mode` is `walk`, `cycle`, or `drive`;
+Coordinates must be valid and distinct. `mode` is `walk` or `cycle`;
 `maxAlternatives` is an integer from 1 through 3. The Function maps modes to ORS
 profiles, requests GeoJSON road routes, validates line geometry and route
 summaries, then returns up to the requested count.
@@ -107,10 +144,11 @@ CPCB/data.gov.in PM2.5 observation within 15 km of a sample takes priority;
 Open-Meteo PM2.5 fills only an observed gap. Samples without either source remain
 unrated.
 
-The score assigns every sample an equal share of the route's aggregate ORS
-duration. Calling the result time-weighted therefore means a constant-speed
-approximation over equal-distance samples, not provider-supplied or measured
-segment travel times. It returns observed, modeled, and unrated sample counts,
+The score applies trapezoidal endpoint weighting to equal-distance samples
+(endpoints cover one-half segment; interior samples cover a full segment) over
+the route's aggregate ORS duration. Calling the result time-weighted therefore
+means a constant-speed approximation over equal-distance samples, not
+provider-supplied or measured segment travel times. It returns observed, modeled, and unrated sample counts,
 latest contributing timestamps, source mix (`observed`, `modelled`, `mixed`, or
 `unrated`), and a coverage-based confidence label. “Cleanest” means the lowest
 rated returned alternative only; it is not a medical, safety, exposure, or
@@ -149,9 +187,10 @@ successful monitor request found no usable record; unavailable means a provider,
 credential, network, parsing, or rate-limit failure prevented a usable result.
 
 The service worker caches static application assets. Browser `localStorage`
-persists onboarding completion, language preference, saved places, active place,
-and last-known client air results. Storage is local to the browser profile and
-is not synced to a Vāyu server.
+persists onboarding completion, language preference, preferences (including the
+home theme, `vayu.prefs`), saved places, active place, and last-known client air
+results. Storage is local to the browser profile and
+is not synced to a Vayu server.
 
 ## Deployment and verification boundary
 
@@ -174,7 +213,7 @@ geolocation denial before making live claims.
 
 ## Explicit non-goals
 
-Vāyu does not provide turn-by-turn navigation, traffic, street-level air,
+Vayu does not provide turn-by-turn navigation, traffic, street-level air,
 personal exposure calculation, medical assessment, sensor calibration, account
 sync, historical air analytics, or a provider-quality guarantee. It must not
 make a route recommendation beyond the transparent relative comparison described

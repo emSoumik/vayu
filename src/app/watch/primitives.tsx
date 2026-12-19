@@ -171,12 +171,12 @@ export function Bi({
   );
 }
 
-/** Marks a value that has no real source in Vāyu: simulated, never measured. */
+/** Marks a value that has no real source in Vayu: simulated, never measured. */
 export function SampleTag({ size = 9 }: { size?: number }) {
   const { t } = useWatch();
   return (
     <span
-      title="Sample value. Vāyu has no sensor for this."
+      title="Sample value. Vayu has no sensor for this."
       style={{
         display: 'inline-flex',
         alignItems: 'center',

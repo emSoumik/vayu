@@ -32,6 +32,14 @@ export interface MapPoint {
   longitude: number;
 }
 
+/** Extra px kept clear when framing the routes (for controls drawn over the map). */
+export interface FitInsets {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
 export interface RouteMapProps {
   /** Route geometry is MapLibre/GeoJSON order: [longitude, latitude]. */
   routes: readonly RouteOption[];
@@ -49,6 +57,31 @@ export interface RouteMapProps {
   /** While true, the next map tap is reported through onPick. */
   pickingMode?: boolean;
   onPick?: (latitude: number, longitude: number) => void;
+  /** Optional translated text. English is the default for every entry. */
+  labels?: Partial<RouteMapLabels>;
+  /** Hides the observed-monitor panel (variants that present monitors elsewhere). */
+  hideMonitorPanel?: boolean;
+  /** Overrides the line hue; return undefined to keep the role colour. */
+  lineColor?: (route: RouteOption, selected: boolean) => string | undefined;
+  /** Overrides a segment hue; return undefined to keep the relative-rating colour. */
+  segmentColor?: (
+    rating: SegmentFeatureProperties['rating'],
+    estimatedPm25: number | null,
+  ) => string | undefined;
+  /** Map-data segment ids of the selected route to emphasise: they get a thicker line, the rest are dimmed, and the map frames them. */
+  focusSegmentIds?: readonly string[] | null;
+  /** Extra px kept clear when framing the routes. */
+  fitInsets?: FitInsets;
+}
+
+export interface RouteMapLabels {
+  mapActions: string;
+  fit: string;
+  locate: string;
+  unavailable: string;
+  tapToSet: string;
+  from: string;
+  to: string;
 }
 
 type MonitorState =
@@ -106,6 +139,7 @@ const segmentLegend: {
 
 function routeSegmentFeatures(
   route: RouteOption | undefined,
+  segmentColor?: RouteMapProps['segmentColor'],
 ): FeatureCollection<LineString, SegmentFeatureProperties> | null {
   if (!route?.mapData?.segments.length) return null;
   return {
@@ -123,7 +157,9 @@ function routeSegmentFeatures(
       properties: {
         id: segment.id,
         rating: segment.rating,
-        color: segmentColors[segment.rating],
+        color:
+          segmentColor?.(segment.rating, segment.summary.estimatedPm25) ??
+          segmentColors[segment.rating],
         estimatedPm25: segment.summary.estimatedPm25,
         sourceMix: segment.summary.sourceMix,
         observedSampleCount: segment.summary.observedSampleCount,
@@ -209,10 +245,14 @@ function resultToState(result: AirMonitorsLoadResult): MonitorState {
 /** Frames the routes (or the chosen endpoints) once the style is ready. Instant under reduced motion. */
 function FitControl({
   points,
+  insets,
   onLocate,
+  labels,
 }: {
   points: readonly (readonly [number, number])[];
+  insets?: FitInsets;
   onLocate?: () => void;
+  labels?: Partial<RouteMapLabels>;
 }) {
   const { map, isLoaded } = useMap();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -222,26 +262,53 @@ function FitControl({
     const height = map.getContainer?.()?.clientHeight || 250;
     const pad = Math.max(24, Math.min(56, Math.round(height * 0.16)));
     map.fitBounds(bounds, {
-      padding: { top: pad + 24, right: pad, bottom: pad + 12, left: pad },
+      padding: {
+        top: pad + 24 + (insets?.top ?? 0),
+        right: pad + (insets?.right ?? 0),
+        bottom: pad + 12 + (insets?.bottom ?? 0),
+        left: pad + (insets?.left ?? 0),
+      },
       maxZoom: 15,
       duration: prefersReducedMotion ? 0 : 450,
     });
-  }, [map, points, prefersReducedMotion]);
+  }, [map, points, insets, prefersReducedMotion]);
 
   useEffect(() => {
     if (isLoaded) fit();
   }, [fit, isLoaded]);
 
+  // The map container can change size after the first fit (a bottom sheet growing or shrinking); frame again once it settles.
+  useEffect(() => {
+    const container = map?.getContainer?.();
+    if (!isLoaded || !(container instanceof Element) || typeof ResizeObserver === 'undefined') return;
+    let timer: number | undefined;
+    let lastHeight = container.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(container.clientHeight - lastHeight) < 2) return;
+      lastHeight = container.clientHeight;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        map?.resize();
+        fit();
+      }, 160);
+    });
+    observer.observe(container);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [map, isLoaded, fit]);
+
   return (
     <div
       className="vayu-map-actions"
       role="group"
-      aria-label="Route map actions"
+      aria-label={labels?.mapActions ?? 'Route map actions'}
     >
       <button
         type="button"
         className="vayu-map-btn"
-        aria-label="Fit routes in map"
+        aria-label={labels?.fit ?? 'Fit routes in map'}
         onClick={fit}
       >
         <RotateCcw size={18} aria-hidden="true" />
@@ -250,7 +317,7 @@ function FitControl({
         <button
           type="button"
           className="vayu-map-btn"
-          aria-label="Use my location"
+          aria-label={labels?.locate ?? 'Use my location'}
           onClick={onLocate}
         >
           <LocateFixed size={19} aria-hidden="true" />
@@ -292,6 +359,12 @@ export function RouteMap({
   destination,
   pickingMode = false,
   onPick,
+  labels,
+  hideMonitorPanel = false,
+  lineColor,
+  segmentColor,
+  focusSegmentIds,
+  fitInsets,
 }: RouteMapProps) {
   const [monitorState, setMonitorState] = useState<MonitorState>({
     kind: 'loading',
@@ -326,14 +399,48 @@ export function RouteMap({
     return last ? [last[0], last[1]] : undefined;
   }, [destination, selected]);
 
+  const focusKey = focusSegmentIds?.join('|') ?? '';
+  const focusedSegments = useMemo(() => {
+    const ids = new Set(focusKey ? focusKey.split('|') : []);
+    const data = selected?.mapData;
+    if (!ids.size || !data) return [];
+    return data.segments.filter((segment) => ids.has(segment.id));
+  }, [focusKey, selected?.mapData]);
+  const focusIds = useMemo(
+    () => focusedSegments.map((segment) => segment.id),
+    [focusedSegments],
+  );
+
   const framePoints = useMemo(() => {
+    if (focusedSegments.length)
+      return focusedSegments.flatMap((segment) =>
+        segment.geometry.coordinates.map((c) => [c[0], c[1]] as [number, number]),
+      );
     const points: [number, number][] = routes.flatMap((route) =>
       route.geometry.map((c) => [c[0], c[1]] as [number, number]),
     );
     if (originPoint) points.push(originPoint);
     if (destinationPoint) points.push(destinationPoint);
     return points;
-  }, [routes, originPoint, destinationPoint]);
+  }, [routes, originPoint, destinationPoint, focusedSegments]);
+
+  const focusPaint = useMemo(() => {
+    if (!focusIds.length) return null;
+    const hit = ['in', ['get', 'id'], ['literal', focusIds]];
+    const pick = (on: number, off: number) => ['case', hit, on, off];
+    return {
+      underlay: {
+        'line-color': CASING,
+        'line-width': pick(14, 8),
+        'line-opacity': pick(0.98, 0.35),
+      },
+      line: {
+        'line-color': ['get', 'color'],
+        'line-width': pick(10, 5),
+        'line-opacity': pick(1, 0.35),
+      },
+    };
+  }, [focusIds]);
 
   const selectedMapData =
     selected?.mapData && Date.parse(selected.mapData.expiresAt) > Date.now()
@@ -342,9 +449,12 @@ export function RouteMap({
   const selectedSegmentData = useMemo(
     () =>
       selectedMapData && selected
-        ? routeSegmentFeatures({ ...selected, mapData: selectedMapData })
+        ? routeSegmentFeatures(
+            { ...selected, mapData: selectedMapData },
+            segmentColor,
+          )
         : null,
-    [selected, selectedMapData],
+    [selected, selectedMapData, segmentColor],
   );
   const selectedSegment = selectedMapData?.segments.find(
     (segment) => segment.id === selectedSegmentId,
@@ -357,9 +467,10 @@ export function RouteMap({
         description: `${formatTravelTime(route.durationMinutes)} · ${formatDistance(route.distanceKm)}`,
         meta: formatPm25(route.pollution.pm25),
         badge: routeBadge(route),
-        accentColor: routeColor(route),
+        accentColor:
+          lineColor?.(route, route.id === selectedRoute) ?? routeColor(route),
       })),
-    [routes],
+    [routes, lineColor, selectedRoute],
   );
   const selectedMonitor =
     monitorState.kind === 'available'
@@ -414,7 +525,7 @@ export function RouteMap({
         fallback={
           <div role="alert" className="vayu-map-fallback">
             <div>
-              <p style={{ fontWeight: 600 }}>Map unavailable</p>
+              <p style={{ fontWeight: 600 }}>{labels?.unavailable ?? 'Map unavailable'}</p>
               <p style={{ fontSize: 14, color: 'var(--vmap-label-2)' }}>
                 Route choices and trip details are still available below.
               </p>
@@ -435,12 +546,14 @@ export function RouteMap({
         {routes.map((route) => {
           const selectedRouteLine = route.id === selectedRoute;
           const stroke = routeStroke(route, selectedRouteLine);
+          const color =
+            lineColor?.(route, selectedRouteLine) ?? routeColor(route);
           if (selectedRouteLine && selectedSegmentData) return null;
           return (
             <span
               key={route.id}
               data-route-id={route.id}
-              data-route-color={routeColor(route)}
+              data-route-color={color}
             >
               <MapRoute
                 id={`${route.id}-casing`}
@@ -453,7 +566,7 @@ export function RouteMap({
               <MapRoute
                 id={`${route.id}-line`}
                 coordinates={route.geometry}
-                color={routeColor(route)}
+                color={color}
                 width={stroke.routeWidth}
                 opacity={stroke.opacity}
                 dashArray={stroke.dashArray}
@@ -468,16 +581,20 @@ export function RouteMap({
             data={selectedSegmentData}
             promoteId="id"
             fillPaint={false}
-            lineUnderlayPaint={{
-              'line-color': CASING,
-              'line-width': 10,
-              'line-opacity': 0.98,
-            }}
-            linePaint={{
-              'line-color': ['get', 'color'],
-              'line-width': 7,
-              'line-opacity': 1,
-            }}
+            lineUnderlayPaint={
+              (focusPaint?.underlay as never) ?? {
+                'line-color': CASING,
+                'line-width': 10,
+                'line-opacity': 0.98,
+              }
+            }
+            linePaint={
+              (focusPaint?.line as never) ?? {
+                'line-color': ['get', 'color'],
+                'line-width': 7,
+                'line-opacity': 1,
+              }
+            }
             interactive
             onClick={({ feature }) =>
               setSelectedSegmentId(String(feature.properties.id))
@@ -492,7 +609,7 @@ export function RouteMap({
               </span>
             </MarkerContent>
             <MarkerTooltip>
-              {originLabel ? `From ${originLabel}` : 'Route origin'}
+              {originLabel ? `${labels?.from ?? 'From'} ${originLabel}` : 'Route origin'}
             </MarkerTooltip>
           </MapMarker>
         )}
@@ -508,7 +625,7 @@ export function RouteMap({
             </MarkerContent>
             <MarkerTooltip>
               {destinationLabel
-                ? `To ${destinationLabel}`
+                ? `${labels?.to ?? 'To'} ${destinationLabel}`
                 : 'Route destination'}
             </MarkerTooltip>
           </MapMarker>
@@ -539,14 +656,14 @@ export function RouteMap({
           showCompass={false}
           showLocate={false}
         />
-        <FitControl points={framePoints} onLocate={onLocate} />
+        <FitControl points={framePoints} insets={fitInsets} onLocate={onLocate} labels={labels} />
         <PickLayer active={pickingMode} onPick={onPick} />
       </Map>
 
       {pickingMode && (
         <div className="vayu-pick-banner" role="status">
           <MapPin size={17} aria-hidden="true" color={SYS.blue} />
-          <span>Tap the map to set the point</span>
+          <span>{labels?.tapToSet ?? 'Tap the map to set the point'}</span>
         </div>
       )}
 
@@ -649,7 +766,7 @@ export function RouteMap({
         </aside>
       )}
 
-      {!pickingMode && !selectedSegment && (
+      {!hideMonitorPanel && !pickingMode && !selectedSegment && (
         <aside
           className={`vayu-monitor-panel ${isMonitorPanelOpen ? 'is-open' : ''}`}
           aria-label="Observed monitor details"

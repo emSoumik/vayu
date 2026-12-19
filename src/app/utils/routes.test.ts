@@ -29,6 +29,7 @@ function route(
       observedSampleCount: pm25 === null ? 0 : 4,
       modelledSampleCount: 0,
       unratedSampleCount: pm25 === null ? 4 : 0,
+      monitorCount: pm25 === null ? 0 : 1,
       timestamps: {
         observedAt: pm25 === null ? null : '2026-08-13T05:00:00.000Z',
         modelledAt: null,

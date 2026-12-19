@@ -167,7 +167,7 @@ export function NavigateScreen({ data }: { data: WatchData }) {
           textAlign: 'center',
         }}
       >
-        Directions run on your phone. Vāyu is not turn-by-turn navigation.
+        Directions run on your phone. Vayu is not turn-by-turn navigation.
       </p>
     </WatchScroll>
   );

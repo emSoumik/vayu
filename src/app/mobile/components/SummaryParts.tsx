@@ -128,9 +128,9 @@ export function PollutantsRow({ pollutants }: { pollutants: AirPollutant[] }) {
         }}
       >
         {pollutants.map((p, i) => {
-          // The reading maps a missing provider value to 0; a true 0 µg/m³ is not plausible, so show it as unavailable.
-          const ok = p.value > 0;
-          const ratio = ok ? p.value / p.guide : 0;
+          const val = p.value;
+          const hasValue = typeof val === 'number' && Number.isFinite(val);
+          const ratio = hasValue ? val / p.guide : 0;
           const hue: Hue = pollutantHue(ratio);
           return (
             <div key={p.id} style={{ minWidth: 0 }}>
@@ -154,7 +154,7 @@ export function PollutantsRow({ pollutants }: { pollutants: AirPollutant[] }) {
                   lineHeight: 1.25,
                 }}
               >
-                {ok ? Math.round(p.value) : '—'}
+                {hasValue ? Math.round(val) : '—'}
               </div>
               <div
                 aria-hidden="true"
@@ -166,7 +166,7 @@ export function PollutantsRow({ pollutants }: { pollutants: AirPollutant[] }) {
                   margin: '4px 0 3px',
                 }}
               >
-                {ok && (
+                {hasValue && (
                   <motion.div
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: Math.min(1, ratio) }}

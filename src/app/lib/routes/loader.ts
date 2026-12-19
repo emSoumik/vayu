@@ -1,5 +1,6 @@
 import type {
   RouteAlternatives,
+  RouteEnvironment,
   RouteLoadResult,
   RouteOption,
   RouteRequest,
@@ -60,6 +61,71 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+const VALID_HIGHLIGHTS = new Set([
+  'parks',
+  'trees',
+  'waterfront',
+  'avoids-highways',
+  'quiet-paths',
+  'busy-roads',
+  'unpaved-dust',
+  'steep-climb',
+  'flat',
+  'high-uv-shade',
+]);
+const VALID_ENV_SOURCES = new Set([
+  'osm-tiles',
+  'ors-waytype',
+  'open-meteo-context',
+]);
+
+function isRatio(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+function isNullableNonNegative(value: unknown): value is number | null {
+  return (
+    value === null ||
+    (typeof value === 'number' && Number.isFinite(value) && value >= 0)
+  );
+}
+
+function isRouteEnvironment(value: unknown): value is RouteEnvironment {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const env = value as Record<string, unknown>;
+  const ctx = env.context as Record<string, unknown> | null;
+  return (
+    typeof env.greenScore === 'number' &&
+    Number.isFinite(env.greenScore) &&
+    env.greenScore >= 0 &&
+    env.greenScore <= 100 &&
+    isRatio(env.greenCoverRatio) &&
+    isRatio(env.treeCanopyRatio) &&
+    isRatio(env.highwayRatio) &&
+    isRatio(env.quietWayRatio) &&
+    isRatio(env.waterRatio) &&
+    isRatio(env.unpavedRatio) &&
+    isRatio(env.hotspotRatio) &&
+    isNullableNonNegative(env.ascentMeters) &&
+    isRatio(env.steepRatio) &&
+    typeof env.exposureFactor === 'number' &&
+    Number.isFinite(env.exposureFactor) &&
+    env.exposureFactor > 0 &&
+    isNullableNonNegative(env.adjustedPm25) &&
+    !!ctx &&
+    typeof ctx === 'object' &&
+    !Array.isArray(ctx) &&
+    isNullableNonNegative(ctx.pm10) &&
+    isNullableNonNegative(ctx.no2) &&
+    isNullableNonNegative(ctx.ozone) &&
+    isNullableNonNegative(ctx.uvIndex) &&
+    Array.isArray(env.highlights) &&
+    env.highlights.every((item) => VALID_HIGHLIGHTS.has(String(item))) &&
+    Array.isArray(env.sources) &&
+    env.sources.every((item) => VALID_ENV_SOURCES.has(String(item)))
+  );
+}
+
 function isRouteOption(value: unknown): value is RouteOption {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const route = value as Record<string, unknown>;
@@ -112,8 +178,7 @@ function isRouteOption(value: unknown): value is RouteOption {
     isNonNegativeInteger(pollution.observedSampleCount) &&
     isNonNegativeInteger(pollution.modelledSampleCount) &&
     isNonNegativeInteger(pollution.unratedSampleCount) &&
-    (pollution.monitorCount === undefined ||
-      isNonNegativeInteger(pollution.monitorCount)) &&
+    isNonNegativeInteger(pollution.monitorCount) &&
     !!timestamps &&
     isIsoTimestampOrNull(timestamps.observedAt) &&
     isIsoTimestampOrNull(timestamps.modelledAt) &&
@@ -131,7 +196,8 @@ function isRouteOption(value: unknown): value is RouteOption {
         route.mapData,
         route.id,
         route.geometry as RouteOption['geometry'],
-      ))
+      )) &&
+    (route.environment === undefined || isRouteEnvironment(route.environment))
   );
 }
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { ShieldAlert } from 'lucide-react';
 import { useWatch } from '../context';

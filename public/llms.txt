@@ -1,6 +1,6 @@
-# Vāyu air monitor
+# Vayu air monitor
 
-Vāyu is a mobile-first React and Vite PWA for Indian daily mobility. It is
+Vayu is a mobile-first React and Vite PWA for Indian daily mobility. It is
 health-adjacent decision support, not a medical device, clinical tool, or
 turn-by-turn navigation service.
 
@@ -26,7 +26,7 @@ turn-by-turn navigation service.
 
 ## Route air-rating method and limits
 
-- For each ORS road route, Vāyu takes up to 12 equal-distance samples.
+- For each ORS road route, Vayu takes up to 12 equal-distance samples.
 - A fresh CPCB/data.gov.in PM2.5 monitor within 15 km takes precedence at a
   sample; Open-Meteo modeled PM2.5 fills an observed-data gap; otherwise the
   sample is unrated.

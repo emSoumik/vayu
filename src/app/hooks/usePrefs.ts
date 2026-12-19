@@ -6,20 +6,30 @@ const CHANGE_EVENT = 'vayu:prefs';
 
 export type DistanceUnit = 'metric' | 'imperial';
 export type AlertLevel = 100 | 150;
+/** The look of the sky behind the home screen. Chosen in You, saved on this device. */
+export type HomeTheme = 'calm' | 'bloom' | 'horizon';
+export const HOME_THEMES: readonly HomeTheme[] = ['calm', 'bloom', 'horizon'];
+export const DEFAULT_HOME_THEME: HomeTheme = 'calm';
 
 export interface Prefs {
-  /** km or miles wherever Vāyu shows a distance. */
+  /** km or miles wherever Vayu shows a distance. */
   units: DistanceUnit;
-  /** Whether the watch companion raises AQI alerts. */
+  /** Whether AQI alerts are on. */
   aqiAlerts: boolean;
   /** Modelled US AQI at or above which an alert is raised. */
   alertLevel: AlertLevel;
+  /** Show illustrative sample data instead of live readings (demos, offline). */
+  sampleData: boolean;
+  /** Sky style behind the home screen (calm by default). */
+  homeTheme: HomeTheme;
 }
 
 export const DEFAULT_PREFS: Prefs = {
   units: 'metric',
   aqiAlerts: true,
   alertLevel: 100,
+  sampleData: false,
+  homeTheme: DEFAULT_HOME_THEME,
 };
 
 export function parsePrefs(raw: string | null): Prefs {
@@ -30,6 +40,8 @@ export function parsePrefs(raw: string | null): Prefs {
       units: value?.units === 'imperial' ? 'imperial' : 'metric',
       aqiAlerts: value?.aqiAlerts !== false,
       alertLevel: value?.alertLevel === 150 ? 150 : 100,
+      sampleData: value?.sampleData === true,
+      homeTheme: HOME_THEMES.find((t) => t === value?.homeTheme) ?? DEFAULT_HOME_THEME,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -73,7 +85,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Preferences kept on this device only, shared live between the phone UI and the watch. */
+/** Preferences kept on this device only, shared live across the app. */
 export function usePrefs() {
   const prefs = useSyncExternalStore(
     subscribe,

@@ -50,40 +50,63 @@ function appendCoordinate(
     coordinates.push(copyCoordinate(coordinate));
 }
 
-function routeDistances(geometry: readonly MapDataCoordinate[]): {
-  readonly cumulative: readonly number[];
+export function routeDistances(geometry: readonly MapDataCoordinate[]): {
+  readonly cumulative: Float64Array;
   readonly total: number;
 } {
-  const cumulative = [0];
-  for (let index = 1; index < geometry.length; index += 1)
-    cumulative.push(
-      cumulative[index - 1] + distance(geometry[index - 1], geometry[index]),
-    );
-  return { cumulative, total: cumulative.at(-1) ?? 0 };
+  const n = geometry.length;
+  const cumulative = new Float64Array(n);
+  for (let index = 1; index < n; index += 1) {
+    cumulative[index] =
+      cumulative[index - 1] + distance(geometry[index - 1], geometry[index]);
+  }
+  return { cumulative, total: n > 0 ? cumulative[n - 1] : 0 };
 }
 
-function coordinateAtDistance(
+function edgeAtDistance(
+  cumulative: ArrayLike<number>,
+  length: number,
+  travelledDistance: number,
+  startEdge: number,
+): number {
+  let edge = startEdge;
+  while (edge < length - 1 && cumulative[edge] < travelledDistance) edge += 1;
+  return edge;
+}
+
+function interpolateOnEdge(
   geometry: readonly MapDataCoordinate[],
-  cumulative: readonly number[],
+  cumulative: ArrayLike<number>,
+  edge: number,
   travelledDistance: number,
 ): MapDataCoordinate {
+  const start = geometry[edge - 1];
+  const end = geometry[edge];
+  const span = cumulative[edge] - cumulative[edge - 1];
+  const ratio =
+    span === 0 ? 0 : (travelledDistance - cumulative[edge - 1]) / span;
+  return [
+    start[0] + (end[0] - start[0]) * ratio,
+    start[1] + (end[1] - start[1]) * ratio,
+  ];
+}
+
+export function coordinateAtDistance(
+  geometry: readonly MapDataCoordinate[],
+  cumulative: ArrayLike<number>,
+  travelledDistance: number,
+  hintEdge = 1,
+): MapDataCoordinate {
   if (travelledDistance <= 0) return copyCoordinate(geometry[0]);
-  const total = cumulative.at(-1) ?? 0;
+  const total = cumulative[geometry.length - 1] ?? 0;
   if (travelledDistance >= total) return copyCoordinate(geometry.at(-1)!);
-  for (let index = 1; index < geometry.length; index += 1) {
-    if (travelledDistance <= cumulative[index]) {
-      const start = geometry[index - 1];
-      const end = geometry[index];
-      const length = cumulative[index] - cumulative[index - 1];
-      const ratio =
-        length === 0 ? 0 : (travelledDistance - cumulative[index - 1]) / length;
-      return [
-        start[0] + (end[0] - start[0]) * ratio,
-        start[1] + (end[1] - start[1]) * ratio,
-      ];
-    }
-  }
-  return copyCoordinate(geometry.at(-1)!);
+  const edge = edgeAtDistance(
+    cumulative,
+    geometry.length,
+    travelledDistance,
+    hintEdge,
+  );
+  return interpolateOnEdge(geometry, cumulative, edge, travelledDistance);
 }
 
 /** Returns the point on the supplied provider polyline at travelled-distance progress. */
@@ -101,29 +124,52 @@ export function routeCoordinateAtProgress(
   );
 }
 
-/**
- * Returns a contiguous subset of the provider polyline, adding only split points
- * on its existing edges. Intermediate route vertices are retained deliberately.
- */
-function routeSlice(
+function routeSliceWithCursor(
   geometry: readonly MapDataCoordinate[],
-  cumulative: readonly number[],
+  cumulative: ArrayLike<number>,
   startDistance: number,
   endDistance: number,
+  cursor: { edge: number },
 ): readonly MapDataCoordinate[] {
+  const n = geometry.length;
+  const total = cumulative[n - 1] ?? 0;
   const coordinates: MapDataCoordinate[] = [];
-  appendCoordinate(
-    coordinates,
-    coordinateAtDistance(geometry, cumulative, startDistance),
-  );
-  for (let index = 1; index < geometry.length - 1; index += 1) {
-    if (cumulative[index] > startDistance && cumulative[index] < endDistance)
-      appendCoordinate(coordinates, geometry[index]);
+
+  if (startDistance <= 0) {
+    appendCoordinate(coordinates, geometry[0]);
+  } else if (startDistance >= total) {
+    appendCoordinate(coordinates, geometry[n - 1]);
+  } else {
+    cursor.edge = edgeAtDistance(cumulative, n, startDistance, cursor.edge);
+    appendCoordinate(
+      coordinates,
+      interpolateOnEdge(geometry, cumulative, cursor.edge, startDistance),
+    );
   }
-  appendCoordinate(
-    coordinates,
-    coordinateAtDistance(geometry, cumulative, endDistance),
-  );
+
+  let vertex = cursor.edge;
+  while (vertex < n - 1 && cumulative[vertex] <= startDistance) vertex += 1;
+  while (vertex < n - 1 && cumulative[vertex] < endDistance) {
+    appendCoordinate(coordinates, geometry[vertex]);
+    vertex += 1;
+  }
+
+  if (endDistance <= 0) {
+    appendCoordinate(coordinates, geometry[0]);
+  } else if (endDistance >= total) {
+    appendCoordinate(coordinates, geometry[n - 1]);
+  } else {
+    cursor.edge = edgeAtDistance(
+      cumulative,
+      n,
+      endDistance,
+      Math.max(cursor.edge, vertex),
+    );
+    appendCoordinate(
+      coordinates,
+      interpolateOnEdge(geometry, cumulative, cursor.edge, endDistance),
+    );
+  }
   return coordinates;
 }
 
@@ -315,11 +361,11 @@ export function freezeRouteMapData(data: RouteMapData): RouteMapData {
   });
 }
 
-/**
- * Builds the map contract from route samples. Segment geometry only slices the
- * supplied road geometry; it cannot reconnect points across a turn or gap.
- */
-export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
+/** Unfrozen internal builder shared by deriveRouteMapData and validation. */
+export function buildRouteMapData(
+  input: RouteMapDataInput,
+  precomputed?: { readonly cumulative: Float64Array; readonly total: number },
+): RouteMapData {
   const samples = input.samples.map((sample) => ({
     ...sample,
     coordinate: copyCoordinate(sample.coordinate),
@@ -336,7 +382,7 @@ export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
     },
   }));
   const coverage = coverageFor(samples);
-  const { cumulative, total } = routeDistances(input.geometry);
+  const { cumulative, total } = precomputed ?? routeDistances(input.geometry);
   const rawValues = samples.slice(1).map((sample, index) => {
     const previous = selectedPm25(samples[index]);
     const current = selectedPm25(sample);
@@ -347,6 +393,7 @@ export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
       : (previous + current) / 2;
   });
   const ratings = ratingForSegments(rawValues);
+  const cursor = { edge: 1 };
   const segments: MapDataSegment[] =
     input.geometry.length < 2
       ? []
@@ -364,11 +411,12 @@ export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
             id: `${input.routeId}:segment:${index + 1}`,
             geometry: {
               type: 'LineString',
-              coordinates: routeSlice(
+              coordinates: routeSliceWithCursor(
                 input.geometry,
                 cumulative,
                 startDistance,
                 endDistance,
+                cursor,
               ),
             },
             startSampleIndex: index,
@@ -377,7 +425,7 @@ export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
             summary: segmentSummary([samples[index], sample], rawValues[index]),
           };
         });
-  return freezeRouteMapData({
+  return {
     schemaVersion: MAP_DATA_SCHEMA_VERSION,
     algorithmVersion: input.algorithmVersion ?? MAP_DATA_ALGORITHM_VERSION,
     generatedAt: input.generatedAt,
@@ -389,5 +437,13 @@ export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
     },
     samples,
     segments,
-  });
+  };
+}
+
+/**
+ * Builds the map contract from route samples. Segment geometry only slices the
+ * supplied road geometry; it cannot reconnect points across a turn or gap.
+ */
+export function deriveRouteMapData(input: RouteMapDataInput): RouteMapData {
+  return freezeRouteMapData(buildRouteMapData(input));
 }

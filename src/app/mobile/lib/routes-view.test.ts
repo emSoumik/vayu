@@ -150,22 +150,22 @@ describe('describeRouteError', () => {
 });
 
 describe('pinnedLocation', () => {
-  it('accepts points inside the Bengaluru bounds and names them with coordinates', () => {
+  it('accepts points inside India and names them without showing coordinates', () => {
     const result = pinnedLocation(12.9716, 77.5946);
     expect(result).toEqual({
       ok: true,
       point: {
-        name: 'Pinned · 12.972°N, 77.595°E',
+        name: 'Pinned location',
         lat: 12.9716,
         lng: 77.5946,
       },
     });
   });
   it('rejects points outside with a friendly message', () => {
-    expect(pinnedLocation(19.076, 72.8777)).toEqual({
+    expect(pinnedLocation(51.5, -0.12)).toEqual({
       ok: false,
       message: OUT_OF_BOUNDS_MESSAGE,
     });
-    expect(OUT_OF_BOUNDS_MESSAGE).toMatch(/Bengaluru/);
+    expect(OUT_OF_BOUNDS_MESSAGE).toMatch(/India/);
   });
 });

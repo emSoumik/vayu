@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSampleAirReading } from '../components/now/airReading';
-import type { WatchHandoff } from '../mobile/lib/handoff';
+import type { WatchHandoff } from './lib/handoff';
 import {
   alertForAqi,
   mapAir,
@@ -50,15 +50,19 @@ describe('mapAir', () => {
     }
   });
 
-  it('reports no data when the reading has no AQI and nulls missing pollutants', () => {
+  it('reports no data when the reading has no AQI and nulls missing pollutants while preserving zero', () => {
     const base = getSampleAirReading('fresh');
     const air = mapAir({
       ...base,
       aqi: null,
-      pollutants: [{ ...base.pollutants[0], value: 0 }],
+      pollutants: [
+        { ...base.pollutants[0], value: null },
+        { ...base.pollutants[1], value: 0 },
+      ],
     });
     expect(air).toMatchObject({ aqi: null, status: 'unavailable' });
     expect(air.pollutants[0].value).toBeNull();
+    expect(air.pollutants[1].value).toBe(0);
   });
 });
 

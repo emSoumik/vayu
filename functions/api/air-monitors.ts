@@ -1,4 +1,12 @@
 /** Cloudflare Pages Function: keeps the OGD API credential off the client. */
+import {
+  TtlCache,
+  haversineKm,
+  isValidLatLng,
+  jsonResponse,
+  withTimeout,
+} from '../../src/server/http';
+
 export interface Env {
   DATA_GOV_IN_API_KEY?: string;
 }
@@ -13,9 +21,6 @@ interface OgdResponse {
 }
 
 interface OgdRecord {
-  country?: unknown;
-  state?: unknown;
-  city?: unknown;
   station?: unknown;
   station_name?: unknown;
   latitude?: unknown;
@@ -29,7 +34,7 @@ interface OgdRecord {
   timestamp?: unknown;
 }
 
-interface NormalisedMonitor {
+export interface NormalisedMonitor {
   id: string;
   name: string;
   latitude: number;
@@ -42,73 +47,39 @@ interface NormalisedMonitor {
   dataKind: 'observed';
 }
 
+interface MonitorSnapshot {
+  stations: NormalisedMonitor[];
+  fetchedAt: string;
+}
+
+type MonitorFetchResult =
+  | { kind: 'ok'; snapshot: MonitorSnapshot }
+  | { kind: 'unauthorized'; status?: number }
+  | { kind: 'unavailable' }
+  | { kind: 'unreachable' };
+
 const RESOURCE_ID = '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
 const OGD_URL = `https://api.data.gov.in/resource/${RESOURCE_ID}`;
 const CACHE_CONTROL =
   'public, max-age=300, s-maxage=300, stale-while-revalidate=600';
 const MAX_RADIUS_KM = 100;
 const UPSTREAM_TIMEOUT_MS = 8_000;
+const MONITOR_CACHE_TTL_MS = 5 * 60 * 1000;
+const AUTH_COOLDOWN_MS = 5 * 60 * 1000;
 
-interface Deadline {
-  signal: AbortSignal;
-  aborted: Promise<never>;
-  dispose: () => void;
+const monitorCache = new TtlCache<MonitorSnapshot>(MONITOR_CACHE_TTL_MS, 16);
+const authCooldownUntil = new Map<string, number>();
+const inFlightMonitors = new Map<string, Promise<MonitorFetchResult>>();
+
+/** Clear in-memory CPCB monitor caches (useful for test resets). */
+export function clearMonitorCache(): void {
+  monitorCache.clear();
+  authCooldownUntil.clear();
+  inFlightMonitors.clear();
 }
 
-/**
- * Makes the request lifecycle (including body decoding) bounded without
- * replacing a cancellation signal supplied by the Pages runtime.
- */
-function deadlineFor(callerSignal: AbortSignal, timeoutMs: number): Deadline {
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort(callerSignal.reason);
-  if (callerSignal.aborted) abortFromCaller();
-  else callerSignal.addEventListener('abort', abortFromCaller, { once: true });
-
-  const timeout = setTimeout(
-    () =>
-      controller.abort(new Error('Official CPCB monitor request timed out.')),
-    timeoutMs,
-  );
-
-  let rejectWithReason: (() => void) | undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    rejectWithReason = () =>
-      reject(
-        controller.signal.reason instanceof Error
-          ? controller.signal.reason
-          : new Error('Official CPCB monitor request was cancelled.'),
-      );
-    if (controller.signal.aborted) rejectWithReason();
-    else
-      controller.signal.addEventListener('abort', rejectWithReason, {
-        once: true,
-      });
-  });
-
-  return {
-    signal: controller.signal,
-    aborted,
-    dispose: () => {
-      clearTimeout(timeout);
-      callerSignal.removeEventListener('abort', abortFromCaller);
-      if (rejectWithReason) {
-        controller.signal.removeEventListener('abort', rejectWithReason);
-      }
-    },
-  };
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control':
-        status >= 200 && status < 300 ? CACHE_CONTROL : 'no-store',
-    },
-  });
-}
+const emptyMonitors = (): Response =>
+  jsonResponse({ monitors: [], fetchedAt: new Date().toISOString() });
 
 function numberFrom(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -122,32 +93,20 @@ function stringFrom(value: unknown): string | null {
 }
 
 function parseTimestamp(value: unknown): string | null {
-  const stringValue = stringFrom(value);
-  if (!stringValue) return null;
+  const raw = stringFrom(value);
+  if (!raw) return null;
 
   // CPCB/OGD currently emits wall-clock timestamps in India Standard Time.
-  const istMatch = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(
-    stringValue,
-  );
+  const istMatch = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(raw);
   if (istMatch) {
-    const [
-      ,
-      dayString,
-      monthString,
-      yearString,
-      hourString,
-      minuteString,
-      secondString,
-    ] = istMatch;
-    const day = Number(dayString);
-    const month = Number(monthString);
-    const year = Number(yearString);
-    const hour = Number(hourString);
-    const minute = Number(minuteString);
-    const second = Number(secondString);
-    const utcWallClock = new Date(
-      Date.UTC(year, month - 1, day, hour, minute, second),
-    );
+    const [, dd, mm, yyyy, hh, min, sec] = istMatch;
+    const day = Number(dd);
+    const month = Number(mm);
+    const year = Number(yyyy);
+    const hour = Number(hh);
+    const minute = Number(min);
+    const second = Number(sec);
+    const utcWallClock = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
     if (
       utcWallClock.getUTCFullYear() !== year ||
       utcWallClock.getUTCMonth() !== month - 1 ||
@@ -155,43 +114,40 @@ function parseTimestamp(value: unknown): string | null {
       utcWallClock.getUTCHours() !== hour ||
       utcWallClock.getUTCMinutes() !== minute ||
       utcWallClock.getUTCSeconds() !== second
-    )
+    ) {
       return null;
-    return new Date(
-      utcWallClock.getTime() - 5.5 * 60 * 60 * 1000,
-    ).toISOString();
+    }
+    return new Date(utcWallClock.getTime() - 5.5 * 60 * 60 * 1000).toISOString();
   }
 
-  const timestamp = Date.parse(stringValue);
+  const timestamp = Date.parse(raw);
   return Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString();
 }
 
+const POLLUTANT_ALIASES: Record<string, string> = {
+  'PM2.5': 'PM2.5',
+  PM25: 'PM2.5',
+  'PM_2.5': 'PM2.5',
+  PM10: 'PM10',
+  NO2: 'NO2',
+  SO2: 'SO2',
+  CO: 'CO',
+  O3: 'O3',
+  OZONE: 'O3',
+  NH3: 'NH3',
+  PB: 'Pb',
+};
+
 function pollutantId(value: unknown): string | null {
   const source = stringFrom(value)?.toUpperCase().replace(/\s+/g, '');
-  if (!source) return null;
-  const aliases: Record<string, string> = {
-    'PM2.5': 'PM2.5',
-    PM25: 'PM2.5',
-    'PM_2.5': 'PM2.5',
-    PM10: 'PM10',
-    NO2: 'NO2',
-    SO2: 'SO2',
-    CO: 'CO',
-    O3: 'O3',
-    OZONE: 'O3',
-    NH3: 'NH3',
-    PB: 'Pb',
-  };
-  return aliases[source] ?? null;
+  return source ? (POLLUTANT_ALIASES[source] ?? null) : null;
 }
 
-function unitFor(pollutant: string): string {
-  return pollutant === 'CO' ? 'mg/m³' : 'µg/m³';
-}
+const unitFor = (pollutant: string): string =>
+  pollutant === 'CO' ? 'mg/m³' : 'µg/m³';
 
-function isStale(measuredAt: string | null): boolean {
-  return !measuredAt || Date.now() - Date.parse(measuredAt) > 90 * 60 * 1000;
-}
+const isStale = (measuredAt: string | null): boolean =>
+  !measuredAt || Date.now() - Date.parse(measuredAt) > 90 * 60 * 1000;
 
 function monitorId(name: string, latitude: number, longitude: number): string {
   return `${name
@@ -200,29 +156,34 @@ function monitorId(name: string, latitude: number, longitude: number): string {
     .replace(/(^-|-$)/g, '')}-${latitude.toFixed(5)}-${longitude.toFixed(5)}`;
 }
 
-function distanceKm(
-  latitudeA: number,
-  longitudeA: number,
-  latitudeB: number,
-  longitudeB: number,
-): number {
-  const toRadians = (value: number) => (value * Math.PI) / 180;
-  const earthRadiusKm = 6371;
-  const latitudeDelta = toRadians(latitudeB - latitudeA);
-  const longitudeDelta = toRadians(longitudeB - longitudeA);
-  const a =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(toRadians(latitudeA)) *
-      Math.cos(toRadians(latitudeB)) *
-      Math.sin(longitudeDelta / 2) ** 2;
-  return 2 * earthRadiusKm * Math.asin(Math.sqrt(a));
-}
-
-function normaliseMonitors(
-  records: unknown,
+function filterStationsWithinRadius(
+  stations: readonly NormalisedMonitor[],
   latitude: number,
   longitude: number,
   radiusKm: number,
+): NormalisedMonitor[] {
+  const latDelta = radiusKm / 111.0;
+  const cosLat = Math.max(0.01, Math.cos((latitude * Math.PI) / 180));
+  const lngDelta = radiusKm / (111.32 * cosLat);
+  const out: NormalisedMonitor[] = [];
+  for (const station of stations) {
+    if (
+      Math.abs(station.latitude - latitude) > latDelta ||
+      Math.abs(station.longitude - longitude) > lngDelta
+    ) {
+      continue;
+    }
+    if (haversineKm(latitude, longitude, station.latitude, station.longitude) <= radiusKm) {
+      // Re-evaluate freshness against current time so cached entries never mask staleness.
+      const stale = isStale(station.measuredAt);
+      out.push(stale === station.stale ? station : { ...station, stale });
+    }
+  }
+  return out;
+}
+
+function normaliseAllMonitors(
+  records: unknown,
   fetchedAt: string,
 ): NormalisedMonitor[] {
   if (!Array.isArray(records)) return [];
@@ -233,42 +194,29 @@ function normaliseMonitors(
     if (!candidate || typeof candidate !== 'object') continue;
     const record = candidate as OgdRecord;
     const name = stringFrom(record.station) ?? stringFrom(record.station_name);
-    const monitorLatitude = numberFrom(record.latitude);
-    const monitorLongitude = numberFrom(record.longitude);
+    const lat = numberFrom(record.latitude);
+    const lng = numberFrom(record.longitude);
     const pollutant = pollutantId(record.pollutant_id);
     // The dataset's average is the only value treated as the station observation.
     const concentration = numberFrom(record.avg_value ?? record.pollutant_avg);
     if (
       !name ||
-      monitorLatitude === null ||
-      monitorLongitude === null ||
+      lat === null ||
+      lng === null ||
+      !isValidLatLng(lat, lng) ||
       !pollutant ||
       concentration === null
-    )
+    ) {
       continue;
-    if (
-      monitorLatitude < -90 ||
-      monitorLatitude > 90 ||
-      monitorLongitude < -180 ||
-      monitorLongitude > 180
-    )
-      continue;
-    if (
-      distanceKm(latitude, longitude, monitorLatitude, monitorLongitude) >
-      radiusKm
-    )
-      continue;
+    }
 
-    const id = monitorId(name, monitorLatitude, monitorLongitude);
+    const id = monitorId(name, lat, lng);
     const measuredAt = parseTimestamp(
       record.last_update ?? record.last_updated ?? record.timestamp,
     );
     const existing = monitors.get(id);
     if (existing) {
-      existing.pollutants[pollutant] = {
-        concentration,
-        unit: unitFor(pollutant),
-      };
+      existing.pollutants[pollutant] = { concentration, unit: unitFor(pollutant) };
       // Station freshness is bounded by its oldest (or unknown) pollutant observation.
       if (!measuredAt) {
         unknownTimestampStations.add(id);
@@ -285,22 +233,120 @@ function normaliseMonitors(
     }
 
     if (!measuredAt) unknownTimestampStations.add(id);
-    const stale = isStale(measuredAt);
     monitors.set(id, {
       id,
       name,
-      latitude: monitorLatitude,
-      longitude: monitorLongitude,
+      latitude: lat,
+      longitude: lng,
       provider: 'CPCB via data.gov.in',
       pollutants: { [pollutant]: { concentration, unit: unitFor(pollutant) } },
       measuredAt,
       fetchedAt,
-      stale,
+      stale: isStale(measuredAt),
       dataKind: 'observed',
     });
   }
 
   return [...monitors.values()];
+}
+
+/** Shared OGD snapshot loader with 5-min cache, auth cooldown, and in-flight deduplication. */
+async function loadMonitorSnapshot(
+  apiKey: string,
+  signal: AbortSignal | undefined,
+  fetcher: typeof fetch = fetch,
+): Promise<MonitorFetchResult> {
+  const now = Date.now();
+  const blockedUntil = authCooldownUntil.get(apiKey);
+  if (blockedUntil !== undefined && now < blockedUntil) {
+    return { kind: 'unauthorized' };
+  }
+  const cached = monitorCache.get(apiKey, now);
+  if (cached) return { kind: 'ok', snapshot: cached };
+
+  const existing = inFlightMonitors.get(apiKey);
+  if (existing) return existing;
+
+  const upstreamUrl = new URL(OGD_URL);
+  upstreamUrl.searchParams.set('api-key', apiKey);
+  upstreamUrl.searchParams.set('format', 'json');
+  upstreamUrl.searchParams.set('limit', '10000');
+
+  const work = (async (): Promise<MonitorFetchResult> => {
+    try {
+      return await withTimeout(
+        async (timeoutSignal) => {
+          const upstream = await fetcher(upstreamUrl, {
+            headers: { accept: 'application/json' },
+            signal: timeoutSignal,
+          });
+          if (upstream.status === 401 || upstream.status === 403) {
+            authCooldownUntil.set(apiKey, Date.now() + AUTH_COOLDOWN_MS);
+            return { kind: 'unauthorized' as const, status: upstream.status };
+          }
+          if (!upstream.ok) return { kind: 'unavailable' as const };
+          const payload = (await upstream.json()) as OgdResponse;
+          const fetchedAt = new Date().toISOString();
+          const snapshot: MonitorSnapshot = {
+            stations: normaliseAllMonitors(payload.records, fetchedAt),
+            fetchedAt,
+          };
+          monitorCache.set(apiKey, snapshot);
+          return { kind: 'ok' as const, snapshot };
+        },
+        signal,
+        UPSTREAM_TIMEOUT_MS,
+        'Official CPCB monitor request timed out.',
+      );
+    } catch {
+      return { kind: 'unreachable' };
+    } finally {
+      inFlightMonitors.delete(apiKey);
+    }
+  })();
+
+  inFlightMonitors.set(apiKey, work);
+  return work;
+}
+
+export interface GetObservedAirMonitorsOptions {
+  latitude: number;
+  longitude: number;
+  radiusKm?: number;
+  apiKey?: string;
+  signal?: AbortSignal;
+  fetcher?: typeof fetch;
+}
+
+/** Direct in-process query for CPCB/OGD monitors, bypassing HTTP loopback. */
+export async function getObservedAirMonitors({
+  latitude,
+  longitude,
+  radiusKm = MAX_RADIUS_KM,
+  apiKey,
+  signal,
+  fetcher = fetch,
+}: GetObservedAirMonitorsOptions): Promise<NormalisedMonitor[]> {
+  if (
+    !apiKey ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    !isValidLatLng(latitude, longitude) ||
+    !Number.isFinite(radiusKm) ||
+    radiusKm <= 0 ||
+    radiusKm > MAX_RADIUS_KM
+  ) {
+    return [];
+  }
+
+  const outcome = await loadMonitorSnapshot(apiKey, signal, fetcher);
+  if (outcome.kind !== 'ok' || outcome.snapshot.stations.length === 0) return [];
+  return filterStationsWithinRadius(
+    outcome.snapshot.stations,
+    latitude,
+    longitude,
+    radiusKm,
+  );
 }
 
 function requestQuery(
@@ -312,16 +358,14 @@ function requestQuery(
   const radiusKm = numberFrom(url.searchParams.get('radiusKm'));
   if (
     latitude === null ||
-    latitude < -90 ||
-    latitude > 90 ||
     longitude === null ||
-    longitude < -180 ||
-    longitude > 180 ||
+    !isValidLatLng(latitude, longitude) ||
     radiusKm === null ||
     radiusKm <= 0 ||
     radiusKm > MAX_RADIUS_KM
-  )
+  ) {
     return null;
+  }
   return { latitude, longitude, radiusKm };
 }
 
@@ -331,7 +375,7 @@ export const onRequestGet = async ({
 }: PagesContext): Promise<Response> => {
   const query = requestQuery(request);
   if (!query) {
-    return json(
+    return jsonResponse(
       {
         error:
           'latitude, longitude, and radiusKm must be valid coordinates with a radius from 0 to 100 km.',
@@ -339,52 +383,41 @@ export const onRequestGet = async ({
       400,
     );
   }
-  if (!env.DATA_GOV_IN_API_KEY) {
-    return json({ error: 'Observed monitor data is not configured.' }, 503);
-  }
+  if (!env.DATA_GOV_IN_API_KEY) return emptyMonitors();
 
-  const upstreamUrl = new URL(OGD_URL);
-  upstreamUrl.searchParams.set('api-key', env.DATA_GOV_IN_API_KEY);
-  upstreamUrl.searchParams.set('format', 'json');
-  upstreamUrl.searchParams.set('limit', '10000');
-
-  const deadline = deadlineFor(request.signal, UPSTREAM_TIMEOUT_MS);
-  try {
-    const upstream = await Promise.race([
-      fetch(upstreamUrl, {
-        headers: { accept: 'application/json' },
-        signal: deadline.signal,
-      }),
-      deadline.aborted,
-    ]);
-    if (!upstream.ok) {
-      return json(
-        { error: 'Official CPCB monitor data is temporarily unavailable.' },
-        502,
+  const outcome = await loadMonitorSnapshot(env.DATA_GOV_IN_API_KEY, request.signal);
+  if (outcome.kind === 'unauthorized') {
+    if (outcome.status) {
+      console.warn(
+        `data.gov.in rejected DATA_GOV_IN_API_KEY (${outcome.status}); returning no observed monitors.`,
       );
     }
-
-    const payload = (await Promise.race([
-      upstream.json(),
-      deadline.aborted,
-    ])) as OgdResponse;
-    const fetchedAt = new Date().toISOString();
-    return json({
-      monitors: normaliseMonitors(
-        payload.records,
-        query.latitude,
-        query.longitude,
-        query.radiusKm,
-        fetchedAt,
-      ),
-      fetchedAt,
-    });
-  } catch {
-    return json(
+    return emptyMonitors();
+  }
+  if (outcome.kind === 'unavailable') {
+    return jsonResponse(
+      { error: 'Official CPCB monitor data is temporarily unavailable.' },
+      502,
+    );
+  }
+  if (outcome.kind === 'unreachable') {
+    return jsonResponse(
       { error: 'Official CPCB monitor data could not be reached.' },
       502,
     );
-  } finally {
-    deadline.dispose();
   }
+
+  return jsonResponse(
+    {
+      monitors: filterStationsWithinRadius(
+        outcome.snapshot.stations,
+        query.latitude,
+        query.longitude,
+        query.radiusKm,
+      ),
+      fetchedAt: outcome.snapshot.fetchedAt,
+    },
+    200,
+    CACHE_CONTROL,
+  );
 };

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useWatch } from '../context';
 import { ChakraGauge } from '../motifs';
 import {

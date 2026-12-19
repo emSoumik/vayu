@@ -1,3 +1,7 @@
+import { wallClockToEpoch } from './time';
+import { seedPlaceAqi } from '../geo/placeAqi';
+import { createParsedStorageCache } from '../storage';
+
 export const BENGALURU_LOCATION = {
   id: 'bengaluru',
   name: 'Bengaluru',
@@ -10,6 +14,8 @@ export interface AirLocation {
   name?: string;
   latitude: number;
   longitude: number;
+  /** IANA zone of the place when known (e.g. "America/Los_Angeles"). The history response also reports it. */
+  timeZone?: string;
 }
 
 export interface AirPollutants {
@@ -71,7 +77,8 @@ export interface AirQualityDependencies {
 
 const CACHE_PREFIX = 'vayu.air.last-known.';
 const AIR_QUALITY_TIMEOUT_MS = 8_000;
-const CURRENT_FIELDS = [
+const MEMORY_CACHE_TTL_MS = 60_000;
+export const CURRENT_AIR_FIELDS = [
   'pm10',
   'pm2_5',
   'carbon_monoxide',
@@ -81,6 +88,49 @@ const CURRENT_FIELDS = [
   'us_aqi',
   'european_aqi',
 ].join(',');
+
+const inFlightAir = new Map<string, Promise<AirQualityResult>>();
+const liveAirCache = new Map<
+  string,
+  { reading: AirQualityReading; settledAt: number }
+>();
+const parsedStorageAir = createParsedStorageCache<AirQualityReading>();
+
+const airCoordKey = (location: AirLocation): string =>
+  `${location.latitude.toFixed(2)},${location.longitude.toFixed(2)}`;
+
+/** Seeds the shared in-memory live cache from a combined Open-Meteo response (avoids a 2nd request). */
+export function seedLiveAir(
+  reading: AirQualityReading,
+  nowMs = Date.now(),
+): void {
+  if (reading.source === 'demo') return;
+  const key = airCoordKey(reading.location);
+  liveAirCache.set(key, { reading, settledAt: nowMs });
+  if (reading.usAqi != null) seedPlaceAqi(reading.location, reading.usAqi, nowMs);
+}
+
+/** Returns a fresh (<60 s) in-memory live reading for these coordinates, or null. */
+export function peekLiveAir(
+  location: AirLocation,
+  nowMs = Date.now(),
+): AirQualityReading | null {
+  const hit = liveAirCache.get(airCoordKey(location));
+  if (!hit || nowMs - hit.settledAt >= MEMORY_CACHE_TTL_MS) return null;
+  return { ...hit.reading, location };
+}
+
+/** Clears in-memory live/parsed air caches (used by explicit refresh or tests). */
+export function clearAirQualityCache(location?: AirLocation): void {
+  if (location) {
+    liveAirCache.delete(airCoordKey(location));
+    inFlightAir.delete(airCoordKey(location));
+    return;
+  }
+  liveAirCache.clear();
+  inFlightAir.clear();
+  parsedStorageAir.clear();
+}
 
 interface Deadline {
   signal: AbortSignal;
@@ -161,44 +211,66 @@ function storageFor(
   return typeof window === 'undefined' ? null : window.localStorage;
 }
 
+function hasAnyMeasurement(
+  usAqi: number | null,
+  europeanAqi: number | null,
+  pollutants: AirPollutants,
+): boolean {
+  return (
+    usAqi != null ||
+    europeanAqi != null ||
+    pollutants.pm2_5 != null ||
+    pollutants.pm10 != null ||
+    pollutants.carbonMonoxide != null ||
+    pollutants.nitrogenDioxide != null ||
+    pollutants.sulphurDioxide != null ||
+    pollutants.ozone != null
+  );
+}
+
 export function normaliseOpenMeteoAir(
   payload: OpenMeteoResponse,
   location: AirLocation = BENGALURU_LOCATION,
   fetchedAt = new Date().toISOString(),
+  zoneMeta?: { timeZone?: string; utcOffsetSeconds?: number | null },
 ): AirQualityReading | null {
   const current = payload.current;
   if (!current) return null;
 
-  const hasMeasurement = [
-    current.us_aqi,
-    current.european_aqi,
-    current.pm2_5,
-    current.pm10,
-    current.carbon_monoxide,
-    current.nitrogen_dioxide,
-    current.sulphur_dioxide,
-    current.ozone,
-  ].some((value) => nullableNumber(value) != null);
+  const usAqi = rounded(current.us_aqi);
+  const europeanAqi = rounded(current.european_aqi);
+  const pollutants: AirPollutants = {
+    pm2_5: rounded(current.pm2_5),
+    pm10: rounded(current.pm10),
+    carbonMonoxide: rounded(current.carbon_monoxide),
+    nitrogenDioxide: rounded(current.nitrogen_dioxide),
+    sulphurDioxide: rounded(current.sulphur_dioxide),
+    ozone: rounded(current.ozone),
+  };
+  if (!hasAnyMeasurement(usAqi, europeanAqi, pollutants)) return null;
 
-  if (!hasMeasurement) return null;
+  let modelledAt: string | null = null;
+  if (zoneMeta && typeof current.time === 'string' && current.time.trim()) {
+    const epoch = wallClockToEpoch(
+      current.time,
+      zoneMeta.timeZone,
+      zoneMeta.utcOffsetSeconds,
+    );
+    modelledAt = epoch != null ? new Date(epoch).toISOString() : isoTimestamp(current.time);
+  } else {
+    modelledAt = isoTimestamp(current.time);
+  }
 
   return {
     location,
     fetchedAt,
-    modelledAt: isoTimestamp(current.time),
+    modelledAt,
     source: 'live',
     dataKind: 'modelled',
     isStale: false,
-    usAqi: rounded(current.us_aqi),
-    europeanAqi: rounded(current.european_aqi),
-    pollutants: {
-      pm2_5: rounded(current.pm2_5),
-      pm10: rounded(current.pm10),
-      carbonMonoxide: rounded(current.carbon_monoxide),
-      nitrogenDioxide: rounded(current.nitrogen_dioxide),
-      sulphurDioxide: rounded(current.sulphur_dioxide),
-      ozone: rounded(current.ozone),
-    },
+    usAqi,
+    europeanAqi,
+    pollutants,
   };
 }
 
@@ -206,60 +278,51 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function parseCachedAirJson(
+  raw: string,
+  location: AirLocation,
+): AirQualityReading | null {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isRecord(parsed) || parsed.source === 'demo' || !isRecord(parsed.pollutants)) {
+    return null;
+  }
+  const fetchedAt = isoTimestamp(parsed.fetchedAt);
+  if (!fetchedAt) return null;
+  const pollutants: AirPollutants = {
+    pm2_5: rounded(parsed.pollutants.pm2_5),
+    pm10: rounded(parsed.pollutants.pm10),
+    carbonMonoxide: rounded(parsed.pollutants.carbonMonoxide),
+    nitrogenDioxide: rounded(parsed.pollutants.nitrogenDioxide),
+    sulphurDioxide: rounded(parsed.pollutants.sulphurDioxide),
+    ozone: rounded(parsed.pollutants.ozone),
+  };
+  const usAqi = rounded(parsed.usAqi);
+  const europeanAqi = rounded(parsed.europeanAqi);
+  if (!hasAnyMeasurement(usAqi, europeanAqi, pollutants)) return null;
+  return {
+    location,
+    fetchedAt,
+    modelledAt: isoTimestamp(parsed.modelledAt),
+    source: 'cached',
+    dataKind: 'modelled',
+    isStale: true,
+    usAqi,
+    europeanAqi,
+    pollutants,
+  };
+}
+
 export function readCachedAir(
   location: AirLocation = BENGALURU_LOCATION,
   dependencies: AirQualityDependencies = {},
 ): AirQualityReading | null {
-  try {
-    const raw = storageFor(dependencies)?.getItem(cacheKey(location));
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      !isRecord(parsed) ||
-      parsed.source === 'demo' ||
-      !isRecord(parsed.pollutants)
-    ) {
-      return null;
-    }
-
-    const fetchedAt = isoTimestamp(parsed.fetchedAt);
-    if (!fetchedAt) return null;
-    const pollutants: AirPollutants = {
-      pm2_5: rounded(parsed.pollutants.pm2_5),
-      pm10: rounded(parsed.pollutants.pm10),
-      carbonMonoxide: rounded(parsed.pollutants.carbonMonoxide),
-      nitrogenDioxide: rounded(parsed.pollutants.nitrogenDioxide),
-      sulphurDioxide: rounded(parsed.pollutants.sulphurDioxide),
-      ozone: rounded(parsed.pollutants.ozone),
-    };
-    const usAqi = rounded(parsed.usAqi);
-    const europeanAqi = rounded(parsed.europeanAqi);
-    const hasMeasurement = [
-      usAqi,
-      europeanAqi,
-      pollutants.pm2_5,
-      pollutants.pm10,
-      pollutants.carbonMonoxide,
-      pollutants.nitrogenDioxide,
-      pollutants.sulphurDioxide,
-      pollutants.ozone,
-    ].some((value) => value != null);
-    if (!hasMeasurement) return null;
-
-    return {
-      location,
-      fetchedAt,
-      modelledAt: isoTimestamp(parsed.modelledAt),
-      source: 'cached',
-      dataKind: 'modelled',
-      isStale: true,
-      usAqi,
-      europeanAqi,
-      pollutants,
-    };
-  } catch {
-    return null;
-  }
+  const cached = parsedStorageAir.read(
+    cacheKey(location),
+    storageFor(dependencies),
+    dependencies.storage === undefined,
+    (raw) => parseCachedAirJson(raw, location),
+  );
+  return cached ? { ...cached, location, source: 'cached', isStale: true } : null;
 }
 
 export function cacheAir(
@@ -267,14 +330,12 @@ export function cacheAir(
   dependencies: AirQualityDependencies = {},
 ): void {
   if (reading.source === 'demo') return;
-  try {
-    storageFor(dependencies)?.setItem(
-      cacheKey(reading.location),
-      JSON.stringify(reading),
-    );
-  } catch {
-    // Private browsing or quota errors must not discard a valid network result.
-  }
+  parsedStorageAir.write(
+    cacheKey(reading.location),
+    reading,
+    storageFor(dependencies),
+    dependencies.storage === undefined,
+  );
 }
 
 export function createDemoAir(
@@ -303,63 +364,94 @@ export function createDemoAir(
 
 export async function loadAirQuality(
   location: AirLocation = BENGALURU_LOCATION,
-  dependencies: AirQualityDependencies = {},
+  dependencies: AirQualityDependencies & { bypassCache?: boolean } = {},
 ): Promise<AirQualityResult> {
   const fetcher = dependencies.fetch ?? globalThis.fetch;
   const now = dependencies.now ?? (() => new Date());
-  const deadline = deadlineFor(dependencies.signal, AIR_QUALITY_TIMEOUT_MS);
+  const useSharedCache =
+    !dependencies.fetch &&
+    dependencies.storage === undefined &&
+    !dependencies.bypassCache;
+  const key = airCoordKey(location);
 
-  try {
-    if (!fetcher) {
-      throw new Error('Air data is unavailable in this environment.');
+  if (useSharedCache) {
+    const fresh = peekLiveAir(location, now().getTime());
+    if (fresh) return { reading: fresh, status: 'Live air data' };
+    const existing = inFlightAir.get(key);
+    if (existing) {
+      const shared = await existing;
+      return {
+        ...shared,
+        reading: { ...shared.reading, location },
+      };
     }
-    const url = new URL(
-      'https://air-quality-api.open-meteo.com/v1/air-quality',
-    );
-    url.searchParams.set('latitude', String(location.latitude));
-    url.searchParams.set('longitude', String(location.longitude));
-    url.searchParams.set('current', CURRENT_FIELDS);
-    url.searchParams.set('timezone', 'GMT');
-
-    const response = await Promise.race([
-      fetcher(url, { signal: deadline.signal }),
-      deadline.aborted,
-    ]);
-    if (!response.ok) {
-      throw new Error(`Air data request failed (${response.status}).`);
-    }
-    const reading = normaliseOpenMeteoAir(
-      (await Promise.race([
-        response.json(),
-        deadline.aborted,
-      ])) as OpenMeteoResponse,
-      location,
-      now().toISOString(),
-    );
-    if (!reading) {
-      throw new Error(
-        'Air data response did not include current measurements.',
-      );
-    }
-
-    cacheAir(reading, dependencies);
-    return { reading, status: 'Live air data' };
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Air data could not be refreshed.';
-    const cached = readCachedAir(location, dependencies);
-    if (cached) {
-      return { reading: cached, status: 'Last known air data', error: message };
-    }
-
-    return {
-      reading: createDemoAir(location, now().toISOString()),
-      status: 'Demo air data',
-      error: message,
-    };
-  } finally {
-    deadline.dispose();
   }
+
+  const run = async (signal: AbortSignal | undefined): Promise<AirQualityResult> => {
+    const deadline = deadlineFor(signal, AIR_QUALITY_TIMEOUT_MS);
+    try {
+      if (!fetcher) {
+        throw new Error('Air data is unavailable in this environment.');
+      }
+      const url = new URL(
+        'https://air-quality-api.open-meteo.com/v1/air-quality',
+      );
+      url.searchParams.set('latitude', String(location.latitude));
+      url.searchParams.set('longitude', String(location.longitude));
+      url.searchParams.set('current', CURRENT_AIR_FIELDS);
+      url.searchParams.set('timezone', 'GMT');
+
+      const response = await Promise.race([
+        fetcher(url, { signal: deadline.signal }),
+        deadline.aborted,
+      ]);
+      if (!response.ok) {
+        throw new Error(`Air data request failed (${response.status}).`);
+      }
+      const reading = normaliseOpenMeteoAir(
+        (await Promise.race([
+          response.json(),
+          deadline.aborted,
+        ])) as OpenMeteoResponse,
+        location,
+        now().toISOString(),
+      );
+      if (!reading) {
+        throw new Error(
+          'Air data response did not include current measurements.',
+        );
+      }
+
+      cacheAir(reading, dependencies);
+      if (useSharedCache || dependencies.bypassCache) {
+        seedLiveAir(reading, now().getTime());
+      }
+      return { reading, status: 'Live air data' };
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Air data could not be refreshed.';
+      const cached = readCachedAir(location, dependencies);
+      if (cached) {
+        return { reading: cached, status: 'Last known air data', error: message };
+      }
+
+      return {
+        reading: createDemoAir(location, now().toISOString()),
+        status: 'Demo air data',
+        error: message,
+      };
+    } finally {
+      deadline.dispose();
+    }
+  };
+
+  if (!useSharedCache) return run(dependencies.signal);
+
+  const pending = run(undefined).finally(() => {
+    if (inFlightAir.get(key) === pending) inFlightAir.delete(key);
+  });
+  inFlightAir.set(key, pending);
+  return pending;
 }

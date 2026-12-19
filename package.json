@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "sh -c 'wrangler pages dev --port 8788 & WR=$!; trap \"kill $WR\" EXIT INT TERM; vite'",
+    "dev:web": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -15,7 +16,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:e2e": "playwright test",
-    "dev:api": "wrangler pages dev --proxy 5173 --port 8788 -- npm run dev",
+    "dev:api": "sh -c 'wrangler pages dev --port 8788 & WR=$!; trap \"kill $WR\" EXIT INT TERM; vite --port 5199 --strictPort'",
     "verify": "npm run typecheck && npm run lint && npm run test:run && npm run build"
   },
   "dependencies": {
@@ -42,6 +43,7 @@
     "@typescript-eslint/eslint-plugin": "^8.26.1",
     "@typescript-eslint/parser": "^8.26.1",
     "@vitejs/plugin-react": "4.7.0",
+    "agentation": "^3.1.2",
     "eslint": "^9.22.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -55,7 +57,7 @@
     "vitest": "^3.0.8",
     "wrangler": "^4.20.0"
   },
-  "description": "V\u0101yu \u2014 air-aware route and health companion for Indian cities (PWA + watch companion).",
+  "description": "Vayu — air-aware route and health companion for Indian cities (PWA + watch companion).",
   "engines": {
     "node": ">=20"
   },

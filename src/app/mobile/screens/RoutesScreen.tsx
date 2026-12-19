@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpDown,
-  Check,
   Circle,
   CircleHelp,
   Leaf,
   MapPin,
   Navigation2,
   Route as RouteIcon,
-  Send,
   WifiOff,
   Zap,
 } from 'lucide-react';
@@ -20,7 +18,6 @@ import {
   RouteOptionRow,
   RouteSkeletonRow,
   RouteStatusCard,
-  Chip,
 } from '../components/RouteRows';
 import {
   Button,
@@ -38,25 +35,13 @@ import {
   rgba,
   useT,
 } from '../ui';
-import { useRoutes } from '../../hooks/useRoutes';
-import { useOnlineStatus } from '../../lib/air/connectivity';
-import type { RouteOption, RouteTravelMode } from '../../lib/routes';
+import { useRoutePlanner } from '../../hooks/useRoutePlanner';
+import type { RouteOption } from '../../lib/routes';
 import { usePlaces } from '../../context/PlacesContext';
-import { PRESET_LOCATIONS, type LocationPoint } from '../../data/navigation';
-import {
-  locationFromPlace,
-  describeRouteError,
-  pinnedLocation,
-  rankRoutes,
-  sameLocation,
-  statusFromError,
-  toRoutePoint,
-  OUT_OF_BOUNDS_MESSAGE,
-} from '../lib/routes-view';
-import { buildWatchHandoff, sendWatchHandoff } from '../lib/handoff';
+import type { LocationPoint } from '../../data/navigation';
+import { toRoutePoint } from '../lib/routes-view';
 
 type PickTarget = 'start' | 'end';
-type Notice = { id: number; text: string } | null;
 
 const ROLE_ICON: Record<RouteOption['visualRole'], typeof Leaf> = {
   cleanest: Leaf,
@@ -66,48 +51,12 @@ const ROLE_ICON: Record<RouteOption['visualRole'], typeof Leaf> = {
   unrated: CircleHelp,
 };
 
-const toPlace = (l: LocationPoint) => ({
-  name: l.name,
-  latitude: l.lat,
-  longitude: l.lng,
-});
-
-/** First preset that is not the origin, so the first request is always a real journey. */
-function defaultDestination(origin: LocationPoint): LocationPoint {
-  const pick =
-    PRESET_LOCATIONS.find((p) => !sameLocation(p, origin)) ??
-    PRESET_LOCATIONS[0];
-  return { name: pick.name, lat: pick.lat, lng: pick.lng };
-}
-
 export function RoutesScreen() {
   const { t } = useT();
-  const online = useOnlineStatus();
-  const { places, activePlace } = usePlaces();
+  const { places } = usePlaces();
 
-  // Origin follows the active place until the person chooses another point.
-  const [originOverride, setOriginOverride] = useState<LocationPoint | null>(
-    null,
-  );
-  const origin = useMemo(
-    () => originOverride ?? locationFromPlace(activePlace),
-    [originOverride, activePlace],
-  );
-  const [destinationOverride, setDestinationOverride] =
-    useState<LocationPoint | null>(null);
-  const destination = useMemo(
-    () => destinationOverride ?? defaultDestination(origin),
-    [destinationOverride, origin],
-  );
-
-  const [mode, setMode] = useState<RouteTravelMode>('walk');
   const [pickerTarget, setPickerTarget] = useState<PickTarget | null>(null);
   const [pickingOnMap, setPickingOnMap] = useState<PickTarget | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [sentKey, setSentKey] = useState<string | null>(null);
-  const [sendFailed, setSendFailed] = useState(false);
-  const [retryPause, setRetryPause] = useState(false);
 
   const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -115,100 +64,57 @@ export function RoutesScreen() {
     if (el) el.inert = pickerTarget !== null;
   }, [pickerTarget]);
 
-  // Retry = one pause/resume cycle, which re-runs the hook's request.
-  useEffect(() => {
-    if (retryPause) setRetryPause(false);
-  }, [retryPause]);
-
-  const routesState = useRoutes(
-    toRoutePoint(origin),
-    toRoutePoint(destination),
+  const {
+    origin,
+    destination,
+    setOrigin,
+    setDestination,
+    swap,
     mode,
-    pickerTarget === null && pickingOnMap === null && !retryPause,
-  );
-  const ranked = useMemo(
-    () =>
-      routesState.status === 'available' ? rankRoutes(routesState.routes) : [],
-    [routesState],
-  );
-  const selected = ranked.find((r) => r.id === selectedId) ?? ranked[0];
-
-  const noticeCounter = useRef(0);
-  const showNotice = useCallback((text: string) => {
-    noticeCounter.current += 1;
-    setNotice({ id: noticeCounter.current, text });
-  }, []);
+    setMode,
+    state,
+    routes: ranked,
+    selected,
+    select,
+    failure,
+    retry,
+    notice,
+    clearNotice,
+    pinPoint,
+    locate: handleLocate,
+    online,
+    attribution,
+    alternativesWarning,
+  } = useRoutePlanner({
+    paused: pickerTarget !== null || pickingOnMap !== null,
+  });
 
   const handlePickerSelect = useCallback(
     (loc: LocationPoint) => {
-      if (pickerTarget === 'start') setOriginOverride(loc);
-      else setDestinationOverride(loc);
-      setSelectedId(null);
-      setNotice(null);
+      if (pickerTarget === 'start') setOrigin(loc);
+      else setDestination(loc);
       setPickerTarget(null);
     },
-    [pickerTarget],
+    [pickerTarget, setOrigin, setDestination],
   );
   const handlePickOnMap = useCallback(() => {
     setPickingOnMap(pickerTarget);
     setPickerTarget(null);
-    setNotice(null);
-  }, [pickerTarget]);
+    clearNotice();
+  }, [pickerTarget, clearNotice]);
   const handleMapPick = useCallback(
     (lat: number, lng: number) => {
-      const result = pinnedLocation(lat, lng);
-      if (!result.ok) {
-        showNotice(result.message);
-        return;
-      }
-      if (pickingOnMap === 'start') setOriginOverride(result.point);
-      else setDestinationOverride(result.point);
-      setSelectedId(null);
-      setNotice(null);
-      setPickingOnMap(null);
+      if (pickingOnMap && pinPoint(pickingOnMap, lat, lng))
+        setPickingOnMap(null);
     },
-    [pickingOnMap, showNotice],
+    [pickingOnMap, pinPoint],
   );
-  const handleLocate = useCallback(() => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      showNotice(
-        'Location is not available on this device. Pick a start point from the list instead.',
-      );
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const result = pinnedLocation(
-          pos.coords.latitude,
-          pos.coords.longitude,
-        );
-        if (!result.ok) {
-          showNotice(OUT_OF_BOUNDS_MESSAGE);
-          return;
-        }
-        setOriginOverride({ ...result.point, name: 'My location' });
-        setSelectedId(null);
-        setNotice(null);
-      },
-      () =>
-        showNotice(
-          'Could not get your location. Allow location access, or pick a start point from the list.',
-        ),
-      { maximumAge: 60_000, timeout: 10_000 },
-    );
-  }, [showNotice]);
-
-  const swap = () => {
-    setOriginOverride(destination);
-    setDestinationOverride(origin);
-    setSelectedId(null);
-  };
 
   const keyNav = (fromId: string, direction: 1 | -1) => {
     const index = ranked.findIndex((r) => r.id === fromId);
     const next = ranked[(index + direction + ranked.length) % ranked.length];
     if (!next) return;
-    setSelectedId(next.id);
+    select(next.id);
     requestAnimationFrame(() =>
       pageRef.current
         ?.querySelector<HTMLElement>(
@@ -218,30 +124,8 @@ export function RoutesScreen() {
     );
   };
 
-  const currentKey = selected
-    ? `${selected.id}|${origin.lat},${origin.lng}|${destination.lat},${destination.lng}|${mode}`
-    : null;
-  const sent = currentKey !== null && sentKey === currentKey;
-  const sendToWatch = () => {
-    if (!selected || !currentKey) return;
-    const stored = sendWatchHandoff(
-      buildWatchHandoff(selected, toPlace(origin), toPlace(destination)),
-    );
-    setSendFailed(!stored);
-    setSentKey(stored ? currentKey : null);
-  };
-
   const pickingLabel = pickingOnMap === 'start' ? 'start' : 'destination';
-  const loading =
-    routesState.status === 'idle' || routesState.status === 'loading';
-  const failure =
-    routesState.status === 'error'
-      ? statusFromError(describeRouteError(routesState.message), online)
-      : null;
-  const retryable =
-    routesState.status === 'error'
-      ? describeRouteError(routesState.message).retryable || !online
-      : false;
+  const loading = state === 'loading';
 
   const endpoint = (which: PickTarget) => {
     const isStart = which === 'start';
@@ -306,11 +190,6 @@ export function RoutesScreen() {
     );
   };
 
-  const alternativesWarning =
-    routesState.status === 'available'
-      ? routesState.alternatives?.warning
-      : undefined;
-
   return (
     <>
       <div ref={pageRef} style={{ display: 'contents' }}>
@@ -366,13 +245,7 @@ export function RoutesScreen() {
             </div>
           </div>
 
-          <RouteModeSwitch
-            value={mode}
-            onChange={(next) => {
-              setMode(next);
-              setSelectedId(null);
-            }}
-          />
+          <RouteModeSwitch value={mode} onChange={setMode} />
 
           <div
             style={{
@@ -387,7 +260,7 @@ export function RoutesScreen() {
             <RouteMap
               routes={ranked}
               selectedRoute={selected?.id ?? ''}
-              onSelectRoute={setSelectedId}
+              onSelectRoute={select}
               onLocate={handleLocate}
               origin={toRoutePoint(origin)}
               destination={toRoutePoint(destination)}
@@ -449,10 +322,10 @@ export function RoutesScreen() {
 
           <Group
             header={t('सुझाए गए मार्ग', 'ಸೂಚಿತ ಮಾರ್ಗಗಳು')}
-            role={routesState.status === 'available' ? 'radiogroup' : undefined}
+            role={state === 'available' ? 'radiogroup' : undefined}
             label="Suggested routes"
             footer={
-              routesState.status === 'available' ? (
+              state === 'available' ? (
                 <>
                   Ranked by mean PM2.5 along each road route, lowest first,
                   among the {ranked.length} returned. Labels compare only these
@@ -460,7 +333,7 @@ export function RoutesScreen() {
                   clean.
                   {alternativesWarning
                     ? ` ${alternativesWarning}`
-                    : ''} Routes: {routesState.attribution}.
+                    : ''} Routes: {attribution}.
                 </>
               ) : undefined
             }
@@ -475,12 +348,10 @@ export function RoutesScreen() {
                 ? [
                     <RouteStatusCard
                       key="status"
-                      kind={failure.kind}
+                      kind={failure.cardKind}
                       title={failure.title}
-                      body={failure.body}
-                      onRetry={
-                        retryable ? () => setRetryPause(true) : undefined
-                      }
+                      body={failure.message}
+                      onRetry={failure.retryable ? retry : undefined}
                     />,
                   ]
                 : ranked.length === 0
@@ -501,7 +372,7 @@ export function RoutesScreen() {
                           routes={ranked}
                           index={i}
                           selected={route.id === selected?.id}
-                          onSelect={() => setSelectedId(route.id)}
+                          onSelect={() => select(route.id)}
                           onKeyNav={(dir) => keyNav(route.id, dir)}
                           icon={
                             <Icon
@@ -514,52 +385,6 @@ export function RoutesScreen() {
                       );
                     })}
           </Group>
-
-          {selected && (
-            <div style={{ marginTop: 20 }}>
-              <div aria-live="polite">
-                {sent ? (
-                  <Button
-                    variant="tinted"
-                    hue="green"
-                    icon={<Check size={19} strokeWidth={2.6} />}
-                  >
-                    Sent to Watch
-                  </Button>
-                ) : (
-                  <Button
-                    hue="blue"
-                    onClick={sendToWatch}
-                    icon={<Send size={17} strokeWidth={2.2} />}
-                  >
-                    Send to Watch ·{' '}
-                    {Math.max(1, Math.round(selected.durationMinutes))} min
-                  </Button>
-                )}
-              </div>
-              <div style={{ padding: '8px 16px 0', textAlign: 'center' }}>
-                {sendFailed ? (
-                  <Caption color={TEXT.red}>
-                    Could not save the route on this device. Check that browser
-                    storage is allowed.
-                  </Caption>
-                ) : sent ? (
-                  <Caption>
-                    Saved on this device. It shows in the Vāyu watch view.
-                  </Caption>
-                ) : (
-                  <Caption>
-                    Shares this route with the Vāyu watch view on this device.
-                  </Caption>
-                )}
-                {selected.pollution.pm25 === null && (
-                  <div style={{ marginTop: 6 }}>
-                    <Chip tone="slate">Sent as unrated</Chip>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </Page>
       </div>
 

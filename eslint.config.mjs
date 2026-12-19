@@ -10,6 +10,7 @@ export default [
   {
     ignores: [
       'dist/**',
+      '.wrangler/**',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',
@@ -17,6 +18,11 @@ export default [
     ],
   },
   js.configs.recommended,
+  {
+    // Node scripts (docs/handoff/shot): Node globals, plus the browser ones used inside page.evaluate callbacks.
+    files: ['**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {

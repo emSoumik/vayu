@@ -33,7 +33,7 @@ export function WatchPage() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Watch companion · Vāyu';
+    document.title = 'Watch companion · Vayu';
     return () => {
       document.title = previous;
     };
@@ -148,7 +148,7 @@ export function WatchPage() {
         }}
       >
         A browser preview, not a paired watch. Air is modelled for your active
-        place. Breath and SpO₂ are labelled Sample: Vāyu has no sensor for them.
+        place. Breath and SpO₂ are labelled Sample: Vayu has no sensor for them.
       </p>
     </div>
   );

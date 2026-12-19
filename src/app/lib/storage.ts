@@ -31,3 +31,53 @@ export function writeStorage<T>(key: string, value: T): boolean {
     return false;
   }
 }
+
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+/**
+ * In-memory parsed JSON cache validated against the raw storage string so repeated
+ * reads on mount skip synchronous `JSON.parse` while still reflecting external writes.
+ */
+export function createParsedStorageCache<T>() {
+  const entries = new Map<string, { raw: string; value: T }>();
+  return {
+    read(
+      key: string,
+      storage: StorageLike | null,
+      useCache: boolean,
+      parse: (raw: string) => T | null,
+    ): T | null {
+      if (!storage) return null;
+      try {
+        const raw = storage.getItem(key);
+        if (!raw) return null;
+        if (useCache) {
+          const hit = entries.get(key);
+          if (hit && hit.raw === raw) return hit.value;
+        }
+        const value = parse(raw);
+        if (useCache && value !== null) entries.set(key, { raw, value });
+        return value;
+      } catch {
+        return null;
+      }
+    },
+    write(
+      key: string,
+      value: T,
+      storage: StorageLike | null,
+      useCache: boolean,
+    ): void {
+      try {
+        const raw = JSON.stringify(value);
+        storage?.setItem(key, raw);
+        if (useCache) entries.set(key, { raw, value });
+      } catch {
+        // Quota or private-mode failures must not discard a valid result.
+      }
+    },
+    clear(): void {
+      entries.clear();
+    },
+  };
+}

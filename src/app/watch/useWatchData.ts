@@ -8,7 +8,13 @@ import {
   WATCH_HANDOFF_EVENT,
   readWatchHandoff,
   type WatchHandoff,
-} from '../mobile/lib/handoff';
+} from './lib/handoff';
+import {
+  consumeTestAlert,
+  WATCH_LINK_EVENT,
+  writeWatchAck,
+  writeWatchSeen,
+} from './lib/watchLink';
 import { clamp, comfortScore, type ActiveAlert, type AlertKind } from './data';
 
 /* ── air ─────────────────────────────────────────────────────────────── */
@@ -68,7 +74,7 @@ export function mapAir(reading: AirReading | null): WatchAir {
     pollutants: reading.pollutants.map((p) => ({
       id: p.id,
       label: p.label,
-      value: Number.isFinite(p.value) && p.value > 0 ? p.value : null,
+      value: p.value != null && Number.isFinite(p.value) ? p.value : null,
       unit: p.unit,
       guide: p.guide,
     })),
@@ -248,6 +254,8 @@ export function useWatchData(): WatchData {
     const last = lastLiveAqi.current;
     const prev = last && last.place === placeKey ? last.aqi : null;
     lastLiveAqi.current = { place: placeKey, aqi: liveAqi };
+    // The first reading for a place is a baseline: opening the preview never blocks it with an alert.
+    if (prev === null) return;
     if (!aqiAlerts) return;
     const kind = alertForAqi(prev, liveAqi, alertLevel);
     if (kind)
@@ -257,6 +265,38 @@ export function useWatchData(): WatchData {
         detail: describeAlert(kind, liveAqi),
       });
   }, [liveAqi, placeKey, aqiAlerts, alertLevel]);
+
+  // Heartbeat so the phone can tell the preview is open.
+  useEffect(() => {
+    writeWatchSeen();
+    const id = window.setInterval(() => writeWatchSeen(), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Acknowledge each handoff this preview has loaded.
+  const handoffId = handoff?.routeId ?? null;
+  const handoffSentAt = handoff?.sentAt ?? null;
+  useEffect(() => {
+    if (handoffId) writeWatchAck(handoffId);
+  }, [handoffId, handoffSentAt]);
+
+  // Test alerts sent from the phone, consumed once.
+  useEffect(() => {
+    const take = () => {
+      const test = consumeTestAlert();
+      if (!test) return;
+      const aqi = Math.round(test.aqi);
+      const kind = alertForAqi(null, aqi, 0) ?? 'aqi';
+      setLiveAlert({ kind, origin: 'live', detail: describeAlert(kind, aqi) });
+    };
+    take();
+    window.addEventListener('storage', take);
+    window.addEventListener(WATCH_LINK_EVENT, take);
+    return () => {
+      window.removeEventListener('storage', take);
+      window.removeEventListener(WATCH_LINK_EVENT, take);
+    };
+  }, []);
 
   const dismissLiveAlert = useCallback(() => setLiveAlert(null), []);
 

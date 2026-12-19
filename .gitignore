@@ -33,3 +33,6 @@ pnpm-debug.log*
 
 # Local Graphify knowledge graph
 /graphify-out/
+
+# Claude Code local state (worktrees, launch config)
+.claude/

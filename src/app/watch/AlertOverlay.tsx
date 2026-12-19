@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Activity, Droplet, Leaf, Wind } from 'lucide-react';
 import { useWatch } from './context';
