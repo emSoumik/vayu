@@ -18,7 +18,6 @@ import { Ledger, bandOfShare, driverId } from './bottom/a/Ledger';
 import { LEDGER_COPY, type LedgerKey } from './bottom/a/copy';
 import { dateTimeName, hourName, weekdayName } from './format';
 import { KolamMark } from './Kolam';
-import { useHomeTheme } from './themes/store';
 import { localDateKey, shiftDateKey } from '../../../lib/air/time';
 import { BandFace } from './BandFace';
 import { heroKey } from './heroKey';
@@ -137,8 +136,7 @@ function Hero({ series, view, placeName, first, range, onRange }: { series: AirS
   const { s, lang } = useI18n();
   const a = useCopy(LEDGER_COPY);
   const reduce = useReducedMotion();
-  // Horizon's lifted sky shows only its light lower strata here, so the hero reads in ink at every band.
-  const ink = useHomeTheme() === 'horizon' ? V3.ink : 'var(--sky-text, ' + V3.ink + ')';
+  const ink = 'var(--sky-text, ' + V3.ink + ')';
   const ready = !!view && view.average != null;
   const loading = !ready && series.status === 'loading';
   const sentence = chartLine(view, lang, a);

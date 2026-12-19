@@ -2,7 +2,7 @@
  * Three looks, picked in You > Home theme (names and descriptions in themes/copy.ts):
  *  calm: one soft wash of the band colour that eases into the paper.
  *  bloom: the colour gathers along the top edge and a wide light of its lighter tone opens behind the number. Nothing is round or edged.
- *  horizon: abstract and flat. Crisp strata step down to one straight horizon line and the land steps up from the page in shallow arcs; the height of the coloured haze is the band (see STRATA).
+ *  horizon: wind. Translucent silk ribbons of air edged with hairlines; few, long and calm on clean air, more, crossing, crowded and deeper as it worsens (see WIND).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -12,77 +12,99 @@ import { useHomeTheme, type HomeTheme } from './themes/store';
 
 /** Fraction of the sky hidden per tab index (today, routes, trends, you). */
 const LIFT = [0, 1, 0.42, 0.42];
-/** Horizon lifts further, so a lifted tab shows only its light strata just above the line (dark ink reads there at every band). */
-const LIFT_HORIZON = [0, 1, 0.5, 0.5];
 /** Where the ground starts (% of frame). */
 const GROUND = 74;
 const GRAIN = encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
 );
 
-/** Horizon: an abstract stepped horizon. Flat strata with crisp edges, no blur and no gradients: the sky steps down to one straight horizon line, the land steps up from the paper in shallow arcs.
- * The AQI is the height of the coloured haze. On clean air only a thin band of colour sits on the horizon under a clear pale sky; each band worse adds a stratum and lifts the haze, until on the deep bands it fills the sky from the top (and the top text turns white).
- * Per band: sky top, the haze stratum nearest the horizon, where the haze starts (% of frame), the land stratum nearest the horizon and the one nearest the page, and whether the top text is ink.
- * Measured: every land colour is at least 4.9:1 against ink (the headline, summary and actions sit on the land); the deep skies keep white at 4.5:1 or more down to the 'AQI' word. */
-export const STRATA = [
-  { sky: '#E8F2F1', haze: '#A7DCC9', from: 40.5, near: '#5FB59B', far: '#D3EDE3', ink: true },
-  { sky: '#EFF0F0', haze: '#F3D57C', from: 37, near: '#E0B53E', far: '#F6E8BC', ink: true },
-  { sky: '#F3EDEA', haze: '#F5BC8E', from: 18, near: '#D97C45', far: '#F9DECA', ink: true },
-  { sky: '#6E1F3A', haze: '#F2BDB6', from: 0, near: '#D98389', far: '#F7DEDC', ink: false },
-  { sky: '#2B1F5E', haze: '#E2D5F4', from: 0, near: '#A58ED6', far: '#EBE3F7', ink: false },
-  { sky: '#2A0E1F', haze: '#E7C8D0', from: 0, near: '#B88497', far: '#F1E2E6', ink: false },
+/** Horizon ("wind": Vayu is the wind). Currents of air drawn as silk ribbons: translucent filled bands that swell and pinch as they sweep across the
+ * sky, overlapping so the colour deepens where they cross, each edged with a fine hairline. The AQI is the wind's character: on clean air a few long,
+ * calm currents run nearly parallel; as it worsens there are more of them, they swing wider, cross each other, crowd toward the horizon and deepen
+ * in hue. Static: a handful of paths and gradients, no filters or blur. A vertical mask fades them in under the status bar, eases them behind the
+ * headline (ink stays at 4.5:1 or more on every band, measured) and dissolves them into the page.
+ * Per band: main hue, companion hue, number of currents, swing, how far they cross, how much they crowd toward the horizon, turbulence, strength. */
+export const WIND = [
+  { hue: '#1FA67E', mate: '#2AAFB4', n: 4, amp: 18, cross: 0.06, crowd: 1, knot: 0, a: 0.36, tint: '#DFF2EB' },
+  { hue: '#E5AC12', mate: '#F28A4E', n: 5, amp: 24, cross: 0.16, crowd: 0.94, knot: 0.1, a: 0.46, tint: '#F8EDCB' },
+  { hue: '#EE7630', mate: '#EF5F66', n: 5, amp: 30, cross: 0.28, crowd: 0.88, knot: 0.2, a: 0.4, tint: '#F9E2D2' },
+  { hue: '#D8384E', mate: '#E46E92', n: 6, amp: 36, cross: 0.4, crowd: 0.8, knot: 0.3, a: 0.36, tint: '#F7DADE' },
+  { hue: '#9150C4', mate: '#C75E98', n: 7, amp: 42, cross: 0.52, crowd: 0.74, knot: 0.42, a: 0.32, tint: '#EEE1F4' },
+  { hue: '#842848', mate: '#A8466E', n: 7, amp: 48, cross: 0.64, crowd: 0.68, knot: 0.55, a: 0.32, tint: '#F0DCE3' },
 ] as const;
-const NEUTRAL_STRATA = { sky: '#E6EDF6', haze: '#C3D6EE', from: 37, near: '#86A9D8', far: '#DCE7F5', ink: true } as const;
-type Strata = (typeof STRATA)[number] | typeof NEUTRAL_STRATA;
+const NEUTRAL_WIND = { hue: '#5D86BF', mate: '#7FA8D6', n: 4, amp: 22, cross: 0.1, crowd: 1, knot: 0, a: 0.28, tint: '#E3ECF7' } as const;
+type Wind = (typeof WIND)[number] | typeof NEUTRAL_WIND;
 
-/** The straight horizon line (% of frame): between the band chip and the headline. */
-const HORIZON = 45;
-/** Land strata tops (% of frame), far to near, and how high each edge arches in the middle. The last one is the page itself. Nearer strata are taller and more curved: depth without a single soft edge. */
-const LAND = [
-  { y: HORIZON, arch: 0 },
-  { y: 51, arch: 1 },
-  { y: 58.5, arch: 1.8 },
-  { y: 67.5, arch: 2.8 },
-] as const;
+/** Where the currents run (viewBox units: 400 wide, 1000 tall = the frame). */
+const WIND_TOP = 40;
+const WIND_BOTTOM = 700;
 
-const mixHex = (a: string, b: string, t: number) => {
-  const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  return '#' + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('');
-};
-
-/** Where the sky strata change (% of frame). Every edge falls in a gap in the text: under the hour row (18), under the 'AQI' word (37), around the band chip (40.5, 43). The numeral sits on one flat plate. */
-const EDGES = [18, 37, 40.5, 43] as const;
-/** Sky strata down to the horizon, stepping from the sky colour to the haze. Clean air: the haze is a thin band at the horizon; worse air starts it higher. */
-function skySteps(s: Strata): { y: number; h: number; fill: string }[] {
-  const tops = s.from === 0 ? [0, ...EDGES] : EDGES.filter((e) => e >= s.from);
-  const n = tops.length;
-  return tops.map((y, k) => {
-    // Deep skies stay dark under the white numeral and open into the glow only near the line; light skies step evenly.
-    const t = s.from === 0 ? (k === 0 ? 0 : 0.14 + 0.86 * ((k - 1) / (n - 2)) ** 1.3) : (k + 1) / n;
-    return { y, h: (tops[k + 1] ?? HORIZON) - y, fill: mixHex(s.sky, s.haze, t) };
-  });
+/** One current: centre line, swelling thickness, and its two edges. Deterministic sums of sines; x runs past both sides so no end shows. */
+function ribbon(k: number, w: Wind) {
+  const u = k / (w.n - 1);
+  const base = WIND_TOP + (WIND_BOTTOM - WIND_TOP) * u ** w.crowd;
+  // Calm air: every current leans the same gentle way. Worse air: they lean against each other and cross.
+  const lean = (k % 2 ? -1 : 1) * w.cross * 90 + 30;
+  const ph = k * 2.3 + w.cross * k * 1.1;
+  const thick = 110 + 50 * Math.sin(k * 1.9 + 1);
+  const top: string[] = [];
+  const bot: string[] = [];
+  const edge: string[] = [];
+  for (let x = -30; x <= 430; x += 10) {
+    const t = (x / 400) * Math.PI * 2;
+    const c = base + lean * (x / 400 - 0.5) + w.amp * (Math.sin(t * 0.9 + ph) + 0.4 * Math.sin(t * 1.7 - ph) + w.knot * 0.7 * Math.sin(t * 3.1 + ph * 1.6));
+    // Silk: the band swells and pinches along its length (never quite to nothing).
+    const h = Math.abs(thick) * (0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph * 0.7)));
+    top.push(`${x} ${(c - h / 2).toFixed(1)}`);
+    bot.unshift(`${x} ${(c + h / 2).toFixed(1)}`);
+    edge.push(`${x} ${(c - h / 2).toFixed(1)}`);
+  }
+  return { fill: 'M' + top.join('L') + 'L' + bot.join('L') + 'Z', edge: 'M' + edge.join('L'), flip: k % 2 === 1 };
 }
 
-/** One static svg: flat sky, sky strata, land strata, the page. No filters, no gradients. Stretched to the frame (the arcs are drawn in frame units). */
-function HorizonArt({ s, land }: { s: Strata; land: boolean }) {
-  const steps = skySteps(s);
+function WindArt({ w, lines }: { w: Wind; lines: boolean }) {
+  const id = 'wd' + w.hue.slice(1);
+  const rs = Array.from({ length: w.n }, (_, k) => ribbon(k, w));
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}>
-      <rect x="0" y="0" width="100" height={HORIZON} fill={s.sky} />
-      {steps.map((st, k) => (
-        <rect key={k} x="0" y={st.y} width="100" height={st.h + 0.05} fill={st.fill} />
-      ))}
-      <rect x="0" y={HORIZON} width="100" height={100 - HORIZON} fill={V3.ground} />
-      <g style={{ opacity: land ? 1 : 0, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)' }}>
-        {LAND.map((l, k) => {
-          const last = k === LAND.length - 1;
-          const fill = last ? V3.ground : mixHex(s.near, s.far, k / (LAND.length - 2));
-          return <path key={k} d={`M0 ${l.y + l.arch / 2}Q50 ${l.y - l.arch * 1.5} 100 ${l.y + l.arch / 2}V100H0Z`} fill={fill} />;
-        })}
-      </g>
-    </svg>
+    <>
+      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${w.tint} 0%, ${rgbaHex(w.tint, 0.75)} 40%, ${rgbaHex(w.tint, 0)} ${GROUND}%), ${V3.ground}` }} />
+      <svg viewBox="0 0 400 1000" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', opacity: lines ? 1 : 0.55, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)' }}>
+        <defs>
+          {/* Along each current: clear at the ends, the main hue, then the companion. Alternate currents run the other way. */}
+          {[false, true].map((flip) => (
+            <linearGradient key={String(flip)} id={id + (flip ? 'b' : 'a')} gradientUnits="userSpaceOnUse" x1={flip ? 400 : 0} x2={flip ? 0 : 400} y1="0" y2="0">
+              <stop offset="0" stopColor={w.hue} stopOpacity={w.a * 0.35} />
+              <stop offset="0.35" stopColor={w.hue} stopOpacity={w.a} />
+              <stop offset="0.75" stopColor={w.mate} stopOpacity={w.a * 0.8} />
+              <stop offset="1" stopColor={w.mate} stopOpacity={w.a * 0.3} />
+            </linearGradient>
+          ))}
+          {/* Fade in under the status bar, full behind the numeral, eased off from the 'AQI' word through the headline, dissolved into the page. */}
+          <linearGradient id={id + 'm'} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1000">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.25" />
+            <stop offset="0.1" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.29" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.34" stopColor="#fff" stopOpacity="0.6" />
+            <stop offset="0.62" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset={GROUND / 100} stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="1000">
+            <rect width="400" height="1000" fill={`url(#${id}m)`} />
+          </mask>
+        </defs>
+        <g mask={`url(#${id})`}>
+          {rs.map((r, k) => (
+            <path key={'f' + k} d={r.fill} fill={`url(#${id}${r.flip ? 'b' : 'a'})`} />
+          ))}
+          {rs.map((r, k) => (
+            <path key={'e' + k} d={r.edge} fill="none" stroke={r.flip ? w.mate : w.hue} strokeOpacity={Math.min(0.7, w.a * 1.5)} strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
+          ))}
+        </g>
+      </svg>
+    </>
   );
 }
+
 /** Calm and Bloom: band colour (top), analogous companion wash (accent), and luminous lighter tone (mid). */
 export const CALM = [
   { top: '#52B497', accent: '#78C7C4', mid: '#CCEBE0', ink: false },
@@ -96,12 +118,11 @@ export const CALM = [
 /** No reading yet (or a tab that has none): serene neutral blue — never a band colour, so nothing unrated reads as "clean". */
 const NEUTRAL = { top: '#6F9BD8', accent: '#99BFE8', mid: '#CFE0F4' };
 /** Colour for large text on the sky at this AQI and theme. */
-export const skyText = (aqi: number | null, theme: HomeTheme = 'calm') => {
-  if (aqi == null) return V3.ink;
-  const b = bandIndex(aqi);
-  // Measured (numeral, arc labels and the 'AQI' word on the rendered sky): calm and bloom need ink at every band; horizon goes white where the haze fills its sky.
-  const ink = theme === 'horizon' ? STRATA[b].ink : true;
-  return ink ? V3.ink : '#FFFFFF';
+export const skyText = (aqi: number | null, theme: HomeTheme = 'calm'): string => {
+  // Measured (numeral, arc labels and the 'AQI' word on the rendered sky): every theme needs ink at every band (horizon's field is nearly white).
+  void aqi;
+  void theme;
+  return V3.ink;
 };
 
 /** Text on a tab that lifts the sky (Trends, You): those show Horizon's lower sky and the page, which are light at every band. */
@@ -151,7 +172,7 @@ function bloomOrbBg(i: number) {
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky crossfades these; the thumbnails in You > Home theme draw the same code smaller (`still` keeps Bloom from breathing). */
 export function SkyBackdrop({ theme, band, still = false, lowland = true }: { theme: HomeTheme; band: number; still?: boolean; lowland?: boolean }) {
   const fill = { position: 'absolute', inset: 0 } as const;
-  if (theme === 'horizon') return <HorizonArt s={band < 0 ? NEUTRAL_STRATA : STRATA[band]} land={lowland} />;
+  if (theme === 'horizon') return <WindArt w={band < 0 ? NEUTRAL_WIND : WIND[band]} lines={lowland} />;
   if (theme === 'bloom') {
     const play = { animationPlayState: 'var(--sky-play, running)' } as const;
     return (
@@ -185,7 +206,7 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
   return (
     // --sky-play: the slow drifts stop while another tab covers or lifts the sky.
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: V3.ground, pointerEvents: 'none', ['--sky-play' as string]: tab === 0 ? 'running' : 'paused' }}>
-      <motion.div initial={false} animate={{ y: `${-(theme === 'horizon' ? LIFT_HORIZON : LIFT)[tab] * GROUND}%` }} transition={{ duration: 0.4, ease: EASE_DRAWER }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%' }}>
+      <motion.div initial={false} animate={{ y: `${-LIFT[tab] * GROUND}%` }} transition={{ duration: 0.4, ease: EASE_DRAWER }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%' }}>
       {/* Today's scroll lifts the sky with the page. Own GPU-isolated wrapper so it never fights the per-tab lift or causes mobile repaint jitter. */}
       <motion.div style={{ position: 'absolute', inset: 0, y: scrollY, willChange: 'transform', backfaceVisibility: 'hidden', contain: 'paint' }}>
         {/* Only the active look is mounted. The incoming look fades in over the outgoing one, which stays fully opaque until it is covered and is then dropped: fading both at once lets the pale ground show through mid-way (measured: up to 25 levels lighter). */}
