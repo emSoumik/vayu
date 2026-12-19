@@ -27,7 +27,7 @@ export function GlassStyles() {
         .v3-wisp-a { animation: v3WispA 38s ease-in-out infinite alternate; }
         .v3-wisp-b { animation: v3WispB 46s ease-in-out infinite alternate; }
         .v3-diya { animation: v3Diya 5.5s ease-in-out infinite; }
-        .v3-bloom { animation: v3Bloom 14s ease-in-out 1.2s infinite; transform-origin: 50% 42%; }
+        .v3-bloom { animation: v3Bloom 14s ease-in-out infinite; transform-origin: 50% 42%; }
       }
     `}</style>
   );

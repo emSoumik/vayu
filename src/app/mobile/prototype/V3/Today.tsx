@@ -29,6 +29,7 @@ import { DUR, EASE_V3, INNER_FILL, PAGE_X, PRESS, PRESS_T, SP, TYPE, V3, bandInd
 import { arcText, skyText } from './Sky';
 import { useHomeTheme } from './themes/store';
 import { trackTodayScroll } from './skyScroll';
+import { useWarmPlaces } from './warmPlaces';
 import { hourIn, setSkyHour, useSkyHour } from './skyClock';
 
 /** Set after the first Today mount of the app session: later visits rely on the tab wrapper's transition alone. */
@@ -84,6 +85,7 @@ export function Today({ onAqi, onOpenTrends }: { onAqi: (aqi: number | null) => 
   }, [added]);
   useNameHere();
   const { id, name, latitude, longitude, area } = activePlace;
+  useWarmPlaces(places, id);
   const location = useMemo(() => ({ id, name, latitude, longitude }), [id, name, latitude, longitude]);
   const air = useAirQuality(location);
   const day = useDayTimeline(location);

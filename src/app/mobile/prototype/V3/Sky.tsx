@@ -207,6 +207,10 @@ function bloomFieldBg(i: number) {
 }
 /** Ring and core share one layer covering only the top 62% of the frame (the aura never reaches lower), so there is a single, smaller surface to paint and animate. Positions are in that box. */
 const AURA_H = 62;
+/** The breathing runs on one shared clock: a new aura layer joins the cycle where the one it crossfades over already is (a negative delay), so the
+ * two never sit in different poses mid-fade and nothing restarts or jumps when the band, place or theme changes. */
+const BREATH_MS = 14_000;
+const bloomPhase = () => `-${Math.round(performance.now() % BREATH_MS)}ms`;
 function bloomAuraBg(i: number) {
   const c = bloomOf(i);
   const y = (v: number) => ((v / AURA_H) * 100).toFixed(1) + '%';
@@ -217,6 +221,8 @@ function bloomAuraBg(i: number) {
 export function SkyBackdrop({ theme, band, still = false, hour }: { theme: HomeTheme; band: number; still?: boolean; hour?: number }) {
   const fill = { position: 'absolute', inset: 0 } as const;
   const now = useSkyHour();
+  // Fixed at mount: recomputing it on a re-render would shift the running breath.
+  const [phase] = useState(bloomPhase);
   if (theme === 'horizon')
     return (
       <>
@@ -228,7 +234,7 @@ export function SkyBackdrop({ theme, band, still = false, hour }: { theme: HomeT
     return (
       <>
         <div style={{ ...fill, background: bloomFieldBg(band) }} />
-        <div className={still ? undefined : 'v3-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...play, background: bloomAuraBg(band) }} />
+        <div className={still ? undefined : 'v3-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...play, animationDelay: still ? undefined : phase, background: bloomAuraBg(band) }} />
       </>
     );
   }
