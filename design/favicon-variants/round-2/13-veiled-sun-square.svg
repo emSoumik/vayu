@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>Vayu</title><defs><linearGradient id="v13-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D7BE5"/><stop offset="0.35" stop-color="#4D93EA"/><stop offset="0.65" stop-color="#78B2F1"/><stop offset="1" stop-color="#BFD9F6"/></linearGradient>
+<linearGradient id="v13-h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3E4" stop-opacity="0"/><stop offset="0.05" stop-color="#FFEEDC" stop-opacity="0.3"/><stop offset="0.2" stop-color="#FFE4D0" stop-opacity="0.62"/><stop offset="0.42" stop-color="#FFD6C2" stop-opacity="0.84"/><stop offset="1" stop-color="#F7B6CF" stop-opacity="0.96"/></linearGradient>
+<linearGradient id="v13-h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE6C8" stop-opacity="0"/><stop offset="0.35" stop-color="#FFD6B8" stop-opacity="0.5"/><stop offset="1" stop-color="#F7B6CF" stop-opacity="0.92"/></linearGradient>
+<linearGradient id="v13-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFF1C4"/></linearGradient></defs><rect width="512" height="512" fill="url(#v13-sky)"/>
+<circle cx="256" cy="258" r="112" fill="url(#v13-sun)"/>
+<path d="M0 300 C110 262 190 256 256 262 C330 268 410 288 512 266 L512 512 L0 512Z" fill="url(#v13-h1)"/>
+<path d="M0 400 C120 374 210 368 280 376 C360 386 430 396 512 374 L512 512 L0 512Z" fill="url(#v13-h2)"/></svg>
