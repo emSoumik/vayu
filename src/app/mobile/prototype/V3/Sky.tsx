@@ -29,14 +29,14 @@ const GRAIN = encodeURIComponent(
  *  - Text: the dark-to-light turn finishes above the headline, so the headline and all below sit on light (ink); the hero text above goes white
  *    when the zenith is dark (skyDark picks whichever of ink or white contrasts more). */
 export const HORIZON = [
-  { day: '#6FB8D6', night: '#041E2A', glow: '#9FE8C8' },
-  { day: '#7FAEE0', night: '#0B1838', glow: '#FCE08C' },
-  { day: '#8EA6DC', night: '#141641', glow: '#FFBE85' },
-  { day: '#A59ACB', night: '#20133A', glow: '#FF9F8E' },
-  { day: '#A98BCB', night: '#220E36', glow: '#E9A8EA' },
-  { day: '#B0849A', night: '#260A1C', glow: '#E896AE' },
+  { day: '#6FB8D6', night: '#041E2A', glow: '#9FE8C8', nglow: '#86DCC4', path: 'hue' },
+  { day: '#7FAEE0', night: '#0B1838', glow: '#FCE08C', nglow: '#F4C977', path: 'light' },
+  { day: '#8EA6DC', night: '#141641', glow: '#FFBE85', nglow: '#F6A877', path: 'light' },
+  { day: '#A59ACB', night: '#20133A', glow: '#FF9F8E', nglow: '#F2907F', path: 'hue' },
+  { day: '#A98BCB', night: '#220E36', glow: '#E9A8EA', nglow: '#DC9EE2', path: 'hue' },
+  { day: '#B0849A', night: '#260A1C', glow: '#E896AE', nglow: '#E58FA8', path: 'hue' },
 ] as const;
-const HORIZON_NEUTRAL = { day: '#86AEE0', night: '#0B1838', glow: '#CFE0F6' };
+const HORIZON_NEUTRAL = { day: '#86AEE0', night: '#0B1838', glow: '#CFE0F6', nglow: '#A9C4EE', path: 'hue' } as const;
 const PALE = '#F4F6FA';
 /** The light through the day: d = how dark the zenith is, i = how intense the glow, s = where the glow starts to rise, p = the horizon line (% of frame). */
 const LIGHT = [
@@ -102,10 +102,64 @@ function lightAt(hour: number) {
   return { d, i: at(a.i, b.i), s: dark ? Math.max(at(a.s, b.s), 34) : at(a.s, b.s), p: dark ? Math.max(at(a.p, b.p), 48) : at(a.p, b.p) };
 }
 /** The sky's key points for a band at an hour: [colour, % of frame]. */
+/** OKLCH from hex: [L, C, h in degrees]. */
+function oklch(hex: string): number[] {
+  const [L, A, B] = oklab(hex);
+  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+}
+const fromOklch = (L: number, C: number, h: number) => fromOklab([L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)]);
+
+/** The dark hours, built the way a twilight sky is lit rather than by a straight blend (which dies into grey between navy and a warm glow):
+ *  - hue leads, value follows: the colour starts turning toward the glow high in the sky while it is still dark (white text stays readable to ~36%),
+ *    and only near the horizon does it lighten;
+ *  - the hue travels around the wheel through the in-between colours (navy, indigo, violet, rose, then the glow; or navy, blue, teal for the mint
+ *    of clean air), with chroma held up through the middle so there is no grey dead zone;
+ *  - the glow is a richer night tone of the band, not a pastel, so dark and light belong to one family. */
+function nightPoints(zen: string, glow: string, p: number): Array<readonly [string, number]> {
+  const [L0, C0, h0] = oklch(zen);
+  const [L1, C1, h1] = oklch(glow);
+  // Warm glows go the long way round through violet and rose (the sunset path); the mint and blue of clean air take the short cool path.
+  const cool = h1 >= 120 && h1 <= 235;
+  const dh = cool ? -((((h0 - h1) % 360) + 360) % 360) : (((h1 - h0) % 360) + 360) % 360;
+  const out: Array<readonly [string, number]> = [];
+  const N = 16;
+  for (let k = 0; k <= N; k++) {
+    const t = k / N;
+    const L = L0 + (L1 - L0) * t ** 2.6;
+    // The hue turns a little ahead of the light, not far ahead: the dark sky stays indigo and violet, and the warm colours arrive with the glow.
+    const h = h0 + dh * (1 - (1 - t) ** 1.25);
+    const C = Math.min(0.13, C0 + (C1 - C0) * t + 0.028 * Math.sin(Math.PI * t));
+    out.push([fromOklch(L, C, h), p * t]);
+  }
+  return out;
+}
+
+/** The dark hours for a warm band whose neighbours on the wheel mean danger (yellow, orange): the colour is the warning, so the path never passes
+ * through red or rose. The dark sky stays in the cool night family (navy to twilight blue), crosses at the horizon through a pale, luminous
+ * near-white (high-key crossings never turn to mud), and only then warms into the band's glow. */
+function nightLightPoints(zen: string, glow: string, p: number): Array<readonly [string, number]> {
+  const [L0, C0, h0] = oklch(zen);
+  return [
+    [zen, 0],
+    [fromOklch(L0 + 0.08, C0 + 0.02, h0 + 4), p * 0.42],
+    [fromOklch(0.5, 0.085, h0 + 8), p * 0.74],
+    [fromOklch(0.74, 0.055, h0 + 10), p * 0.86],
+    [mixOk('#FFFFFF', glow, 0.55), p * 0.97],
+    [mixOk('#FFFFFF', glow, 0.85), p + 5],
+    [glow, p + 10],
+  ];
+}
+
 function horizonPoints(band: number, hour: number): Array<readonly [string, number]> {
   const c = band < 0 ? HORIZON_NEUTRAL : HORIZON[band];
   const k = lightAt(hour);
   const zen = mixOk(c.day, c.night, k.d);
+  if (k.d >= 0.78) {
+    const glow = mixOk(PALE, c.nglow, Math.max(k.i, 0.85));
+    const p = k.p + 2;
+    const sky = c.path === 'light' ? nightLightPoints(zen, glow, p) : nightPoints(zen, glow, p);
+    return [...sky, ...(c.path === 'light' ? [] : [[glow, p + 10] as const]), [mixOk(glow, PALE, 0.4), 74], [V3.ground, 88]];
+  }
   const glow = mixOk(PALE, c.glow, k.i);
   // The brightest light sits on the horizon line itself, a touch whiter than the glow below it.
   const line = mixOk(glow, '#FFFFFF', 0.12 + 0.18 * k.d);
@@ -119,8 +173,9 @@ function horizonPoints(band: number, hour: number): Array<readonly [string, numb
     [V3.ground, 86],
   ];
 }
-/** True when white reads better than ink over the upper sky (header, hour arc, number, 'AQI'). */
+/** True when white reads better than ink over the upper sky (header, hour arc, number, 'AQI'). Dark hours are always white. */
 export function skyDark(hour: number, band = -1): boolean {
+  if (lightAt(hour).d >= 0.78) return true;
   const pts = horizonPoints(band, hour);
   const ls = [lum(pts[0][0]), lum(pts[1][0])];
   const white = 1.05 / (Math.max(...ls) + 0.05);
@@ -129,16 +184,19 @@ export function skyDark(hour: number, band = -1): boolean {
 }
 function horizonBg(band: number, hour: number) {
   const pts = horizonPoints(band, hour);
+  // Few key points (day): ease each segment so no stop shows as a line. Many (night, already a smooth curve): blend straight, or every point would flatten into a terrace.
+  const dense = pts.length > 12;
+  const steps = dense ? 2 : 6;
   const out: string[] = [];
   for (let k = 0; k < pts.length - 1; k++) {
     const [c0, p0] = pts[k];
     const [c1, p1] = pts[k + 1];
-    for (let j = 0; j < 6; j++) {
-      const t = j / 6;
-      out.push(`${mixOk(c0, c1, smooth(t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps;
+      out.push(`${mixOk(c0, c1, dense ? t : smooth(t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
     }
   }
-  out.push(`${V3.ground} 86%`);
+  out.push(`${V3.ground} ${pts[pts.length - 1][1]}%`);
   return `linear-gradient(180deg, ${out.join(', ')})`;
 }
 
