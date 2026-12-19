@@ -1,4 +1,4 @@
-/** PROTOTYPE (throwaway): V3 first-run flow. Welcome, language, place, alerts.
+/** PROTOTYPE (throwaway): V3 first-run flow. Welcome, language, place, sky (home theme), alerts.
  * Same skeleton as Today: the calm sky behind (the shell paints it; it takes the picked place's AQI band), content at PAGE_X, one ink pill where the dock sits.
  * Gated by ONBOARDED_KEY; ?onboard=1 replays. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -15,11 +15,15 @@ import { LiveAir, type LiveReading } from './onboarding/LiveAir';
 import { BackButton, Cta, ProgressSegments, SkipButton } from './onboarding/parts';
 import { useTone } from './onboarding/tone';
 import { PlaceStep } from './onboarding/PlaceStep';
+import { ThemeStep } from './onboarding/ThemeStep';
 import { Welcome } from './onboarding/Welcome';
 import { DUR, EASE_V3, PAGE_X, SP } from './theme';
 
 export { ONBOARDED_KEY };
-const STEPS = 4;
+const STEPS = 5;
+/** Welcome only: the sky walks through the cleaner bands while the scale's marker follows, so 'the sky is the air' is shown before it is said. No number, never a reading. */
+const DEMO = [32, 78, 128, 172, 78];
+const DEMO_MS = 3200;
 const SLIDE = 24;
 const MASK = 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent)';
 
@@ -70,8 +74,15 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
   }, []);
   const dev = useDevAqi();
 
-  // The sky takes the picked place's real band (never on Welcome; dev ?aqi=N overrides).
-  const skyAqi = step === 0 ? null : (dev ?? (picked && live && live.placeId === picked.id ? live.aqi : null));
+  const [demo, setDemo] = useState(0);
+  useEffect(() => {
+    if (step !== 0 || reduce) return;
+    const id = window.setInterval(() => setDemo((d) => (d + 1) % DEMO.length), DEMO_MS);
+    return () => window.clearInterval(id);
+  }, [step, reduce]);
+  const placeAqi = dev ?? (picked && live && live.placeId === picked.id ? live.aqi : null);
+  // Welcome shows the demo walk (still under reduced motion); later steps take the picked place's real band (dev ?aqi=N overrides).
+  const skyAqi = step === 0 ? (reduce ? null : DEMO[demo]) : placeAqi;
   useEffect(() => onAqi(skyAqi), [skyAqi, onAqi]);
   const tone = useTone(skyAqi);
 
@@ -98,9 +109,10 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
   const next = () => (last ? finish() : go(1));
 
   const body = (n: number): ReactNode => {
-    if (n === 0) return <Welcome intro={intro.current} tone={tone} boxH={box.h} headingRef={setHeading} />;
+    if (n === 0) return <Welcome intro={intro.current} tone={tone} boxH={box.h} headingRef={setHeading} demoAqi={skyAqi} />;
     if (n === 1) return <LanguageStep tone={tone} headingRef={setHeading} maxHeight={box.h - 148} />;
     if (n === 2) return <PlaceStep tone={tone} headingRef={setHeading} compact={keyboard} boxH={box.h} picked={picked} live={live} onPicked={setPicked} />;
+    if (n === 3) return <ThemeStep tone={tone} headingRef={setHeading} aqi={placeAqi} />;
     return <AlertsStep tone={tone} headingRef={setHeading} />;
   };
 

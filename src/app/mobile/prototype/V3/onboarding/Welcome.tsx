@@ -39,7 +39,7 @@ function Benefit({ Icon, title, sub, compact }: { Icon: LucideIcon; title: strin
   );
 }
 
-export function Welcome({ intro, tone, boxH, headingRef }: { intro: boolean; tone: Tone; boxH: number; headingRef: (el: HTMLHeadingElement | null) => void }) {
+export function Welcome({ intro, tone, boxH, headingRef, demoAqi = null }: { intro: boolean; tone: Tone; boxH: number; headingRef: (el: HTMLHeadingElement | null) => void; demoAqi?: number | null }) {
   const { s, lang } = useI18n();
   const t = useCopy(ONB);
   const indic = lang !== 'en';
@@ -85,7 +85,7 @@ export function Welcome({ intro, tone, boxH, headingRef }: { intro: boolean; ton
           </Rise>
         </h1>
         <Rise i={2} intro={intro} style={{ marginTop: tight ? SP.md : SP.lg }}>
-          <AqiScale compact aqi={null} label={s('v4Scale')} style={{ width: '100%', margin: 0 }} />
+          <AqiScale compact aqi={demoAqi} label={s('v4Scale')} style={{ width: '100%', margin: 0 }} />
         </Rise>
         <Rise i={3} intro={intro} style={{ marginTop: tight ? SP.lg : SP.xl }}>
           <p style={{ ...displayStyle(lang, tight ? 22 : 24), margin: 0, maxWidth: 320, textWrap: 'balance' }}>{t('value')}</p>

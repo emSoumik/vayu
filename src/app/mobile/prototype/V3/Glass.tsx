@@ -23,17 +23,11 @@ export function GlassStyles() {
         35% { transform: translate3d(2.8%, 1.6%, 0) scale(1.06); }
         70% { transform: translate3d(-1.4%, 2.2%, 0) scale(1.04); }
       }
-      @keyframes v3BloomOrb {
-        0%, 100% { transform: translate3d(5%, -1%, 0) scale(1.06); opacity: 0.92; }
-        45% { transform: translate3d(-5.5%, 2.4%, 0) scale(0.98); opacity: 0.72; }
-        78% { transform: translate3d(1.5%, 1.2%, 0) scale(1.04); opacity: 0.88; }
-      }
       @media (prefers-reduced-motion: no-preference) {
         .v3-wisp-a { animation: v3WispA 38s ease-in-out infinite alternate; }
         .v3-wisp-b { animation: v3WispB 46s ease-in-out infinite alternate; }
         .v3-diya { animation: v3Diya 5.5s ease-in-out infinite; }
-        .v3-bloom { animation: v3Bloom 14s ease-in-out infinite; transform-origin: 50% 22%; will-change: transform; }
-        .v3-bloom-orb { animation: v3BloomOrb 19s ease-in-out infinite; transform-origin: 62% 18%; will-change: transform, opacity; }
+        .v3-bloom { animation: v3Bloom 14s ease-in-out 1.2s infinite; transform-origin: 50% 42%; }
       }
     `}</style>
   );

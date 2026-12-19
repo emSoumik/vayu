@@ -42,6 +42,12 @@ export const ONB = {
     hi: 'हवा सभी के लिए अस्वस्थ होते ही सूचना मिलेगी।',
     kn: 'ಗಾಳಿ ಎಲ್ಲರಿಗೂ ಅನಾರೋಗ್ಯಕರವಾದ ತಕ್ಷಣ ಸೂಚನೆ ಸಿಗುತ್ತದೆ.',
   },
+  themeTitle: { en: 'Pick your sky', hi: 'अपना आसमान चुनें', kn: 'ನಿಮ್ಮ ಆಕಾಶವನ್ನು ಆರಿಸಿ' },
+  themeSub: {
+    en: 'It takes the colour of your air. Change it anytime in You.',
+    hi: 'यह आपकी हवा का रंग लेता है। इसे कभी भी "आप" में बदलें।',
+    kn: 'ಇದು ನಿಮ್ಮ ಗಾಳಿಯ ಬಣ್ಣವನ್ನು ಪಡೆಯುತ್ತದೆ. "ನೀವು" ವಿಭಾಗದಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಿ.',
+  },
   placeFail: {
     en: 'That place could not be used. Try another one.',
     hi: 'यह जगह चुनी नहीं जा सकी। कोई और जगह आज़माएँ।',

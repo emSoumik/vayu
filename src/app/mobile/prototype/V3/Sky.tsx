@@ -205,11 +205,12 @@ function bloomFieldBg(i: number) {
   const c = bloomOf(i);
   return [light('84% 40% at 50% 26%', c.halo, 0.95, 0), down(c.field, 48, GROUND + 8, 1, 0), `linear-gradient(${c.field}, ${c.field}) 0 0 / 100% 48% no-repeat`, V3.ground].join(',');
 }
-function bloomRingBg(i: number) {
-  return light('56% 27% at 58% 24%', bloomOf(i).ring, 0.85, 0);
-}
-function bloomCoreBg(i: number) {
-  return light('36% 18% at 46% 27%', bloomOf(i).core, 1, 0);
+/** Ring and core share one layer covering only the top 62% of the frame (the aura never reaches lower), so there is a single, smaller surface to paint and animate. Positions are in that box. */
+const AURA_H = 62;
+function bloomAuraBg(i: number) {
+  const c = bloomOf(i);
+  const y = (v: number) => ((v / AURA_H) * 100).toFixed(1) + '%';
+  return [light(`36% ${y(18)} at 46% ${y(27)}`, c.core, 1, 0), light(`56% ${y(27)} at 58% ${y(24)}`, c.ring, 0.85, 0)].join(',');
 }
 
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky crossfades these; the thumbnails in You > Home theme draw the same code smaller (`still` keeps Bloom from breathing). */
@@ -227,8 +228,7 @@ export function SkyBackdrop({ theme, band, still = false, hour }: { theme: HomeT
     return (
       <>
         <div style={{ ...fill, background: bloomFieldBg(band) }} />
-        <div className={still ? undefined : 'v3-bloom-orb'} style={{ ...fill, ...play, background: bloomRingBg(band) }} />
-        <div className={still ? undefined : 'v3-bloom'} style={{ ...fill, ...play, background: bloomCoreBg(band) }} />
+        <div className={still ? undefined : 'v3-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...play, background: bloomAuraBg(band) }} />
       </>
     );
   }
