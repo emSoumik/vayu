@@ -1,8 +1,8 @@
 /** The sky behind the home screen. The data is the painting: every look takes the AQI band hue (green safe, yellow warning, orange, red danger, purple, maroon).
  * Three looks, picked in You > Home theme (names and descriptions in themes/copy.ts):
  *  calm: one soft wash of the band colour that eases into the paper.
- *  bloom: the colour gathers along the top edge and a wide light of its lighter tone opens behind the number. Nothing is round or edged.
- *  horizon: wind. Translucent silk ribbons of air edged with hairlines; few, long and calm on clean air, more, crossing, crowded and deeper as it worsens (see WIND).
+ *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
+ *  horizon: the sky at the horizon; the AQI is the hour, from clear day to last light (see HORIZON).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -18,91 +18,45 @@ const GRAIN = encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
 );
 
-/** Horizon ("wind": Vayu is the wind). Currents of air drawn as silk ribbons: translucent filled bands that swell and pinch as they sweep across the
- * sky, overlapping so the colour deepens where they cross, each edged with a fine hairline. The AQI is the wind's character: on clean air a few long,
- * calm currents run nearly parallel; as it worsens there are more of them, they swing wider, cross each other, crowd toward the horizon and deepen
- * in hue. Static: a handful of paths and gradients, no filters or blur. A vertical mask fades them in under the status bar, eases them behind the
- * headline (ink stays at 4.5:1 or more on every band, measured) and dissolves them into the page.
- * Per band: main hue, companion hue, number of currents, swing, how far they cross, how much they crowd toward the horizon, turbulence, strength. */
-export const WIND = [
-  { hue: '#1FA67E', mate: '#2AAFB4', n: 4, amp: 18, cross: 0.06, crowd: 1, knot: 0, a: 0.36, tint: '#DFF2EB' },
-  { hue: '#E5AC12', mate: '#F28A4E', n: 5, amp: 24, cross: 0.16, crowd: 0.94, knot: 0.1, a: 0.46, tint: '#F8EDCB' },
-  { hue: '#EE7630', mate: '#EF5F66', n: 5, amp: 30, cross: 0.28, crowd: 0.88, knot: 0.2, a: 0.4, tint: '#F9E2D2' },
-  { hue: '#D8384E', mate: '#E46E92', n: 6, amp: 36, cross: 0.4, crowd: 0.8, knot: 0.3, a: 0.36, tint: '#F7DADE' },
-  { hue: '#9150C4', mate: '#C75E98', n: 7, amp: 42, cross: 0.52, crowd: 0.74, knot: 0.42, a: 0.32, tint: '#EEE1F4' },
-  { hue: '#842848', mate: '#A8466E', n: 7, amp: 48, cross: 0.64, crowd: 0.68, knot: 0.55, a: 0.32, tint: '#F0DCE3' },
-] as const;
-const NEUTRAL_WIND = { hue: '#5D86BF', mate: '#7FA8D6', n: 4, amp: 22, cross: 0.1, crowd: 1, knot: 0, a: 0.28, tint: '#E3ECF7' } as const;
-type Wind = (typeof WIND)[number] | typeof NEUTRAL_WIND;
+/** Horizon: the sky at the horizon, photographed. A smooth vertical gradient from the upper sky down to a glow on the horizon, and the AQI is the hour:
+ * clear day on Good (blue over a fresh green haze), golden hour on Moderate, sunset through the worse bands, last light on Hazardous (slate over
+ * plum over an ember line). Every stop above the summary text keeps ink at 4.5:1 or more (lightest top is the deepest at L 0.23).
+ * Stops: [colour, % of the frame]; the last fades into the paper. Segments are eased (smoothstep) so no stop shows as a line. */
+export const HORIZON: ReadonlyArray<ReadonlyArray<readonly [string, number]>> = [
+  [['#9CBDEA', 0], ['#B9D1F1', 18], ['#DAE7F8', 36], ['#EEF5F8', 50], ['#E4F3E7', 60], ['#CDEBD7', 68], ['#BCE4CB', 74], [V3.ground, 86]],
+  [['#9DBBE6', 0], ['#BCD0EF', 18], ['#DEE6F5', 36], ['#F5EEE6', 50], ['#FBE5BC', 60], ['#F8D68E', 68], ['#F5C766', 74], [V3.ground, 87]],
+  [['#8FA6D4', 0], ['#A8B2DA', 15], ['#C4B8D6', 30], ['#DDBCC4', 42], ['#EDBDA6', 52], ['#F4AC7C', 61], ['#F39456', 69], ['#EF8040', 74], [V3.ground, 88]],
+  [['#7F93C4', 0], ['#999CCB', 14], ['#B49EC1', 28], ['#CCA0AF', 40], ['#E09D96', 50], ['#EB8C72', 59], ['#EA7051', 67], ['#E25A3E', 74], [V3.ground, 88]],
+  [['#7A7FBE', 0], ['#9284C2', 14], ['#AD89BE', 28], ['#C58DB3', 40], ['#D98EA3', 50], ['#E4898C', 59], ['#E07473', 67], ['#CF5868', 74], [V3.ground, 89]],
+  [['#6E86B8', 0], ['#7F87B4', 15], ['#9689AA', 29], ['#AD8A9E', 41], ['#C38A8F', 51], ['#CE7F79', 60], ['#C5655E', 68], ['#A3404C', 75], [V3.ground, 90]],
+];
+const HORIZON_NEUTRAL: ReadonlyArray<readonly [string, number]> = [['#9CBDEA', 0], ['#BBD2F1', 20], ['#DCE8F8', 40], ['#EDF3FB', 56], ['#E2ECF8', 68], ['#D6E4F5', 74], [V3.ground, 86]];
 
-/** Where the currents run (viewBox units: 400 wide, 1000 tall = the frame). */
-const WIND_TOP = 40;
-const WIND_BOTTOM = 700;
-
-/** One current: centre line, swelling thickness, and its two edges. Deterministic sums of sines; x runs past both sides so no end shows. */
-function ribbon(k: number, w: Wind) {
-  const u = k / (w.n - 1);
-  const base = WIND_TOP + (WIND_BOTTOM - WIND_TOP) * u ** w.crowd;
-  // Calm air: every current leans the same gentle way. Worse air: they lean against each other and cross.
-  const lean = (k % 2 ? -1 : 1) * w.cross * 90 + 30;
-  const ph = k * 2.3 + w.cross * k * 1.1;
-  const thick = 110 + 50 * Math.sin(k * 1.9 + 1);
-  const top: string[] = [];
-  const bot: string[] = [];
-  const edge: string[] = [];
-  for (let x = -30; x <= 430; x += 10) {
-    const t = (x / 400) * Math.PI * 2;
-    const c = base + lean * (x / 400 - 0.5) + w.amp * (Math.sin(t * 0.9 + ph) + 0.4 * Math.sin(t * 1.7 - ph) + w.knot * 0.7 * Math.sin(t * 3.1 + ph * 1.6));
-    // Silk: the band swells and pinches along its length (never quite to nothing).
-    const h = Math.abs(thick) * (0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph * 0.7)));
-    top.push(`${x} ${(c - h / 2).toFixed(1)}`);
-    bot.unshift(`${x} ${(c + h / 2).toFixed(1)}`);
-    edge.push(`${x} ${(c - h / 2).toFixed(1)}`);
-  }
-  return { fill: 'M' + top.join('L') + 'L' + bot.join('L') + 'Z', edge: 'M' + edge.join('L'), flip: k % 2 === 1 };
+const hexRgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+function mix(a: string, b: string, t: number) {
+  const x = hexRgb(a);
+  const y = hexRgb(b);
+  return '#' + x.map((v, k) => Math.round(v + (y[k] - v) * t).toString(16).padStart(2, '0')).join('');
 }
-
-function WindArt({ w, lines }: { w: Wind; lines: boolean }) {
-  const id = 'wd' + w.hue.slice(1);
-  const rs = Array.from({ length: w.n }, (_, k) => ribbon(k, w));
-  return (
-    <>
-      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${w.tint} 0%, ${rgbaHex(w.tint, 0.75)} 40%, ${rgbaHex(w.tint, 0)} ${GROUND}%), ${V3.ground}` }} />
-      <svg viewBox="0 0 400 1000" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', opacity: lines ? 1 : 0.55, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)' }}>
-        <defs>
-          {/* Along each current: clear at the ends, the main hue, then the companion. Alternate currents run the other way. */}
-          {[false, true].map((flip) => (
-            <linearGradient key={String(flip)} id={id + (flip ? 'b' : 'a')} gradientUnits="userSpaceOnUse" x1={flip ? 400 : 0} x2={flip ? 0 : 400} y1="0" y2="0">
-              <stop offset="0" stopColor={w.hue} stopOpacity={w.a * 0.35} />
-              <stop offset="0.35" stopColor={w.hue} stopOpacity={w.a} />
-              <stop offset="0.75" stopColor={w.mate} stopOpacity={w.a * 0.8} />
-              <stop offset="1" stopColor={w.mate} stopOpacity={w.a * 0.3} />
-            </linearGradient>
-          ))}
-          {/* Fade in under the status bar, full behind the numeral, eased off from the 'AQI' word through the headline, dissolved into the page. */}
-          <linearGradient id={id + 'm'} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1000">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.25" />
-            <stop offset="0.1" stopColor="#fff" stopOpacity="1" />
-            <stop offset="0.29" stopColor="#fff" stopOpacity="1" />
-            <stop offset="0.34" stopColor="#fff" stopOpacity="0.6" />
-            <stop offset="0.62" stopColor="#fff" stopOpacity="0.55" />
-            <stop offset={GROUND / 100} stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="1000">
-            <rect width="400" height="1000" fill={`url(#${id}m)`} />
-          </mask>
-        </defs>
-        <g mask={`url(#${id})`}>
-          {rs.map((r, k) => (
-            <path key={'f' + k} d={r.fill} fill={`url(#${id}${r.flip ? 'b' : 'a'})`} />
-          ))}
-          {rs.map((r, k) => (
-            <path key={'e' + k} d={r.edge} fill="none" stroke={r.flip ? w.mate : w.hue} strokeOpacity={Math.min(0.7, w.a * 1.5)} strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
-          ))}
-        </g>
-      </svg>
-    </>
-  );
+function horizonBg(i: number) {
+  const s = i < 0 ? HORIZON_NEUTRAL : HORIZON[i];
+  const out: string[] = [];
+  for (let k = 0; k < s.length - 1; k++) {
+    const [c0, p0] = s[k];
+    const [c1, p1] = s[k + 1];
+    for (let j = 0; j < 4; j++) {
+      const t = j / 4;
+      out.push(`${mix(c0, c1, t * t * (3 - 2 * t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
+    }
+  }
+  out.push(`${s[s.length - 1][0]} ${s[s.length - 1][1]}%`);
+  return `linear-gradient(180deg, ${out.join(', ')})`;
+}
+/** The light gathered on the horizon: a wide, low brightening of the glow colour, so the line reads as light rather than paint. */
+function horizonLight(i: number) {
+  const s = i < 0 ? HORIZON_NEUTRAL : HORIZON[i];
+  const glow = s[s.length - 2][0];
+  return light('120% 16% at 50% 73%', glow, 0.55, 0);
 }
 
 /** Calm and Bloom: band colour (top), analogous companion wash (accent), and luminous lighter tone (mid). */
@@ -126,7 +80,7 @@ export const skyText = (aqi: number | null, theme: HomeTheme = 'calm'): string =
 };
 
 /** Text on a tab that lifts the sky (Trends, You): those show Horizon's lower sky and the page, which are light at every band. */
-export const liftedText = (aqi: number | null, theme: HomeTheme = 'calm') => (theme === 'horizon' ? V3.ink : skyText(aqi, theme));
+export const liftedText = (aqi: number | null, theme: HomeTheme = 'calm') => skyText(aqi, theme);
 
 /** Colour stops of `hex` fading from alpha `a0` at `from`% to `a1` at `to`% on a smoothstep: zero slope at both ends, so a wash built on it neither starts nor stops with a visible line. */
 function stops(hex: string, from: number, to: number, a0: number, a1: number): string {
@@ -149,37 +103,47 @@ function calmBg(i: number) {
     V3.ground,
   ].join(',');
 }
-/** Bloom base layer: grounded lighter dome plus deep top cap on Hazardous so white text always stays high-contrast. */
-function bloomBaseBg(i: number) {
-  const c = i < 0 ? NEUTRAL : CALM[i];
-  return i === 5
-    ? [down('#5B273F', 0, 42), light('122% 80% at 50% 2%', c.mid), V3.ground].join(',')
-    : [light('122% 80% at 50% 2%', c.mid), V3.ground].join(',');
+/** Bloom: an aura. A soft light of three hues opens behind the number on a quiet field: core (the band colour, kept light enough for ink on the
+ * numeral), a companion ring that leans up and right, and a wide halo, so it reads as light, not a disc. Field fades into the paper.
+ * [field, halo, ring, core] per band. */
+export const BLOOM = [
+  { field: '#E6EEF4', halo: '#DDF0C4', ring: '#79D3CF', core: '#3FC28F' },
+  { field: '#EEF0F2', halo: '#FBE6A6', ring: '#FFAF6E', core: '#F7C531' },
+  { field: '#F0DDC3', halo: '#F7D07E', ring: '#FF6B66', core: '#FF8A1E' },
+  { field: '#E9E1E6', halo: '#F8BC90', ring: '#F27DA2', core: '#F2565C' },
+  { field: '#E7E3F0', halo: '#F2B9C8', ring: '#E27CBA', core: '#B67AE2' },
+  { field: '#E7DCE0', halo: '#EDBBA9', ring: '#DC7B8B', core: '#CC5A7E' },
+] as const;
+const BLOOM_NEUTRAL = { field: '#E7EEF7', halo: '#D8E6F8', ring: '#A9C6EE', core: '#7FA6E0' };
+const bloomOf = (i: number) => (i < 0 ? BLOOM_NEUTRAL : BLOOM[i]);
+function bloomFieldBg(i: number) {
+  const c = bloomOf(i);
+  return [light('84% 40% at 50% 26%', c.halo, 0.95, 0), down(c.field, 48, GROUND + 8, 1, 0), `linear-gradient(${c.field}, ${c.field}) 0 0 / 100% 48% no-repeat`, V3.ground].join(',');
 }
-/** Bloom primary drifting crown. */
-function bloomDomeBg(i: number) {
-  const c = i < 0 ? NEUTRAL : CALM[i];
-  return i === 5
-    ? light('108% 60% at 50% -10%', '#6E334E', 0.96)
-    : light('92% 54% at 48% -8%', c.top, 0.94);
+function bloomRingBg(i: number) {
+  return light('56% 27% at 58% 24%', bloomOf(i).ring, 0.85, 0);
 }
-/** Bloom secondary counter-drifting companion halo. */
-function bloomOrbBg(i: number) {
-  const c = i < 0 ? NEUTRAL : CALM[i];
-  return light('72% 44% at 78% 8%', c.accent, i === 5 ? 0.36 : 0.48, 0);
+function bloomCoreBg(i: number) {
+  return light('36% 18% at 46% 27%', bloomOf(i).core, 1, 0);
 }
 
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky crossfades these; the thumbnails in You > Home theme draw the same code smaller (`still` keeps Bloom from breathing). */
-export function SkyBackdrop({ theme, band, still = false, lowland = true }: { theme: HomeTheme; band: number; still?: boolean; lowland?: boolean }) {
+export function SkyBackdrop({ theme, band, still = false }: { theme: HomeTheme; band: number; still?: boolean }) {
   const fill = { position: 'absolute', inset: 0 } as const;
-  if (theme === 'horizon') return <WindArt w={band < 0 ? NEUTRAL_WIND : WIND[band]} lines={lowland} />;
+  if (theme === 'horizon')
+    return (
+      <>
+        <div style={{ ...fill, background: horizonBg(band) }} />
+        <div style={{ ...fill, background: horizonLight(band) }} />
+      </>
+    );
   if (theme === 'bloom') {
     const play = { animationPlayState: 'var(--sky-play, running)' } as const;
     return (
       <>
-        <div style={{ ...fill, background: bloomBaseBg(band) }} />
-        <div className={still ? undefined : 'v3-bloom'} style={{ ...fill, ...play, inset: '-10%', background: bloomDomeBg(band) }} />
-        <div className={still ? undefined : 'v3-bloom-orb'} style={{ ...fill, ...play, inset: '-10%', background: bloomOrbBg(band) }} />
+        <div style={{ ...fill, background: bloomFieldBg(band) }} />
+        <div className={still ? undefined : 'v3-bloom-orb'} style={{ ...fill, ...play, background: bloomRingBg(band) }} />
+        <div className={still ? undefined : 'v3-bloom'} style={{ ...fill, ...play, background: bloomCoreBg(band) }} />
       </>
     );
   }
@@ -212,11 +176,13 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
         {/* Only the active look is mounted. The incoming look fades in over the outgoing one, which stays fully opaque until it is covered and is then dropped: fading both at once lets the pale ground show through mid-way (measured: up to 25 levels lighter). */}
         <AnimatePresence initial={false}>
           <motion.div key={theme + band} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0, delay: fade.duration } }} transition={fade} style={{ position: 'absolute', inset: 0 }}>
-            <SkyBackdrop theme={theme} band={band} lowland={tab === 0} />
+            <SkyBackdrop theme={theme} band={band} />
           </motion.div>
         </AnimatePresence>
-        {theme !== 'horizon' && <div className="v3-wisp-a" style={{ animationPlayState: 'var(--sky-play, running)', position: 'absolute', left: '-20%', top: '30%', width: '80%', height: 64, background: 'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)' }} />}
-        {theme !== 'horizon' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', opacity: 0.055, backgroundImage: `url("data:image/svg+xml,${GRAIN}")`, backgroundSize: '200px 200px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />}
+        {/* Horizon on Trends and You: the glow would sit behind the chart, so the lower sky settles into the page there. */}
+        {theme === 'horizon' && <div style={{ position: 'absolute', inset: 0, opacity: tab === 0 ? 0 : 1, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)', background: down(V3.ground, 36, 58, 0, 1) }} />}
+        {theme === 'calm' && <div className="v3-wisp-a" style={{ animationPlayState: 'var(--sky-play, running)', position: 'absolute', left: '-20%', top: '30%', width: '80%', height: 64, background: 'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)' }} />}
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', opacity: 0.055, backgroundImage: `url("data:image/svg+xml,${GRAIN}")`, backgroundSize: '200px 200px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />
       </motion.div>
       </motion.div>
     </div>
@@ -234,5 +200,5 @@ export function TodayTopFade({ follow }: { follow: boolean }) {
   );
 }
 
-/** Small text high on the sky (the header and the hour arc): in calm and bloom 'hazardous' the top stop is too dark for ink at 15px, so it goes white there (measured). */
-export const arcText = (aqi: number | null, theme: HomeTheme = 'calm') => (aqi != null && theme !== 'horizon' && bandIndex(aqi) === 5 ? '#FFFFFF' : skyText(aqi, theme));
+/** Small text high on the sky (the header and the hour arc): in calm 'hazardous' the top stop is too dark for ink at 15px, so it goes white there (measured). */
+export const arcText = (aqi: number | null, theme: HomeTheme = 'calm') => (aqi != null && theme === 'calm' && bandIndex(aqi) === 5 ? '#FFFFFF' : skyText(aqi, theme));

@@ -75,7 +75,7 @@ describe('You > Home theme picker', () => {
     // The three themes can be tried one after another.
     await user.click(within(preview).getByRole('radio', { name: 'Horizon' }));
     expect(getThemePreview()).toBe('horizon');
-    expect(within(preview).getByText(/Fine lines of wind/)).toBeInTheDocument();
+    expect(within(preview).getByText(/The sky at the horizon/)).toBeInTheDocument();
 
     await user.click(within(preview).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Home theme preview' })).not.toBeInTheDocument());

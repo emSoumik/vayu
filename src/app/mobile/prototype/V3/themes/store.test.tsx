@@ -58,9 +58,9 @@ describe('text on the sky', () => {
     expect(skyText(null, 'horizon')).toBe('#10162B');
   });
 
-  it('turns the small text high on the sky white only in the hazardous band of calm and bloom', () => {
+  it('turns the small text high on the sky white only in the hazardous band of calm', () => {
     expect(arcText(350, 'calm')).toBe('#FFFFFF');
-    expect(arcText(350, 'bloom')).toBe('#FFFFFF');
+    expect(arcText(350, 'bloom')).toBe('#10162B');
     expect(arcText(250, 'calm')).toBe('#10162B');
     expect(arcText(250, 'bloom')).toBe('#10162B');
     expect(arcText(null, 'calm')).toBe('#10162B');
