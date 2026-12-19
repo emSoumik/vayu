@@ -2,13 +2,14 @@
  * Three looks, picked in You > Home theme (names and descriptions in themes/copy.ts):
  *  calm: one soft wash of the band colour that eases into the paper.
  *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
- *  horizon: the sky at the horizon; each AQI band is its own hour, from a green dawn to a plum last light (see HORIZON).
+ *  horizon: the real sky of the hour at the place, with the air as a band-coloured haze rising from the horizon (see HOURS, HAZE).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_DRAWER, V3, bandIndex, rgbaHex } from './theme';
 import { useSkyFollow } from './skyScroll';
 import { useHomeTheme, type HomeTheme } from './themes/store';
+import { useSkyHour } from './skyClock';
 
 /** Fraction of the sky hidden per tab index (today, routes, trends, you). */
 const LIFT = [0, 1, 0.42, 0.42];
@@ -18,20 +19,39 @@ const GRAIN = encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
 );
 
-/** Horizon: a sky at the horizon, and each AQI band is its own hour. The whole sky takes the band: zenith in the band colour, a softer
- * twilight below it, then a glow of a neighbouring warmer hue on the horizon line that dissolves into the page. Good is a green dawn over a
- * golden line, Moderate a gold day over apricot, then an orange sunset over coral, a red dusk over ember, a violet twilight over rose, and
- * Hazardous a plum last light over a maroon line. Every stop keeps ink at 4.5:1 or more (deepest zenith, Hazardous, L 0.24).
- * Stops: [colour, % of the frame]; the last fades into the paper. Segments are eased (smoothstep) so no stop shows as a line. */
-export const HORIZON: ReadonlyArray<ReadonlyArray<readonly [string, number]>> = [
-  [['#5BBF9F', 0], ['#84CDB5', 16], ['#B9E2D6', 34], ['#E2F1E4', 50], ['#FBEFB9', 62], ['#F9DF8C', 68], ['#F7D98A', 73], [V3.ground, 84]],
-  [['#E3BC3E', 0], ['#EDCB6A', 16], ['#F5DC9C', 34], ['#FAE6C0', 50], ['#FCC58C', 62], ['#F8AE70', 68], ['#F5A672', 73], [V3.ground, 84]],
-  [['#EE9550', 0], ['#F2A970', 16], ['#F5C09A', 34], ['#F8CDB5', 50], ['#F39A86', 62], ['#E9776A', 68], ['#EE8E7E', 73], [V3.ground, 84]],
-  [['#DE6670', 0], ['#E57F85', 16], ['#ECA0A0', 34], ['#F2B7AA', 50], ['#EF8A64', 62], ['#E36A48', 68], ['#EC8E72', 73], [V3.ground, 84]],
-  [['#A285D3', 0], ['#B595D3', 16], ['#CCAAD2', 34], ['#E2BCCB', 50], ['#EC97A6', 62], ['#DE7890', 68], ['#E591A2', 73], [V3.ground, 84]],
-  [['#B07490', 0], ['#BC8095', 16], ['#C998A0', 34], ['#D6ACA8', 50], ['#C97470', 62], ['#BC5E66', 68], ['#D39498', 73], [V3.ground, 84]],
+/** Horizon: the real sky of the hour at the place, and the air is the haze in it.
+ * The sky follows the local time through the day: a near-black navy night with an electric-blue glow low down, an indigo pre-dawn, a peach
+ * sunrise, clear morning blue, a deep noon blue, golden afternoon, a violet-to-ember sunset, and the blue hour. Scrubbing the hour arc scrubs the sky.
+ * The AQI is drawn as pollution really draws a sky: a haze of the band colour rising from the horizon, higher and thicker as the air worsens,
+ * and a dull veil over the zenith. Hero text goes white on the dark hours (see skyDark); everything below the headline sits on the light
+ * glow, so it stays ink at every hour (lightest pairs checked at 4.5:1 for small text, 3:1 for the headline).
+ * Stops sit at HZ_AT (% of the frame); the last colour holds to 72% and fades into the paper by 86%. */
+const HZ_AT = [0, 18, 32, 42, 52, 64] as const;
+const NIGHT = ['#050B1E', '#0A1838', '#15306A', '#4A78C2', '#8CB2EA', '#B8D0F2'];
+export const HOURS: ReadonlyArray<{ h: number; c: readonly string[] }> = [
+  { h: 0, c: NIGHT },
+  { h: 3.5, c: NIGHT },
+  { h: 5, c: ['#0C1330', '#1D2558', '#3D3F84', '#8A6A9E', '#D99A9E', '#F4C9B4'] },
+  { h: 6.25, c: ['#5F7FBF', '#8A92C6', '#C59DBC', '#EBA28E', '#F8BC84', '#FCDDB8'] },
+  { h: 8, c: ['#5E8ED6', '#86A9E0', '#B5C7E8', '#E3DCE0', '#F7DCC0', '#FBEBD8'] },
+  { h: 11, c: ['#3D89E3', '#5E9EE8', '#8CBAEE', '#BCD6F3', '#E0ECF8', '#F0F5FA'] },
+  { h: 14.5, c: ['#3D89E3', '#5E9EE8', '#8CBAEE', '#BCD6F3', '#E0ECF8', '#F0F5FA'] },
+  { h: 16, c: ['#4A86D2', '#6E9BD8', '#9DB6DE', '#CFCFD8', '#F0D6B8', '#F8E6CE'] },
+  { h: 17.5, c: ['#6886C4', '#8F94C8', '#C79BB6', '#F0A088', '#F9B572', '#FCD7A6'] },
+  { h: 18.5, c: ['#2A3470', '#4C4A8C', '#84548C', '#E2787A', '#F79A5E', '#FBC88E'] },
+  { h: 19.5, c: ['#101A44', '#1F2E68', '#3A4C92', '#7A6FAA', '#C98FA8', '#EEC3B8'] },
+  { h: 21, c: NIGHT },
+  { h: 24, c: NIGHT },
 ];
-const HORIZON_NEUTRAL: ReadonlyArray<readonly [string, number]> = [['#9CBDEA', 0], ['#BBD2F1', 20], ['#DCE8F8', 40], ['#EDF3FB', 56], ['#E2ECF8', 68], ['#D6E4F5', 74], [V3.ground, 86]];
+/** Per band: haze hue, how high it climbs (% of the frame), its strength at the horizon, and the dull veil over the zenith. */
+export const HAZE = [
+  { hue: '#3FBF8F', reach: 56, a: 0.5, veil: 0 },
+  { hue: '#F2C230', reach: 50, a: 0.6, veil: 0.05 },
+  { hue: '#F58A3A', reach: 44, a: 0.66, veil: 0.1 },
+  { hue: '#E8434E', reach: 38, a: 0.7, veil: 0.15 },
+  { hue: '#A35FD6', reach: 32, a: 0.74, veil: 0.2 },
+  { hue: '#B03A62', reach: 26, a: 0.78, veil: 0.26 },
+] as const;
 
 const hexRgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
 function mix(a: string, b: string, t: number) {
@@ -39,25 +59,55 @@ function mix(a: string, b: string, t: number) {
   const y = hexRgb(b);
   return '#' + x.map((v, k) => Math.round(v + (y[k] - v) * t).toString(16).padStart(2, '0')).join('');
 }
-function horizonBg(i: number) {
-  const s = i < 0 ? HORIZON_NEUTRAL : HORIZON[i];
+const lum = (hex: string) => {
+  const [r, g, b] = hexRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** The six sky stops at this hour, blended between the two nearest keyframes. */
+export function skyAt(hour: number): string[] {
+  const h = ((hour % 24) + 24) % 24;
+  let k = 0;
+  while (k < HOURS.length - 2 && HOURS[k + 1].h <= h) k++;
+  const a = HOURS[k];
+  const b = HOURS[k + 1];
+  const t = smooth((h - a.h) / (b.h - a.h));
+  return a.c.map((c, i) => mix(c, b.c[i], t));
+}
+/** True when the upper sky (header, hour arc, number, 'AQI') is too dark for ink at this hour. */
+export const skyDark = (hour: number) => {
+  const c = skyAt(hour);
+  return (lum(c[0]) + lum(c[1]) + lum(c[2])) / 3 < 0.19;
+};
+
+function horizonBg(hour: number) {
+  const c = skyAt(hour);
+  const pts: Array<readonly [string, number]> = [...c.map((x, i) => [x, HZ_AT[i]] as const), [c[5], 72], [V3.ground, 86]];
   const out: string[] = [];
-  for (let k = 0; k < s.length - 1; k++) {
-    const [c0, p0] = s[k];
-    const [c1, p1] = s[k + 1];
+  for (let k = 0; k < pts.length - 1; k++) {
+    const [c0, p0] = pts[k];
+    const [c1, p1] = pts[k + 1];
     for (let j = 0; j < 4; j++) {
       const t = j / 4;
-      out.push(`${mix(c0, c1, t * t * (3 - 2 * t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
+      out.push(`${mix(c0, c1, smooth(t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
     }
   }
-  out.push(`${s[s.length - 1][0]} ${s[s.length - 1][1]}%`);
+  out.push(`${V3.ground} 86%`);
   return `linear-gradient(180deg, ${out.join(', ')})`;
 }
-/** The light gathered on the horizon: a wide, low brightening of the glow colour, so the line reads as light rather than paint. */
-function horizonLight(i: number) {
-  const s = i < 0 ? HORIZON_NEUTRAL : HORIZON[i];
-  const glow = s[s.length - 2][0];
-  return light('130% 12% at 50% 67%', glow, 0.6, 0);
+/** The air: band-coloured haze rising from the horizon, plus a dull veil over the zenith on worse air. */
+function hazeBg(band: number) {
+  if (band < 0) return 'none';
+  const z = HAZE[band];
+  const hue = mix(z.hue, '#FFFFFF', 0.15);
+  const mid = (z.reach + 64) / 2;
+  const layers = [`linear-gradient(180deg, ${rgbaHex(hue, 0)} ${z.reach}%, ${rgbaHex(hue, z.a * 0.45)} ${mid}%, ${rgbaHex(hue, z.a)} 64%, ${rgbaHex(hue, z.a * 0.7)} 74%, ${rgbaHex(hue, 0)} 86%)`];
+  if (z.veil) layers.push(down('#7A6E6A', 0, 60, z.veil, 0));
+  return layers.join(',');
 }
 
 /** Calm and Bloom: band colour (top), analogous companion wash (accent), and luminous lighter tone (mid). */
@@ -73,7 +123,9 @@ export const CALM = [
 /** No reading yet (or a tab that has none): serene neutral blue — never a band colour, so nothing unrated reads as "clean". */
 const NEUTRAL = { top: '#6F9BD8', accent: '#99BFE8', mid: '#CFE0F4' };
 /** Colour for large text on the sky at this AQI and theme. */
-export const skyText = (aqi: number | null, theme: HomeTheme = 'calm'): string => {
+export const skyText = (aqi: number | null, theme: HomeTheme = 'calm', hour?: number): string => {
+  // Horizon at a dark hour (night, pre-dawn, sunset, blue hour): white over the upper sky. Only Today and the thumbnails pass the hour.
+  if (theme === 'horizon' && hour != null && skyDark(hour)) return '#FFFFFF';
   // Measured (numeral, arc labels and the 'AQI' word on the rendered sky): every theme needs ink at every band (horizon's field is nearly white).
   void aqi;
   void theme;
@@ -129,13 +181,14 @@ function bloomCoreBg(i: number) {
 }
 
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky crossfades these; the thumbnails in You > Home theme draw the same code smaller (`still` keeps Bloom from breathing). */
-export function SkyBackdrop({ theme, band, still = false }: { theme: HomeTheme; band: number; still?: boolean }) {
+export function SkyBackdrop({ theme, band, still = false, hour }: { theme: HomeTheme; band: number; still?: boolean; hour?: number }) {
   const fill = { position: 'absolute', inset: 0 } as const;
+  const now = useSkyHour();
   if (theme === 'horizon')
     return (
       <>
-        <div style={{ ...fill, background: horizonBg(band) }} />
-        <div style={{ ...fill, background: horizonLight(band) }} />
+        <div style={{ ...fill, background: horizonBg(hour ?? now) }} />
+        <div style={{ ...fill, background: hazeBg(band) }} />
       </>
     );
   if (theme === 'bloom') {
@@ -159,6 +212,7 @@ export function SkyBackdrop({ theme, band, still = false }: { theme: HomeTheme; 
 /** follow: Today is showing, so its scroll drives the sky (see skyScroll.ts). */
 export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?: number; follow?: boolean }) {
   const theme = useHomeTheme();
+  const hour = useSkyHour();
   const { y: scrollY } = useSkyFollow(follow);
   const band = aqi == null ? -1 : bandIndex(aqi);
   // A reading that is there at launch (the cached one) paints the sky at once; only later changes crossfade.
@@ -176,12 +230,12 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
       <motion.div style={{ position: 'absolute', inset: 0, y: scrollY, willChange: 'transform', backfaceVisibility: 'hidden', contain: 'paint' }}>
         {/* Only the active look is mounted. The incoming look fades in over the outgoing one, which stays fully opaque until it is covered and is then dropped: fading both at once lets the pale ground show through mid-way (measured: up to 25 levels lighter). */}
         <AnimatePresence initial={false}>
-          <motion.div key={theme + band} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0, delay: fade.duration } }} transition={fade} style={{ position: 'absolute', inset: 0 }}>
+          <motion.div key={theme + band + (theme === 'horizon' ? '@' + hour : '')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0, delay: fade.duration } }} transition={fade} style={{ position: 'absolute', inset: 0 }}>
             <SkyBackdrop theme={theme} band={band} />
           </motion.div>
         </AnimatePresence>
         {/* Horizon on Trends and You: the glow would sit behind the chart, so the lower sky settles into the page there. */}
-        {theme === 'horizon' && <div style={{ position: 'absolute', inset: 0, opacity: tab === 0 ? 0 : 1, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)', background: down(V3.ground, 36, 58, 0, 1) }} />}
+        {theme === 'horizon' && <div style={{ position: 'absolute', inset: 0, opacity: tab === 0 ? 0 : 1, transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)', background: skyDark(hour) ? down(V3.ground, 20, 34, 0, 1) : down(V3.ground, 36, 58, 0, 1) }} />}
         {theme === 'calm' && <div className="v3-wisp-a" style={{ animationPlayState: 'var(--sky-play, running)', position: 'absolute', left: '-20%', top: '30%', width: '80%', height: 64, background: 'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)' }} />}
         <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', opacity: 0.055, backgroundImage: `url("data:image/svg+xml,${GRAIN}")`, backgroundSize: '200px 200px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />
       </motion.div>
@@ -202,4 +256,4 @@ export function TodayTopFade({ follow }: { follow: boolean }) {
 }
 
 /** Small text high on the sky (the header and the hour arc): in calm 'hazardous' the top stop is too dark for ink at 15px, so it goes white there (measured). */
-export const arcText = (aqi: number | null, theme: HomeTheme = 'calm') => (aqi != null && theme === 'calm' && bandIndex(aqi) === 5 ? '#FFFFFF' : skyText(aqi, theme));
+export const arcText = (aqi: number | null, theme: HomeTheme = 'calm', hour?: number) => (aqi != null && theme === 'calm' && bandIndex(aqi) === 5 ? '#FFFFFF' : skyText(aqi, theme, hour));

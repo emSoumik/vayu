@@ -1,0 +1,564 @@
+/**
+ * Place search: a field and one list that answers it. Used full-height in a sheet (PlaceChooser) and inline on a page (onboarding).
+ *
+ * Empty field: Use my location, Saved places (live AQI), Recent searches. Typing: places worldwide, saved ones marked "Saved".
+ * One tap picks. The field is a combobox over the rows: Up/Down move, Enter picks the highlighted row (the top result by
+ * default, never a row left over from an earlier query), Esc closes. Hindi and Kannada IMEs commit with Enter, so Enter is
+ * ignored while composing.
+ */
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { BedDouble, Bus, GraduationCap, HeartPulse, Landmark, Loader2, LocateFixed, MapPin, Milestone, Plane, Search, ShoppingBag, TrainFront, TreePine, UtensilsCrossed, WifiOff, X } from 'lucide-react';
+import type { LocationPoint } from '../../../../data/navigation';
+import type { SavedPlace } from '../../../../data/profile';
+import { gpsSubtitle, isGpsPlace } from '../../../../lib/geo/gpsPlace';
+import { findDuplicatePlace, usePlaces } from '../../../../context/PlacesContext';
+import { useCitySearch } from '../../../../hooks/useCitySearch';
+import { useHere } from '../../../../hooks/useHere';
+import { useI18n } from '../../../../i18n/useI18n';
+import { useOnlineStatus } from '../../../../lib/air/connectivity';
+import { distanceKm, nearestWithin } from '../../../../lib/geo/distance';
+import { formatDistance, usePrefs } from '../../../../hooks/usePrefs';
+import { rememberFix } from '../../../../lib/geo/lastFix';
+import { pickToPlace, readPicks, recordPick, type PlacePick } from '../../../../lib/geo/pickHistory';
+import { applyAffinity } from '../../../../lib/geo/placeRank';
+import { reverseLocality, type PlaceCategory } from '../../../../lib/geo/places';
+import { addRecent, clearRecents, readRecents, type RecentPlace } from '../../../../lib/geo/recent';
+import { meetsMinQuery, normaliseText, type GeoPlace } from '../../../../lib/geo/search';
+import { useGeolocation } from '../../../../lib/geo/useGeolocation';
+import { useHomeCountry } from '../../../../lib/geo/useHomeCountry';
+import { usePlaceAqi } from '../../../../lib/geo/usePlaceAqi';
+import { bandOf, placeLabel, placeTitle } from '../helpers';
+import { useCopy } from '../copy';
+import { INNER_FILL, PRESS, PRESS_T, SHEET, SP, TYPE, V3, bodyStyle } from '../theme';
+import { SEARCH_COPY } from './copy';
+import { AqiBadge, AqiPending, Highlighted, PlaceRow, SectionHead, SkeletonRows, srOnly } from './SearchRows';
+
+export interface PlacePickMeta {
+  fromSaved: boolean;
+  isNew: boolean;
+  name: string;
+  area?: string;
+  timeZone?: string;
+  country?: string;
+  countryCode?: string;
+  /** The point is the visitor's own position (named after the nearest locality). */
+  fromGps?: boolean;
+  category?: PlaceCategory;
+}
+
+export interface PlaceSearchProps {
+  /** 'city' (default): cities worldwide with live AQI. 'any': stations, restaurants, streets, areas and cities, ranked near the active place. */
+  scope?: 'city' | 'any';
+  /** Called once with the chosen place (saved, search result, or GPS). A saved pick carries the saved place's own coordinates. */
+  onPick: (point: LocationPoint, meta: PlacePickMeta) => void;
+  /** 'sheet': full-height modal body (field + Cancel at the top). 'inline': embeds in a page/card (onboarding), same behaviour without Cancel. */
+  mode: 'sheet' | 'inline';
+  /** Sheet only. */
+  onCancel?: () => void;
+  /** Default: on in a sheet, off inline. */
+  autoFocus?: boolean;
+  /** Inline only: maximum height of the results area (px). */
+  maxHeight?: number;
+}
+
+type Item =
+  | { type: 'gps'; key: string; stale: false }
+  | { type: 'saved'; key: string; stale: boolean; place: SavedPlace }
+  | { type: 'result'; key: string; stale: boolean; place: GeoPlace }
+  | { type: 'recent'; key: string; stale: false; place: RecentPlace };
+
+interface Section {
+  key: string;
+  label?: string;
+  action?: ReactNode;
+  items: Item[];
+}
+
+/** "Bengaluru, Karnataka" under "Bengaluru" says Bengaluru twice. */
+const areaLine = (name: string, area: string) => {
+  const rest = area.startsWith(`${name}, `) ? area.slice(name.length + 2) : area;
+  return normaliseText(rest) === normaliseText(name) ? '' : rest;
+};
+const ELLIPSIS: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
+/** A result this close to a saved place IS that place. */
+const SAME_PLACE_KM = 1;
+/** In place search, a station or café this close to a saved place (about the same building) is that place. */
+const POI_SAME_PLACE_KM = 0.03;
+const NO_POINTS: never[] = [];
+const deviceZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+};
+
+const STYLE = `
+  .v3s-field:focus-within{outline:2px solid ${V3.accent};outline-offset:1px}
+  .v3s-field input::placeholder{color:${V3.ink3};opacity:1}
+  @keyframes v3sPulse{0%,100%{opacity:1}50%{opacity:.55}}
+  @keyframes v3sSpin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:no-preference){.v3s-pulse{animation:v3sPulse 1.6s ease-in-out infinite}.v3s-spin{animation:v3sSpin .85s linear infinite}}
+  @media (hover:hover) and (pointer:fine){.v3s-row:hover .v3s-hover{opacity:1 !important}}
+`;
+const CATEGORY_ICON: Record<PlaceCategory, typeof MapPin> = {
+  station: TrainFront,
+  busStop: Bus,
+  busStation: Bus,
+  airport: Plane,
+  food: UtensilsCrossed,
+  shop: ShoppingBag,
+  health: HeartPulse,
+  school: GraduationCap,
+  park: TreePine,
+  hotel: BedDouble,
+  worship: Landmark,
+  street: Milestone,
+  area: MapPin,
+  place: MapPin,
+};
+const CATEGORY_KEY: Record<PlaceCategory, 'catStation' | 'catBusStop' | 'catBusStation' | 'catAirport' | 'catFood' | 'catShop' | 'catHealth' | 'catSchool' | 'catPark' | 'catHotel' | 'catWorship' | 'catStreet' | 'catArea' | 'catPlace'> = {
+  station: 'catStation',
+  busStop: 'catBusStop',
+  busStation: 'catBusStation',
+  airport: 'catAirport',
+  food: 'catFood',
+  shop: 'catShop',
+  health: 'catHealth',
+  school: 'catSchool',
+  park: 'catPark',
+  hotel: 'catHotel',
+  worship: 'catWorship',
+  street: 'catStreet',
+  area: 'catArea',
+  place: 'catPlace',
+};
+
+export function PlaceSearch({ onPick, mode, scope = 'city', onCancel, autoFocus, maxHeight }: PlaceSearchProps) {
+  const { s, lang } = useI18n();
+  const t = useCopy(SEARCH_COPY);
+  const reduce = !!useReducedMotion();
+  const online = useOnlineStatus();
+  const { places, activePlace } = usePlaces();
+  const home = useHomeCountry();
+  const geo = useGeolocation();
+  const uid = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const alive = useRef(true);
+  const touchY = useRef(0);
+  const [q, setQ] = useState('');
+  const [recents, setRecents] = useState<RecentPlace[]>(() => readRecents(scope));
+  const [cursorState, setCursorState] = useState<{ key: string; index: number } | null>(null);
+  const sheet = mode === 'sheet';
+  const padX = sheet ? SHEET.padX : 0;
+  const bottomPad = sheet ? `calc(${SP.xl}px + env(safe-area-inset-bottom, 0px))` : `${SP.xs}px`;
+  const query = q.trim();
+  const typed = query.length > 0;
+  const any = scope === 'any';
+  const { prefs } = usePrefs();
+  const [naming, setNaming] = useState(false);
+  // Routes ranks "nearest" from where the visitor is (GPS if already allowed, else the last fix, else the active place) and learns from picks.
+  const origin = useHere(activePlace, { enabled: any });
+  const [picks, setPicks] = useState<PlacePick[]>(() => (any ? readPicks() : []));
+  const [now] = useState(() => Date.now());
+  const search = useCitySearch(q, { lang, home, enabled: online, scope, near: any ? origin : activePlace });
+  const optionId = (i: number) => `${uid}-opt-${i}`;
+
+  useEffect(() => {
+    alive.current = true;
+    if (autoFocus ?? sheet) input.current?.focus({ preventScroll: true });
+    return () => {
+      alive.current = false;
+    };
+    // mount only: the focus request is for the first paint
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sections = useMemo<Section[]>(() => {
+    if (!typed) {
+      const out: Section[] = [{ key: 'gps', items: [{ type: 'gps', key: 'gps', stale: false }] }];
+      if (places.length) out.push({ key: 'saved', label: s('locSaved'), items: places.map((place) => ({ type: 'saved', key: `s:${place.id}`, stale: false, place })) });
+      const rest = recents.filter((r) => !nearestWithin(places, r, SAME_PLACE_KM));
+      if (rest.length)
+        out.push({
+          key: 'recent',
+          label: t('recent'),
+          action: (
+            <button
+              type="button"
+              className="v3-focus"
+              aria-label={t('clearRecent')}
+              onClick={() => {
+                clearRecents(scope);
+                setRecents([]);
+              }}
+              style={{ ...bodyStyle(lang, TYPE.caption), fontWeight: 500, color: V3.accent, background: 'none', border: 0, cursor: 'pointer', padding: '12px 8px', margin: '-12px -8px', touchAction: 'manipulation' }}
+            >
+              {s('v3cClear')}
+            </button>
+          ),
+          items: rest.map((place) => ({ type: 'recent', key: `r:${place.id}`, stale: false, place })),
+        });
+      return out;
+    }
+    const nq = normaliseText(query);
+    const used = new Set<string>();
+    const items: Item[] = [];
+    // Saved places that match by name or by their first area segment come first, marked "Saved" in the row.
+    for (const place of places) {
+      const hood = place.area.split(',')[0] ?? '';
+      if ([placeTitle(place, s).title, placeLabel(place.name, s), place.name, hood].some((v) => normaliseText(v).includes(nq))) {
+        items.push({ type: 'saved', key: `s:${place.id}`, stale: false, place });
+        used.add(place.id);
+      }
+    }
+    const raw = search.loading ? (search.previous ?? []) : search.results;
+    const shown = any ? applyAffinity(raw, picks, { query, here: origin, now, toRow: pickToPlace }) : raw;
+    for (const place of shown) {
+      // A city or area right on a saved place IS that place; a station or café next to Home is not Home.
+      const settlement = !place.category || place.category === 'place' || place.category === 'area';
+      const saved = nearestWithin(places, place, any && !settlement ? POI_SAME_PLACE_KM : SAME_PLACE_KM);
+      if (saved) {
+        if (!used.has(saved.id)) {
+          items.push({ type: 'saved', key: `s:${saved.id}`, stale: search.loading, place: saved });
+          used.add(saved.id);
+        }
+        continue;
+      }
+      items.push({ type: 'result', key: `g:${place.id}`, stale: search.loading, place });
+    }
+    return [{ key: 'results', items }];
+  }, [typed, query, places, recents, search.loading, search.previous, search.results, s, t, lang, any, scope, picks, origin, now]);
+
+  const flat = useMemo(() => sections.flatMap((sec) => sec.items), [sections]);
+  const rowsKey = flat.map((i) => i.key).join('|');
+  const cursor = cursorState?.key === rowsKey ? cursorState.index : null;
+  const activeIndex = cursor ?? (typed && flat[0] && !flat[0].stale ? 0 : -1);
+
+  const points = useMemo(() => flat.flatMap((i) => (i.type === 'gps' ? [] : [i.place])), [flat]);
+  // Searching any place (Routes) is about where it is, not how clean it is: no AQI requests for the list.
+  const { aqiFor, loading: aqiLoading } = usePlaceAqi(any ? NO_POINTS : points);
+
+  /** Second line of a row: the area, plus a quiet "Saved" tag when a typed result is one of the visitor's places. */
+  const subLine = (line: string, saved: boolean) =>
+    line || saved ? (
+      <>
+        {line && <span style={ELLIPSIS}>{line}</span>}
+        {saved && <span style={{ flexShrink: 0, fontWeight: 500 }}>{t('savedTag')}</span>}
+      </>
+    ) : undefined;
+
+  const deliver = (point: LocationPoint, meta: PlacePickMeta) => {
+    if (meta.fromGps) rememberFix({ latitude: point.lat, longitude: point.lng });
+    onPick(point, meta);
+    if (!sheet) setQ('');
+  };
+
+  const gpsLocating = geo.status === 'locating' || naming;
+
+  const pick = async (item: Item) => {
+    if (item.type === 'gps') {
+      if (gpsLocating) return;
+      const c = await geo.locate();
+      if (!c || !alive.current) return;
+      // Name the spot after the nearest locality instead of showing coordinates; "My location" only if that can't be found in time.
+      setNaming(true);
+      const here = await reverseLocality(c.latitude, c.longitude, { lang, timeoutMs: 2500 });
+      if (!alive.current) return;
+      setNaming(false);
+      const name = here?.name ?? s('myLocation');
+      deliver(
+        { name, lat: c.latitude, lng: c.longitude },
+        { fromSaved: false, isNew: !findDuplicatePlace(places, c), name, ...(here?.area ? { area: here.area } : {}), timeZone: deviceZone(), fromGps: true },
+      );
+      return;
+    }
+    const p = item.place;
+    if (item.type === 'saved') {
+      deliver({ name: p.name, lat: p.latitude, lng: p.longitude }, { fromSaved: true, isNew: false, name: p.name, area: p.area, timeZone: p.timeZone, country: p.country, countryCode: p.countryCode });
+      return;
+    }
+    const meta = { name: p.name, area: p.area, timeZone: p.timeZone, country: p.country, countryCode: p.countryCode, ...('category' in p && p.category ? { category: p.category } : {}) };
+    setRecents(addRecent(scope, { id: item.type === 'result' ? String(p.id) : p.id, ...meta, area: p.area, latitude: p.latitude, longitude: p.longitude }));
+    if (any) setPicks(recordPick({ id: String(p.id), ...meta, latitude: p.latitude, longitude: p.longitude }, query));
+    deliver({ name: p.name, lat: p.latitude, lng: p.longitude }, { fromSaved: false, isNew: !findDuplicatePlace(places, p), ...meta });
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!flat.length) return;
+      setCursorState({
+        key: rowsKey,
+        index: e.key === 'ArrowDown' ? Math.min(activeIndex + 1, flat.length - 1) : Math.max(activeIndex - 1, 0),
+      });
+    } else if (e.key === 'Enter') {
+      const item = flat[activeIndex];
+      if (item && !item.stale) {
+        e.preventDefault();
+        void pick(item);
+      }
+    } else if (e.key === 'Escape' && !sheet && q) {
+      e.stopPropagation();
+      setQ('');
+    }
+  };
+  useEffect(() => {
+    if (cursor == null) return;
+    document.getElementById(optionId(cursor))?.scrollIntoView({ block: 'nearest' });
+    // optionId is derived from uid
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursor]);
+
+  // The first result set of a visit fades in row by row; later keystrokes just update the list.
+  const hadRows = useRef(false);
+  const stagger = !hadRows.current;
+  useEffect(() => {
+    hadRows.current = typed && flat.some((i) => i.type !== 'gps' && !i.stale);
+  });
+
+  const short = typed && !meetsMinQuery(query);
+  const noMatch = typed && !short && online && !search.loading && !search.error && flat.length === 0;
+  const announce = !typed
+    ? ''
+    : search.loading && online
+      ? s('loading')
+      : !online
+        ? t('offline')
+        : search.error
+          ? s('searchError')
+          : flat.length === 0
+            ? s('searchEmpty', { q: query })
+            : flat.length === 1
+              ? t('foundOne')
+              : t('foundMany', { n: flat.length });
+
+  const gpsLabel = naming ? t('gpsNaming') : geo.status === 'locating' ? s('locLocating') : s('locUseMine');
+  const gpsNote =
+    geo.status === 'insecure'
+      ? t('gpsInsecure')
+      : geo.status === 'denied'
+        ? t('gpsDenied')
+        : geo.status === 'unavailable'
+          ? s('locUnavailable')
+          : null;
+
+  const trailing = (item: Item): ReactNode => {
+    if (item.type === 'gps') return null;
+    const here = item.type === 'saved' && item.place.id === activePlace.id;
+    if (any) {
+      const km = distanceKm(origin, item.place);
+      if (here || km < 0.1) return null;
+      const d = formatDistance(km, prefs.units);
+      const n = Number(d.value);
+      const value = n >= 10 ? Math.round(n).toLocaleString(lang === 'en' ? 'en-IN' : `${lang}-IN`) : d.value;
+      return <span style={{ ...bodyStyle(lang, TYPE.caption), color: V3.ink2, fontVariantNumeric: 'tabular-nums' }}>{value} {d.unit}</span>;
+    }
+    const aqi = aqiFor(item.place);
+    const badge = typeof aqi === 'number' ? <AqiBadge aqi={aqi} label={t('aqi', { n: aqi, band: s(bandOf(aqi).label) })} /> : aqi === undefined && aqiLoading ? <AqiPending /> : null;
+    return badge;
+  };
+
+  let offset = 0;
+  const listIds = sections.map((sec) => `${uid}-lb-${sec.key}`).join(' ');
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: sheet ? 1 : undefined }}>
+      <style>{STYLE}</style>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SP.xs, padding: `0 ${padX}px`, flexShrink: 0 }}>
+        <label className="v3s-field" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, height: 48, boxSizing: 'border-box', padding: '0 4px 0 16px', borderRadius: 999, background: INNER_FILL, cursor: 'text' }}>
+          <Search size={18} strokeWidth={1.75} color={V3.ink2} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <input
+            ref={input}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listIds}
+            aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+            aria-autocomplete="list"
+            aria-label={any ? t('placeholderAny') : s('locSearch')}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={any ? t('placeholderAny') : s('locSearch')}
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="words"
+            spellCheck={false}
+            style={{ flex: 1, minWidth: 0, height: 48, padding: 0, border: 0, outline: 'none', background: 'transparent', fontSize: 16, fontFamily: 'inherit', color: V3.ink, textOverflow: 'ellipsis' }}
+          />
+          <span style={{ width: 44, height: 44, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            {q && (
+              <motion.button
+                type="button"
+                aria-label={s('v3cClear')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQ('');
+                  input.current?.focus({ preventScroll: true });
+                }}
+                whileTap={{ scale: PRESS }}
+                transition={PRESS_T}
+                className="v3-focus"
+                style={{ width: 44, height: 44, border: 0, background: 'transparent', color: V3.ink2, display: 'grid', placeItems: 'center', cursor: 'pointer', touchAction: 'manipulation' }}
+              >
+                <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, display: 'grid', placeItems: 'center', background: 'rgba(16,22,43,0.12)', color: V3.white }}>
+                  <X size={12} strokeWidth={2.25} />
+                </span>
+              </motion.button>
+            )}
+          </span>
+        </label>
+        {sheet && onCancel && (
+          <motion.button type="button" onClick={onCancel} whileTap={{ scale: PRESS }} transition={PRESS_T} className="v3-focus" style={{ ...bodyStyle(lang, TYPE.bodyL), flexShrink: 0, minHeight: 44, padding: '0 4px 0 8px', border: 0, background: 'transparent', color: V3.accent, cursor: 'pointer', touchAction: 'manipulation', fontWeight: 500 }}>
+            {s('cancel')}
+          </motion.button>
+        )}
+      </div>
+
+      <div role="status" aria-live="polite" style={srOnly}>{announce}</div>
+
+      <div
+        className="v3-scroll"
+        onTouchStart={(e) => (touchY.current = e.touches[0]?.clientY ?? 0)}
+        onTouchMove={(e) => {
+          // Dragging the list puts the keyboard away, like every iOS list.
+          if (Math.abs((e.touches[0]?.clientY ?? 0) - touchY.current) > 12 && document.activeElement === input.current) input.current?.blur();
+        }}
+        style={{ flex: sheet ? 1 : undefined, minHeight: 0, maxHeight: sheet ? undefined : maxHeight, overflowY: 'auto', overscrollBehavior: 'contain', padding: `${SP.md}px ${padX}px ${bottomPad}` }}
+      >
+        {typed && !online && <Notice icon={<WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />}>{t('offline')}</Notice>}
+
+        {sections.map((sec) => {
+          const base = offset;
+          offset += sec.items.length;
+          const headId = `${uid}-h-${sec.key}`;
+          return (
+            <div key={sec.key}>
+              {sec.label && <SectionHead id={headId} action={sec.action}>{sec.label}</SectionHead>}
+              <div role="listbox" id={`${uid}-lb-${sec.key}`} aria-labelledby={sec.label ? headId : undefined} aria-label={sec.label ? undefined : sec.key === 'gps' ? s('locUseMine') : t('results')}>
+                {sec.items.map((item, i) => {
+                  const index = base + i;
+                  const id = optionId(index);
+                  if (item.type === 'gps') return <GpsRow key={item.key} id={id} active={activeIndex === index} label={gpsLabel} note={gpsNote} locating={gpsLocating} onPick={() => void pick(item)} />;
+                  const p = item.place;
+                  const gpsRow = item.type === 'saved' && isGpsPlace(p);
+                  const title = item.type === 'saved' ? placeTitle(item.place, s).title : p.name;
+                  const areaText = gpsRow ? gpsSubtitle(p) : areaLine(p.name, p.area);
+                  return (
+                    <PlaceRow
+                      key={item.key}
+                      id={id}
+                      first={i === 0}
+                      active={activeIndex === index}
+                      stale={item.stale}
+                      reduce={reduce}
+                      enter={typed && stagger && !item.stale ? { index: i } : null}
+                      title={typed ? <Highlighted text={title} query={query} /> : title}
+                      current={item.type === 'saved' && item.place.id === activePlace.id}
+                      currentLabel={t('current')}
+                      leading={any ? <KindTile category={'category' in p ? p.category : undefined} /> : undefined}
+                      sub={subLine(any && 'category' in p && p.category ? [t(CATEGORY_KEY[p.category]), areaText].filter(Boolean).join(' · ') : areaText, item.type === 'saved' && typed)}
+                      trailing={trailing(item)}
+                      onPick={() => void pick(item)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+
+        {typed && online && search.loading && search.previous === null && !short && <SkeletonRows count={flat.length ? 2 : 3} label={s('loading')} />}
+        {typed && online && search.error && (
+          <Notice action={{ label: s('retry'), onClick: search.retry }}>{s('searchError')}</Notice>
+        )}
+        {noMatch && <EmptyNote title={s('searchEmpty', { q: query })} tip={any ? t('tipAny') : t('tip')} />}
+        {short && flat.length === 0 && <EmptyNote title={s('searchHint')} />}
+        {!typed && places.length === 0 && recents.length === 0 && (
+          <p style={{ margin: `${SP.xl}px 0 0`, textAlign: 'center', ...bodyStyle(lang, TYPE.body), color: V3.ink2, textWrap: 'balance' }}>{s('v3cNoPlacesHint')}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Place-kind icon in a soft tile, so a list of stations, cafés and streets reads at a glance. */
+function KindTile({ category }: { category?: PlaceCategory }) {
+  const Icon = CATEGORY_ICON[category ?? 'place'];
+  return (
+    <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: INNER_FILL, color: V3.ink2, flexShrink: 0 }}>
+      <Icon size={18} strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/** The "use my location" action: a tinted row that swaps straight into a spinner and status label on tap with zero layout shift. */
+function GpsRow({ id, active, label, note, locating, onPick }: { id: string; active: boolean; label: string; note: string | null; locating: boolean; onPick: () => void }) {
+  const { lang } = useI18n();
+  const showNote = !locating && !!note;
+  return (
+    <motion.div
+      id={id}
+      role="option"
+      aria-selected={active}
+      aria-busy={locating || undefined}
+      aria-disabled={locating || undefined}
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPick}
+      whileTap={locating ? undefined : { scale: PRESS }}
+      transition={PRESS_T}
+      style={{ display: 'flex', alignItems: showNote ? 'flex-start' : 'center', gap: SP.md, minHeight: 56, boxSizing: 'border-box', padding: `${SP.md - 2}px ${SP.lg}px`, borderRadius: 18, background: locating ? 'rgba(47,111,219,0.12)' : active ? 'rgba(47,111,219,0.14)' : 'rgba(47,111,219,0.08)', cursor: locating ? 'progress' : 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', transition: 'background-color 160ms cubic-bezier(0.23,1,0.32,1)', ...bodyStyle(lang, TYPE.bodyL) }}
+    >
+      <span aria-hidden="true" style={{ display: 'inline-flex', flexShrink: 0, marginTop: showNote ? 3 : 0, color: V3.accent }}>
+        {locating ? (
+          <Loader2 size={20} strokeWidth={2} className="v3s-spin" />
+        ) : (
+          <LocateFixed size={20} strokeWidth={1.75} />
+        )}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span aria-live={locating ? 'polite' : undefined} style={{ display: 'block', fontWeight: 500, color: locating ? V3.accent : V3.ink, transition: 'color 160ms cubic-bezier(0.23,1,0.32,1)' }}>
+          {label}
+        </span>
+        {showNote && (
+          <span aria-live="polite" style={{ display: 'block', ...bodyStyle(lang, TYPE.caption), color: V3.ink2, textWrap: 'pretty' }}>
+            {note}
+          </span>
+        )}
+      </span>
+    </motion.div>
+  );
+}
+
+function Notice({ icon, action, children }: { icon?: ReactNode; action?: { label: string; onClick: () => void }; children: ReactNode }) {
+  const { lang } = useI18n();
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: SP.md, padding: `${SP.md}px 0 ${SP.xs}px`, ...bodyStyle(lang, TYPE.body), color: V3.ink2 }}>
+      {icon && <span style={{ display: 'inline-flex', flexShrink: 0 }}>{icon}</span>}
+      <span style={{ flex: 1, minWidth: 0, textWrap: 'pretty' }}>{children}</span>
+      {action && (
+        <button type="button" onClick={action.onClick} className="v3-focus" style={{ flexShrink: 0, minHeight: 44, padding: '0 8px', border: 0, background: 'transparent', color: V3.accent, cursor: 'pointer', fontFamily: 'inherit', fontSize: TYPE.body, fontWeight: 500, touchAction: 'manipulation' }}>
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Teaches in two lines, top-aligned (the keyboard covers the middle of the sheet). */
+function EmptyNote({ title, tip }: { title: string; tip?: string }) {
+  const { lang } = useI18n();
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: SP.xs, padding: `${SP.xxl}px ${SP.md}px`, textAlign: 'center' }}>
+      <p style={{ margin: 0, ...bodyStyle(lang, TYPE.bodyL), fontWeight: 500, maxWidth: 300, textWrap: 'balance' }}>{title}</p>
+      {tip && <p style={{ margin: 0, ...bodyStyle(lang, TYPE.body), color: V3.ink2, maxWidth: 280, textWrap: 'balance' }}>{tip}</p>}
+    </div>
+  );
+}
