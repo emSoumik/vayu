@@ -40,12 +40,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/vayu-icon.svg'],
       manifest: {
-        name: 'Vayu — Air & Routes for Bengaluru',
+        name: 'Vayu · Air quality and cleaner routes',
         short_name: 'Vayu',
         description:
-          'Modelled air quality and cleaner-route comparison for Bengaluru. Not medical advice.',
-        theme_color: '#F6F3FA',
-        background_color: '#F6F3FA',
+          'See how clean the air is where you are, when it clears up today, and which route has less pollution for your walk or ride. Not medical advice.',
+        theme_color: '#F3F5F9',
+        background_color: '#F3F5F9',
         display: 'standalone',
         start_url: '/',
         shortcuts: [
