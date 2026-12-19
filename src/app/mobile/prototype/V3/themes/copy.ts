@@ -24,9 +24,9 @@ export const THEME_COPY = {
   },
   horizonName: { en: 'Horizon', hi: 'क्षितिज', kn: 'ಕ್ಷಿತಿಜ' },
   horizonDesc: {
-    en: 'The sky at the horizon: clear day on clean air, sunset as it worsens.',
-    hi: 'क्षितिज का आसमान: साफ़ हवा में उजला दिन, बिगड़ती हवा में ढलती शाम।',
-    kn: 'ಕ್ಷಿತಿಜದ ಆಕಾಶ: ಶುದ್ಧ ಗಾಳಿಯಲ್ಲಿ ತಿಳಿ ಹಗಲು, ಹದಗೆಟ್ಟಂತೆ ಸಂಜೆಗೆಂಪು.',
+    en: 'The sky at the horizon, painted by the air: green dawn on clean air, red dusk as it worsens.',
+    hi: 'हवा से रंगा क्षितिज का आसमान: साफ़ हवा में हरी भोर, बिगड़ती हवा में लाल साँझ।',
+    kn: 'ಗಾಳಿಯೇ ಬಣ್ಣ ಹಚ್ಚಿದ ಕ್ಷಿತಿಜದ ಆಕಾಶ: ಶುದ್ಧ ಗಾಳಿಯಲ್ಲಿ ಹಸಿರು ಮುಂಜಾನೆ, ಹದಗೆಟ್ಟಂತೆ ಕೆಂಪು ಸಂಜೆ.',
   },
   previewLabel: { en: 'Home theme preview', hi: 'होम थीम पूर्वावलोकन', kn: 'ಹೋಮ್ ಥೀಮ್ ಮುನ್ನೋಟ' },
   choose: { en: 'Choose', hi: 'चुनें', kn: 'ಆಯ್ಕೆಮಾಡಿ' },

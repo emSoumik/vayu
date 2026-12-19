@@ -2,7 +2,7 @@
  * Three looks, picked in You > Home theme (names and descriptions in themes/copy.ts):
  *  calm: one soft wash of the band colour that eases into the paper.
  *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
- *  horizon: the sky at the horizon; the AQI is the hour, from clear day to last light (see HORIZON).
+ *  horizon: the sky at the horizon; each AQI band is its own hour, from a green dawn to a plum last light (see HORIZON).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -18,17 +18,18 @@ const GRAIN = encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
 );
 
-/** Horizon: the sky at the horizon, photographed. A smooth vertical gradient from the upper sky down to a glow on the horizon, and the AQI is the hour:
- * clear day on Good (blue over a fresh green haze), golden hour on Moderate, sunset through the worse bands, last light on Hazardous (slate over
- * plum over an ember line). Every stop above the summary text keeps ink at 4.5:1 or more (lightest top is the deepest at L 0.23).
+/** Horizon: a sky at the horizon, and each AQI band is its own hour. The whole sky takes the band: zenith in the band colour, a softer
+ * twilight below it, then a glow of a neighbouring warmer hue on the horizon line that dissolves into the page. Good is a green dawn over a
+ * golden line, Moderate a gold day over apricot, then an orange sunset over coral, a red dusk over ember, a violet twilight over rose, and
+ * Hazardous a plum last light over a maroon line. Every stop keeps ink at 4.5:1 or more (deepest zenith, Hazardous, L 0.24).
  * Stops: [colour, % of the frame]; the last fades into the paper. Segments are eased (smoothstep) so no stop shows as a line. */
 export const HORIZON: ReadonlyArray<ReadonlyArray<readonly [string, number]>> = [
-  [['#9CBDEA', 0], ['#B9D1F1', 18], ['#DAE7F8', 36], ['#EEF5F8', 50], ['#E4F3E7', 60], ['#CDEBD7', 68], ['#BCE4CB', 74], [V3.ground, 86]],
-  [['#9DBBE6', 0], ['#BCD0EF', 18], ['#DEE6F5', 36], ['#F5EEE6', 50], ['#FBE5BC', 60], ['#F8D68E', 68], ['#F5C766', 74], [V3.ground, 87]],
-  [['#8FA6D4', 0], ['#A8B2DA', 15], ['#C4B8D6', 30], ['#DDBCC4', 42], ['#EDBDA6', 52], ['#F4AC7C', 61], ['#F39456', 69], ['#EF8040', 74], [V3.ground, 88]],
-  [['#7F93C4', 0], ['#999CCB', 14], ['#B49EC1', 28], ['#CCA0AF', 40], ['#E09D96', 50], ['#EB8C72', 59], ['#EA7051', 67], ['#E25A3E', 74], [V3.ground, 88]],
-  [['#7A7FBE', 0], ['#9284C2', 14], ['#AD89BE', 28], ['#C58DB3', 40], ['#D98EA3', 50], ['#E4898C', 59], ['#E07473', 67], ['#CF5868', 74], [V3.ground, 89]],
-  [['#6E86B8', 0], ['#7F87B4', 15], ['#9689AA', 29], ['#AD8A9E', 41], ['#C38A8F', 51], ['#CE7F79', 60], ['#C5655E', 68], ['#A3404C', 75], [V3.ground, 90]],
+  [['#5BBF9F', 0], ['#84CDB5', 16], ['#B9E2D6', 34], ['#E2F1E4', 50], ['#FBEFB9', 62], ['#F9DF8C', 68], ['#F7D98A', 73], [V3.ground, 84]],
+  [['#E3BC3E', 0], ['#EDCB6A', 16], ['#F5DC9C', 34], ['#FAE6C0', 50], ['#FCC58C', 62], ['#F8AE70', 68], ['#F5A672', 73], [V3.ground, 84]],
+  [['#EE9550', 0], ['#F2A970', 16], ['#F5C09A', 34], ['#F8CDB5', 50], ['#F39A86', 62], ['#E9776A', 68], ['#EE8E7E', 73], [V3.ground, 84]],
+  [['#DE6670', 0], ['#E57F85', 16], ['#ECA0A0', 34], ['#F2B7AA', 50], ['#EF8A64', 62], ['#E36A48', 68], ['#EC8E72', 73], [V3.ground, 84]],
+  [['#A285D3', 0], ['#B595D3', 16], ['#CCAAD2', 34], ['#E2BCCB', 50], ['#EC97A6', 62], ['#DE7890', 68], ['#E591A2', 73], [V3.ground, 84]],
+  [['#B07490', 0], ['#BC8095', 16], ['#C998A0', 34], ['#D6ACA8', 50], ['#C97470', 62], ['#BC5E66', 68], ['#D39498', 73], [V3.ground, 84]],
 ];
 const HORIZON_NEUTRAL: ReadonlyArray<readonly [string, number]> = [['#9CBDEA', 0], ['#BBD2F1', 20], ['#DCE8F8', 40], ['#EDF3FB', 56], ['#E2ECF8', 68], ['#D6E4F5', 74], [V3.ground, 86]];
 
@@ -56,7 +57,7 @@ function horizonBg(i: number) {
 function horizonLight(i: number) {
   const s = i < 0 ? HORIZON_NEUTRAL : HORIZON[i];
   const glow = s[s.length - 2][0];
-  return light('120% 16% at 50% 73%', glow, 0.55, 0);
+  return light('130% 12% at 50% 67%', glow, 0.6, 0);
 }
 
 /** Calm and Bloom: band colour (top), analogous companion wash (accent), and luminous lighter tone (mid). */
