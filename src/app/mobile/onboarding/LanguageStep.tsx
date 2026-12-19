@@ -78,7 +78,7 @@ export function LanguageStep({ tone, headingRef }: { tone: Tone; headingRef: (el
           onScroll={(e) => {
             if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0;
           }}
-          style={{ flex: '1 1 auto', minHeight: 0, overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}
+          style={{ flex: '1 1 auto', minHeight: 0, overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
         >
           <div role="radiogroup" aria-label={s('v3LangTitle')}>
             {list.map((l, i) => {

@@ -42,7 +42,7 @@ export function ScreenScroll({ children, style, onScroll }: { children: ReactNod
         overflowY: 'auto',
         overscrollBehaviorX: 'none',
         overscrollBehaviorY: 'contain',
-        touchAction: 'pan-y',
+        touchAction: 'pan-y pinch-zoom',
         WebkitOverflowScrolling: 'touch',
         paddingBottom: `var(--vw-dock-inset, ${DOCK_INSET}px)`,
         paddingLeft: 'var(--vw-safe-left, 0px)',

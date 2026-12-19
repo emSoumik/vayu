@@ -458,7 +458,7 @@ export function PlaceSearch({ onPick, mode, scope = 'city', onCancel, autoFocus,
           // Dragging the list puts the keyboard away, like every iOS list.
           if (Math.abs((e.touches[0]?.clientY ?? 0) - touchY.current) > 12 && document.activeElement === input.current) input.current?.blur();
         }}
-        style={{ flex: sheet || maxHeight == null ? '1 1 auto' : undefined, minHeight: 0, maxHeight: sheet ? undefined : maxHeight, overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch', padding: listPad }}
+        style={{ flex: sheet || maxHeight == null ? '1 1 auto' : undefined, minHeight: 0, maxHeight: sheet ? undefined : maxHeight, overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch', padding: listPad }}
       >
         {typed && !online && <Notice icon={<WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />}>{t('offline')}</Notice>}
 

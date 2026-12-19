@@ -23,7 +23,7 @@ describe('PlaceSearch scroll & row polish', () => {
     expect(scroller).not.toBeNull();
     expect(scroller!.style.overflowX).toBe('hidden');
     expect(scroller!.style.overscrollBehaviorX).toBe('none');
-    expect(scroller!.style.touchAction).toBe('pan-y');
+    expect(scroller!.style.touchAction).toBe('pan-y pinch-zoom');
 
     Object.defineProperty(scroller!, 'scrollLeft', { writable: true, value: 18 });
     fireEvent.scroll(scroller!);

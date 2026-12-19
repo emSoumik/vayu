@@ -256,7 +256,7 @@ export function Tray({
                 overflowY: 'auto',
                 overscrollBehaviorX: 'none',
                 overscrollBehaviorY: 'contain',
-                touchAction: 'pan-y',
+                touchAction: 'pan-y pinch-zoom',
                 WebkitOverflowScrolling: 'touch',
                 padding: `${SP.sm}px ${SHEET.padX}px ${footer ? SP.lg + 'px' : 'calc(' + SP.xl + 'px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))'}`,
               }}
