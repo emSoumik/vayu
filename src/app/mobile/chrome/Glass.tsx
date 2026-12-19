@@ -16,6 +16,9 @@ export const GlassStyles = memo(function GlassStyles() {
       .app-pull-action { position: absolute; top: var(--vw-top); right: 12px; z-index: 2; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: #10162b; box-shadow: 0 8px 22px -10px rgba(20,50,110,0.38); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
       .app-pull-action:not(:focus-visible) { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .app-scroll::-webkit-scrollbar { display: none; }
+      /* Bloom's glow belongs behind Today's number. On a lifted tab it would sit under the status bar and be cut by the edge strip, so it settles into the field (as Horizon's glow does). */
+      [data-bloom-glow] { transition: opacity 400ms cubic-bezier(0.23,1,0.32,1); }
+      [data-sky-lifted] [data-bloom-glow] { opacity: 0; }
       .app-seg-btn { position: relative; }
       .app-seg-btn::before { content: ''; position: absolute; inset: -3px 0; }
       @keyframes skyWispA { from { transform: translateX(0) } to { transform: translateX(14%) } }

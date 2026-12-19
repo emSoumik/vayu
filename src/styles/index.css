@@ -47,9 +47,34 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Full-bleed app (EdgeChrome adds the class): the document never scrolls; every pane scrolls inside itself. */
+html.vy-locked,
+html.vy-locked body {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* Fixed edge strips outside transformed ancestors so mobile Safari extends them behind system chrome. */
+/* The hosts paint nothing; they carry the strip's size so it can be measured (pseudo-elements cannot be). */
+.edge-top,
+.edge-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.edge-top {
+  top: 0;
+  height: max(12px, env(safe-area-inset-top, 0px));
+}
+.edge-bottom {
+  bottom: 0;
+  height: max(12px, env(safe-area-inset-bottom, 0px));
+}
 .edge-top::after,
 .edge-bottom::after {
+  visibility: visible;
   content: '';
   position: fixed;
   left: 0;
@@ -66,6 +91,20 @@ body {
   bottom: 0;
   height: max(12px, env(safe-area-inset-bottom, 0px));
   background: var(--edge-bottom-background);
+}
+/* A short fade below the top strip, in its colour: whatever scrolls up dissolves into the status bar instead of being cut at the strip's
+   edge. 12px fits the gap above every header (--vw-top = strip + 12px), and over the sky it is the sky's own colour, so it is invisible at rest. */
+.edge-top::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  height: 12px;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 45;
+  background: linear-gradient(to bottom, var(--edge-top-background), transparent);
 }
 h1,
 h2,

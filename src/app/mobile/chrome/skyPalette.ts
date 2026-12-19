@@ -1,7 +1,9 @@
 import { edgeOpacity } from './skyScroll';
 import { SHEET, COLORS, bandIndex, rgbaHex } from '../theme';
 import type { HomeTheme } from '../themes/store';
-import type { Tab } from './dockConfig';
+import { TABS, type Tab } from './dockConfig';
+
+const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t, i])) as Record<Tab, number>;
 
 export const LIFT = [0, 1, 0.42, 0.42] as const;
 export const GROUND = 74;
@@ -409,6 +411,15 @@ export function sampleSkyColorAt(
   return sampleHorizonColor(band, hour, p, lifted).toLowerCase();
 }
 
+/** The sky's film grain (Sky.tsx): white noise, mean alpha 0.5, at 5.5% opacity, over the top GROUND% of the sky and faded out over its lower 45%.
+ * Safari samples one flat colour from the edge strip, so the strip carries the grain's average lift: no step where the noise begins. */
+export const GRAIN_OPACITY = 0.055;
+export function grainLift(pct: number): number {
+  const full = 0.55 * GROUND;
+  const fade = pct <= full ? 1 : pct >= GROUND ? 0 : 1 - (pct - full) / (GROUND - full);
+  return 0.5 * GRAIN_OPACITY * fade;
+}
+
 export interface EdgePaletteInput {
   theme: HomeTheme;
   aqi: number | null;
@@ -419,23 +430,40 @@ export interface EdgePaletteInput {
   heroH: number;
   viewportH: number;
   modalOpen: boolean;
+  /** Height of the top edge strip (px). The strip must match the first row of sky below it, not the sky at y = 0. */
+  stripH?: number;
+  /** How far the sky is lifted (% of its height), live while it animates between tabs. Defaults to the resting lift of `tab`. */
+  lift?: number;
+  /** 0..1 how much Today's scroll moves the sky (eases with the tab change). Defaults to 1 on Today. */
+  gate?: number;
+  /** The film grain is painted (it is not in tests or without canvas). */
+  grain?: boolean;
 }
 
+/**
+ * The one palette for the browser's edges: `top` goes to the top strip, html and theme-color; `bottom` to the bottom strip and body.
+ * `top` is the colour of the first visible row of the page right under the strip: the sky at its live lift and scroll, plus its grain and,
+ * on Today once the hero has gone, the paper fade.
+ */
 export function resolveEdgePalette(input: EdgePaletteInput): { top: string; bottom: string } {
   const { theme, aqi, hour, tab, onboarding, scrollY, heroH, viewportH, modalOpen } = input;
+  const stripH = input.stripH ?? 0;
   const band = aqi == null ? -1 : bandIndex(aqi);
+  const restLift = onboarding ? 0 : LIFT[TAB_INDEX[tab]] * GROUND;
+  const lift = input.lift ?? restLift;
+  const gate = onboarding ? 0 : (input.gate ?? (tab === 'today' ? 1 : 0));
   let top: string;
   if (!onboarding && tab === 'routes') {
     top = MAP_GROUND;
-  } else if (onboarding) {
-    top = sampleSkyColorAt(theme, band, hour, 0, false);
-  } else if (tab === 'today') {
-    const pct = viewportH > 0 ? Math.min(100, Math.max(0, (scrollY / viewportH) * 100)) : 0;
-    const sky = sampleSkyColorAt(theme, band, hour, pct, false);
-    const fade = edgeOpacity(scrollY, heroH, 1);
-    top = fade > 0 ? blendSrgb(sky, COLORS.ground, fade) : sky;
   } else {
-    top = sampleSkyColorAt(theme, band, hour, LIFT[tab === 'trends' ? 2 : 3] * GROUND, true);
+    const H = viewportH > 0 ? viewportH : 1;
+    const pct = Math.min(100, Math.max(0, lift + ((stripH + Math.max(0, scrollY) * gate) / H) * 100));
+    // Horizon's lower sky settles into the page on Trends and You (HorizonFade).
+    let sky = sampleSkyColorAt(theme, band, hour, pct, !onboarding && theme === 'horizon' && tab !== 'today');
+    if (input.grain) sky = blendSrgb(sky, '#ffffff', grainLift(pct));
+    // TodayTopFade is solid down to the strip's lower edge, so the row under the strip takes its full opacity.
+    const fade = gate * edgeOpacity(scrollY, heroH, 1);
+    top = fade > 0 ? blendSrgb(sky, COLORS.ground, fade) : sky;
   }
 
   const bottom = modalOpen

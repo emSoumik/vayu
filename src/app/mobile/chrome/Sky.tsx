@@ -4,14 +4,16 @@
  *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
  *  horizon: one sky lit by the local hour and coloured by the air (see HORIZON, LIGHT).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
-import { memo, useEffect, useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { animate, motion, useReducedMotion, useTransform } from 'motion/react';
 import { EASE_DRAWER, COLORS, bandIndex, rgbaHex } from '../theme';
-import { useSkyFollow } from './skyScroll';
+import { skyLift, useSkyFollow } from './skyScroll';
+import { getGrainUrl } from './skyGrain';
 import { HOME_THEMES, useHomeTheme, useThemePreview, type HomeTheme } from '../themes/store';
 import { useSkyHour } from './skyClock';
 import {
   AURA_H,
+  GRAIN_OPACITY,
   GROUND,
   LIFT,
   bloomAuraBg,
@@ -27,42 +29,6 @@ import {
 // Keep radial accents below the fixed top strip so Mobile Safari samples one solid color.
 const TOP_EDGE_MASK =
   'linear-gradient(to bottom, transparent 0, transparent var(--vw-edge-top, 12px), #000 calc(var(--vw-edge-top, 12px) + 56px))';
-
-let cachedGrainUrl: string | null | undefined;
-function getGrainUrl(): string | null {
-  if (cachedGrainUrl !== undefined) return cachedGrainUrl;
-  if (typeof document === 'undefined' || (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent))) {
-    cachedGrainUrl = null;
-    return null;
-  }
-  try {
-    const size = 64;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      cachedGrainUrl = null;
-      return null;
-    }
-    const img = ctx.createImageData(size, size);
-    let seed = 0x9e3779b9;
-    for (let i = 0; i < img.data.length; i += 4) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const v = (seed >>> 24) & 255;
-      img.data[i] = 255;
-      img.data[i + 1] = 255;
-      img.data[i + 2] = 255;
-      img.data[i + 3] = v;
-    }
-    ctx.putImageData(img, 0, 0);
-    cachedGrainUrl = canvas.toDataURL('image/png');
-  } catch {
-    cachedGrainUrl = null;
-  }
-  return cachedGrainUrl;
-}
-
 
 /** The breathing runs on one shared clock: a new aura layer joins the cycle where the one it crossfades over already is (a negative delay), so the
  * two never sit in different poses mid-fade and nothing restarts or jumps when the band, place or theme changes. */
@@ -91,8 +57,8 @@ export const SkyBackdrop = memo(function SkyBackdrop({ theme, band, still = fals
     return (
       <>
         <div style={{ ...FILL_ABS, background: bloomFieldBaseBg(band) }} />
-        <div style={{ ...FILL_ABS, ...MASK_EDGE, background: bloomHaloBg(band) }} />
-        <div className={still ? undefined : 'sky-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...play, animationDelay: still ? undefined : phase, background: bloomAuraBg(band) }} />
+        <div data-bloom-glow="" style={{ ...FILL_ABS, ...MASK_EDGE, background: bloomHaloBg(band) }} />
+        <div data-bloom-glow="" className={still ? undefined : 'sky-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...MASK_EDGE, ...play, animationDelay: still ? undefined : phase, background: bloomAuraBg(band) }} />
       </>
     );
   }
@@ -128,6 +94,19 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
   const previewing = useThemePreview() !== null;
   const reduce = useReducedMotion();
   const { y: scrollY } = useSkyFollow(follow);
+  // The per-tab lift runs on a shared value so the edge strips can follow the sky frame by frame instead of jumping ahead of it.
+  const liftFirst = useRef(true);
+  useEffect(() => {
+    const target = LIFT[tab] * GROUND;
+    if (liftFirst.current || reduce) {
+      liftFirst.current = false;
+      skyLift.jump(target);
+      return;
+    }
+    const c = animate(skyLift, target, { duration: 0.4, ease: EASE_DRAWER });
+    return () => c.stop();
+  }, [tab, reduce]);
+  const liftY = useTransform(skyLift, (v) => `${-v}%`);
   const band = aqi == null ? -1 : bandIndex(aqi);
   // A reading that is there at launch (the cached one) paints the sky at once; only later changes crossfade.
   const [settled, setSettled] = useState(false);
@@ -177,8 +156,8 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
 
   return (
     // --sky-play: the slow drifts stop while another tab covers or lifts the sky.
-    <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: COLORS.ground, pointerEvents: 'none', ['--sky-play' as string]: tab === 0 ? 'running' : 'paused' }}>
-      <motion.div initial={false} animate={{ y: `${-LIFT[tab] * GROUND}%` }} transition={{ duration: 0.4, ease: EASE_DRAWER }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%' }}>
+    <div aria-hidden="true" data-sky-lifted={tab === 0 ? undefined : ''} style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: COLORS.ground, pointerEvents: 'none', ['--sky-play' as string]: tab === 0 ? 'running' : 'paused' }}>
+      <motion.div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%', y: liftY }}>
         {/* Today's scroll lifts the sky with the page. Own GPU-isolated wrapper so it never fights the per-tab lift or causes mobile repaint jitter. */}
         <motion.div style={{ position: 'absolute', inset: 0, y: scrollY, willChange: 'transform', backfaceVisibility: 'hidden', contain: 'paint' }}>
           {/* Keep every warmed look mounted and swap strictly by monotonic z-index + composited opacity: switching back to Bloom never unmounts its GPU layer or traps it behind an exiting sibling. */}
@@ -209,7 +188,7 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
           {theme === 'horizon' && <HorizonFade band={band} tab={tab} />}
           {theme === 'calm' && <div className="sky-wisp-a" style={{ animationPlayState: 'var(--sky-play, running)', position: 'absolute', left: '-20%', top: '30%', width: '80%', height: 64, zIndex: 1001, background: 'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)' }} />}
           {grainUrl && (
-            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', zIndex: 1002, opacity: 0.055, backgroundImage: `url("${grainUrl}")`, backgroundSize: '64px 64px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', zIndex: 1002, opacity: GRAIN_OPACITY, backgroundImage: `url("${grainUrl}")`, backgroundSize: '64px 64px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />
           )}
         </motion.div>
       </motion.div>
@@ -217,13 +196,13 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
   );
 }
 
-/** Paper fade under the status bar once Today's hero has scrolled off, so content dissolves instead of colliding with the clock. Sits above the tab content, below the dock. */
+/** Paper fade under the status bar once Today's hero has scrolled off, so content dissolves instead of colliding with the clock. Solid under the top edge strip and fading out below it, so the strip never cuts through half-faded content. Sits above the tab content, below the dock. */
 export function TodayTopFade({ follow }: { follow: boolean }) {
   const { edge } = useSkyFollow(follow);
   return (
     <motion.div
       aria-hidden="true"
-      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'calc(var(--vw-top) + 20px)', zIndex: 3, pointerEvents: 'none', opacity: edge, background: `linear-gradient(to bottom, ${COLORS.ground} 0%, ${COLORS.ground} 55%, ${rgbaHex(COLORS.ground, 0)} 100%)` }}
+      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'calc(var(--vw-top) + 20px)', zIndex: 3, pointerEvents: 'none', opacity: edge, background: `linear-gradient(to bottom, ${COLORS.ground} 0, ${COLORS.ground} var(--vw-edge-top, 12px), ${rgbaHex(COLORS.ground, 0)} 100%)` }}
     />
   );
 }

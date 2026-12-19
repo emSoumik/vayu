@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import type { Tab } from './dockConfig';
 import { useModalOpen } from './sheetDialog';
 import { useSkyHour } from './skyClock';
+import { getGrainUrl } from './skyGrain';
 import { resolveEdgePalette } from './skyPalette';
-import { todayHeroH, todayScrollY } from './skyScroll';
+import { skyGate, skyLift, todayHeroH, todayScrollY } from './skyScroll';
 import { useHomeTheme } from '../themes/store';
 
 export interface EdgeChromeProps {
@@ -15,13 +16,18 @@ export interface EdgeChromeProps {
 }
 
 /**
- * Keeps mobile Safari's status bar/bottom chrome strips, document backgrounds, and
- * theme-color meta tag in sync from a single palette calculation.
+ * Seamless browser edges (the fixed-strip technique, joshpuckett.me/seamless-mobile-safari). One palette, computed here every frame anything
+ * that moves the sky changes, goes to five places at once: the top and bottom strips (fixed, outside every transformed ancestor, so Safari
+ * extends their colour behind its status bar and toolbar), html (top colour: overscroll and Safari's own sampling), body (bottom colour) and
+ * theme-color (top colour: Chrome's and the installed app's status bar). The strip colours are set on the strips themselves so a scroll frame
+ * restyles two elements, not the document.
  */
 export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   const theme = useHomeTheme();
   const hour = useSkyHour();
   const modalOpen = useModalOpen();
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const stateRef = useRef({ theme, aqi, hour, tab, onboarding, modalOpen });
   stateRef.current = { theme, aqi, hour, tab, onboarding, modalOpen };
@@ -34,8 +40,8 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     const body = document.body;
     const prevHtmlBg = root.style.backgroundColor;
     const prevBodyBg = body.style.backgroundColor;
-    const prevTopVar = root.style.getPropertyValue('--edge-top-background');
-    const prevBottomVar = root.style.getPropertyValue('--edge-bottom-background');
+    // The app scrolls inside its own panes; the document itself never moves (no rubber band, no panned page, no pull-to-refresh).
+    root.classList.add('vy-locked');
 
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     let createdMeta = false;
@@ -47,29 +53,38 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
       createdMeta = true;
     }
 
+    const grain = getGrainUrl() != null;
+    let stripH = 0;
+    const readStrip = () => {
+      const el = topRef.current;
+      stripH = el?.getBoundingClientRect().height ?? 0;
+    };
+
     let lastTop = '';
     let lastBottom = '';
     let raf = 0;
 
     const apply = () => {
       raf = 0;
-      const vv = window.visualViewport;
-      const viewportH = vv?.height || window.innerHeight || 0;
       const { top, bottom } = resolveEdgePalette({
         ...stateRef.current,
         scrollY: todayScrollY.get(),
         heroH: todayHeroH.get(),
-        viewportH,
+        viewportH: window.innerHeight || 0,
+        stripH,
+        lift: skyLift.get(),
+        gate: skyGate.get(),
+        grain,
       });
       if (top !== lastTop) {
         lastTop = top;
-        root.style.setProperty('--edge-top-background', top);
+        topRef.current?.style.setProperty('--edge-top-background', top);
         root.style.backgroundColor = top;
         if (meta && meta.content !== top) meta.content = top;
       }
       if (bottom !== lastBottom) {
         lastBottom = bottom;
-        root.style.setProperty('--edge-bottom-background', bottom);
+        bottomRef.current?.style.setProperty('--edge-bottom-background', bottom);
         body.style.backgroundColor = bottom;
       }
     };
@@ -77,37 +92,53 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     const schedule = () => {
       if (!raf) raf = window.requestAnimationFrame(apply);
     };
+    // Size changes (rotation, Safari's toolbar, the keyboard) can change the strip height and the sky's scale: re-read both.
+    const resized = () => {
+      readStrip();
+      schedule();
+    };
+    // Back from bfcache, a history restore or another app: nothing may have fired while away.
+    const restored = () => {
+      readStrip();
+      lastTop = '';
+      lastBottom = '';
+      apply();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') restored();
+    };
 
     applyRef.current = apply;
+    readStrip();
     apply();
 
-    const offScroll = todayScrollY.on('change', schedule);
-    const offHero = todayHeroH.on('change', schedule);
+    const offs = [todayScrollY, todayHeroH, skyLift, skyGate].map((v) => v.on('change', schedule));
     const vv = window.visualViewport;
-    window.addEventListener('resize', schedule, { passive: true });
-    window.addEventListener('orientationchange', schedule, { passive: true });
-    window.addEventListener('pageshow', apply);
-    vv?.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('resize', resized, { passive: true });
+    window.addEventListener('orientationchange', resized, { passive: true });
+    window.addEventListener('pageshow', restored);
+    window.addEventListener('popstate', restored);
+    window.addEventListener('focus', restored);
+    document.addEventListener('visibilitychange', onVisible);
+    vv?.addEventListener('resize', resized, { passive: true });
     vv?.addEventListener('scroll', schedule, { passive: true });
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       applyRef.current = () => {};
-      offScroll();
-      offHero();
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('orientationchange', schedule);
-      window.removeEventListener('pageshow', apply);
-      vv?.removeEventListener('resize', schedule);
+      offs.forEach((off) => off());
+      window.removeEventListener('resize', resized);
+      window.removeEventListener('orientationchange', resized);
+      window.removeEventListener('pageshow', restored);
+      window.removeEventListener('popstate', restored);
+      window.removeEventListener('focus', restored);
+      document.removeEventListener('visibilitychange', onVisible);
+      vv?.removeEventListener('resize', resized);
       vv?.removeEventListener('scroll', schedule);
 
+      root.classList.remove('vy-locked');
       root.style.backgroundColor = prevHtmlBg;
       body.style.backgroundColor = prevBodyBg;
-      if (prevTopVar) root.style.setProperty('--edge-top-background', prevTopVar);
-      else root.style.removeProperty('--edge-top-background');
-      if (prevBottomVar) root.style.setProperty('--edge-bottom-background', prevBottomVar);
-      else root.style.removeProperty('--edge-bottom-background');
-
       if (createdMeta) meta?.remove();
       else if (meta) meta.content = prevMetaContent;
     };
@@ -120,8 +151,8 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   if (!active || typeof document === 'undefined') return null;
   return createPortal(
     <>
-      <div className="edge-top" aria-hidden="true" />
-      <div className="edge-bottom" aria-hidden="true" />
+      <div ref={topRef} className="edge-top" aria-hidden="true" />
+      <div ref={bottomRef} className="edge-bottom" aria-hidden="true" />
     </>,
     document.body,
   );

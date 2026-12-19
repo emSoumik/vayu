@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EdgeChrome } from './EdgeChrome';
 import { acquireBackgroundInert, releaseBackgroundInert, resetDialogInertForTest } from './sheetDialog';
 import { MAP_GROUND, resolveEdgePalette } from './skyPalette';
-import { todayHeroH, todayScrollY } from './skyScroll';
+import { skyGate, skyLift, todayHeroH, todayScrollY } from './skyScroll';
 import { SHEET, COLORS } from '../theme';
 
 describe('EdgeChrome', () => {
@@ -19,6 +19,8 @@ describe('EdgeChrome', () => {
     document.body.style.backgroundColor = 'rgb(4, 5, 6)';
     todayScrollY.set(0);
     todayHeroH.set(400);
+    skyLift.jump(0);
+    skyGate.jump(1);
     resetDialogInertForTest();
   });
 
@@ -55,19 +57,22 @@ describe('EdgeChrome', () => {
       viewportH: window.innerHeight,
       modalOpen: false,
     });
-    expect(document.documentElement.style.getPropertyValue('--edge-top-background')).toBe(expectedToday.top);
-    expect(document.documentElement.style.getPropertyValue('--edge-bottom-background')).toBe(expectedToday.bottom);
+    const top = () => (topStrip as HTMLElement).style.getPropertyValue('--edge-top-background');
+    const bottom = () => (bottomStrip as HTMLElement).style.getPropertyValue('--edge-bottom-background');
+    // One palette, five surfaces: both strips, html, body, theme-color.
+    expect(top()).toBe(expectedToday.top);
+    expect(bottom()).toBe(expectedToday.bottom);
     expect(meta.content).toBe(expectedToday.top);
+    expect(document.documentElement.style.backgroundColor).not.toBe('rgb(1, 2, 3)');
+    expect(document.documentElement).toHaveClass('vy-locked');
 
     rerender(<EdgeChrome active aqi={27} tab="routes" onboarding={false} />);
-    expect(document.documentElement.style.getPropertyValue('--edge-top-background')).toBe(MAP_GROUND.toLowerCase());
-    expect(document.documentElement.style.getPropertyValue('--edge-bottom-background')).toBe(COLORS.white.toLowerCase());
+    expect(top()).toBe(MAP_GROUND.toLowerCase());
+    expect(bottom()).toBe(COLORS.white.toLowerCase());
     expect(meta.content).toBe(MAP_GROUND.toLowerCase());
 
     act(() => acquireBackgroundInert());
-    expect(document.documentElement.style.getPropertyValue('--edge-bottom-background')).toBe(
-      SHEET.surface.background.toLowerCase(),
-    );
+    expect(bottom()).toBe(SHEET.surface.background.toLowerCase());
     act(() => releaseBackgroundInert());
 
     unmount();
@@ -75,9 +80,25 @@ describe('EdgeChrome', () => {
     expect(document.body.querySelector('.edge-bottom')).toBeNull();
     expect(document.documentElement.style.backgroundColor).toBe('rgb(1, 2, 3)');
     expect(document.body.style.backgroundColor).toBe('rgb(4, 5, 6)');
-    expect(document.documentElement.style.getPropertyValue('--edge-top-background')).toBe('');
-    expect(document.documentElement.style.getPropertyValue('--edge-bottom-background')).toBe('');
+    expect(document.documentElement).not.toHaveClass('vy-locked');
     expect(meta.content).toBe('#123456');
+  });
+
+  it('follows the sky while it lifts between tabs, frame by frame', async () => {
+    render(<EdgeChrome active aqi={27} tab="trends" onboarding={false} />);
+    const strip = document.body.querySelector<HTMLElement>('.edge-top')!;
+    const at = (lift: number) =>
+      resolveEdgePalette({ theme: 'calm', aqi: 27, hour: 12, tab: 'trends', onboarding: false, scrollY: 0, heroH: 400, viewportH: window.innerHeight, modalOpen: false, lift, gate: 0 }).top;
+    act(() => {
+      skyGate.jump(0);
+      skyLift.jump(10);
+    });
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(strip.style.getPropertyValue('--edge-top-background')).toBe(at(10));
+    act(() => skyLift.jump(31));
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(strip.style.getPropertyValue('--edge-top-background')).toBe(at(31));
+    expect(at(10)).not.toBe(at(31));
   });
 
   it('does not touch document styles or portal strips when inactive', () => {
