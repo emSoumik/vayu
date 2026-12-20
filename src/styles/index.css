@@ -88,6 +88,21 @@ html.vy-locked body {
   pointer-events: none;
   background: linear-gradient(to bottom, var(--edge-top-background), transparent);
 }
+/* Onboarding is all controls and display type. On iOS a long press on its text or pictures lifts them as a drag preview that follows the
+   finger around the screen, or starts a selection; neither belongs here. Fields stay selectable. */
+.vy-onboarding {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.vy-onboarding * {
+  -webkit-user-drag: none;
+}
+.vy-onboarding :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 h1,
 h2,
 h3 {

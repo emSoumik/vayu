@@ -9,7 +9,7 @@ import { useCopy } from '../copy';
 import { ONBOARDED_KEY } from '../onboardingKey';
 import { AlertsStep } from './AlertsStep';
 import { ONB } from './copy';
-import { useBox, useScrollHint, useVisibleHeight } from './hooks';
+import { useBox, useOverflows, useScrollHint, useVisibleHeight } from './hooks';
 import { LanguageStep } from './LanguageStep';
 import { LiveAir, type LiveReading } from './LiveAir';
 import { BackButton, Cta, ProgressSegments, SkipButton } from './parts';
@@ -48,20 +48,22 @@ function useDevAqi(): number | null {
 function PageScroll({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const more = useScrollHint(ref, []);
+  const scrolls = useOverflows(ref);
   return (
     <div
       ref={ref}
       className="app-scroll"
+      data-scrolls={scrolls ? 'true' : 'false'}
       onScroll={(e) => {
         if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0;
       }}
       style={{
         height: '100%',
         overflowX: 'hidden',
-        overflowY: 'auto',
+        overflowY: scrolls ? 'auto' : 'hidden',
         overscrollBehaviorX: 'none',
         overscrollBehaviorY: 'contain',
-        touchAction: 'pan-y',
+        touchAction: 'pan-y pinch-zoom',
         WebkitOverflowScrolling: 'touch',
         padding: `${SP.xl}px var(--vw-page-x, ${PAGE_X}px) ${SP.lg}px`,
         boxSizing: 'border-box',
@@ -157,6 +159,7 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
   return (
     <motion.div
       ref={root}
+      className="vy-onboarding"
       data-app-content=""
       initial={false}
       exit={{ opacity: 0, transition: { duration: 0.3, ease: EASE } }}

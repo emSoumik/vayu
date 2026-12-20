@@ -11,6 +11,7 @@ import { YOU_COPY } from '../you/copy';
 import { LanguageManagerSheet } from '../you/LanguageSheet';
 import { FLAT } from '../you/surface';
 import { DUR, EASE, PRESS, PRESS_T, RADIUS, SP, TYPE, COLORS, bodyStyle } from '../theme';
+import { useOverflows } from './hooks';
 import { StepHeader } from './parts';
 import type { Tone } from './tone';
 
@@ -24,6 +25,8 @@ export function LanguageStep({ tone, headingRef }: { tone: Tone; headingRef: (el
   const [pct, setPct] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listScrolls = useOverflows(listRef);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -74,11 +77,13 @@ export function LanguageStep({ tone, headingRef }: { tone: Tone; headingRef: (el
       </div>
       <Card style={{ flex: '0 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', padding: 0, marginTop: SP.xl, overflow: 'hidden', ...FLAT }}>
         <div
+          ref={listRef}
           className="app-scroll"
+          data-scrolls={listScrolls ? 'true' : 'false'}
           onScroll={(e) => {
             if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0;
           }}
-          style={{ flex: '1 1 auto', minHeight: 0, overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
+          style={{ flex: '1 1 auto', minHeight: 0, overflowX: 'hidden', overflowY: listScrolls ? 'auto' : 'hidden', overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
         >
           <div role="radiogroup" aria-label={s('v3LangTitle')}>
             {list.map((l, i) => {

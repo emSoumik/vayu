@@ -75,3 +75,22 @@ export function useScrollHint(ref: RefObject<HTMLElement | null>, deps: unknown[
   }, [ref, ...deps]);
   return more;
 }
+
+/**
+ * Whether an element's content is taller than the element. A step whose content fits must not be a scroller at all: iOS lets any
+ * overflow:auto box that overflows by a pixel rubber-band under the finger, so a step that has nothing to scroll would float and drag around.
+ */
+export function useOverflows(ref: RefObject<HTMLElement | null>) {
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setOverflows(el.scrollHeight - el.clientHeight > 1);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    check();
+    return () => ro.disconnect();
+  }, [ref]);
+  return overflows;
+}
