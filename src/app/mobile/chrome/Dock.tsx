@@ -185,10 +185,9 @@ export function Dock({
     if (!cancelled) select(ITEMS[d.index].tab);
   };
 
-  /** Icon position inside tab i's button. */
-  const iconX = (i: number) => {
-    if (i !== shown || g.label <= 0) return (g.s - DOCK_ICON) / 2;
-    const group = DOCK_ICON + LABEL_GAP + Math.min(widest.ws[i] ?? 0, g.label);
+  /** Left edge of tab i's icon-and-name group inside the capsule: the group is centred, but the icon never sits closer to the edge than it does in a disc. */
+  const faceX = (i: number) => {
+    const group = DOCK_ICON + (g.label > 0 ? LABEL_GAP + Math.min(widest.ws[i] ?? 0, g.label) : 0);
     return Math.max((g.s - DOCK_ICON) / 2, (g.cap - group) / 2);
   };
 
@@ -271,7 +270,20 @@ export function Dock({
               className="app-dock-capsule"
               data-lifted={scrub !== null ? 'true' : 'false'}
               data-pressed={pressIdx === shown && scrub === null ? 'true' : 'false'}
-            />
+            >
+              {/* The capsule carries the current tab's icon and name; on a switch it crossfades to the next one while it glides, so light ink
+                  only ever appears on the capsule. */}
+              {ITEMS.map(({ tab: t, Icon }, i) => (
+                <span key={t} className="app-dock-face" data-on={i === shown ? 'true' : 'false'} style={{ transform: `translateX(${faceX(i)}px)` }}>
+                  <Icon size={DOCK_ICON} strokeWidth={2} aria-hidden="true" />
+                  {g.label > 0 && (
+                    <span className="app-dock-label" style={{ maxWidth: g.label }}>
+                      {labels[i]}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </span>
           </motion.span>
           {ITEMS.map(({ tab: t, Icon }, i) => {
             const on = t === tab;
@@ -300,22 +312,9 @@ export function Dock({
                 onPointerEnter={(e) => e.pointerType === 'mouse' && onIntent?.(t)}
                 onFocus={() => onIntent?.(t)}
               >
-                {/* Inside the capsule, icon and name sit as one group centred in it; as a disc, the icon is centred alone. */}
-                <motion.span className="app-dock-icon" initial={false} animate={{ transform: tx(iconX(i)) }} transition={motionOf(GLIDE)}>
-                  <Icon size={DOCK_ICON} strokeWidth={lit ? 2 : 1.75} aria-hidden="true" />
-                </motion.span>
-                {g.label > 0 && (
-                  <motion.span
-                    aria-hidden="true"
-                    className="app-dock-label"
-                    initial={false}
-                    animate={{ transform: tx(iconX(i) + DOCK_ICON + LABEL_GAP) }}
-                    transition={motionOf(GLIDE)}
-                    style={{ maxWidth: g.label }}
-                  >
-                    {labels[i]}
-                  </motion.span>
-                )}
+                <span className="app-dock-icon">
+                  <Icon size={DOCK_ICON} strokeWidth={1.75} aria-hidden="true" />
+                </span>
               </motion.button>
             );
           })}
