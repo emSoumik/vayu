@@ -9,8 +9,8 @@ export const DOCK_H_CSS = 'clamp(56px, calc(14cqi + 8px), 64px)';
 export const DOCK_PAD = 6;
 /** Space between tab slots. */
 export const DOCK_GAP = 4;
-/** Height lost when the dock minimises on scroll. */
-export const DOCK_CONDENSE = 10;
+/** Scale the dock steps back to while minimised on scroll. A transform of the whole pill, so its box, radii and capsule stay concentric and nothing reflows. */
+export const DOCK_MINIMISED = 0.86;
 /** Icon box inside each slot. */
 export const DOCK_ICON = 22;
 /** Icon to label inside the capsule. */

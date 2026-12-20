@@ -1,9 +1,11 @@
 /**
  * The dock: a hugging pill of Liquid Glass with one ink capsule. The capsule holds the current tab's icon and name; the other tabs are quiet icons.
  * Tap a tab and the capsule glides to it; press and slide along the dock and it follows the finger tab by tab, committing on release.
- * Scrolling down minimises it (labels fold away, the capsule becomes a disc); scrolling up restores it.
+ * Scrolling down minimises it (the pill steps back to a smaller scale); scrolling up restores it.
  * At night on an iPhone set to dark, the glass becomes a piece of Vayu's own night sky: the band's night zenith, with its horizon glow as the capsule.
- * Everything is positioned by transform springs from one geometry (dockConfig), so any change can be interrupted mid-flight.
+ * Layout never moves: the shell, track, slots and capsule have fixed sizes from one geometry (dockConfig); a switch, press, minimise, theme or AQI
+ * change only animates transform and opacity. Glides are hardware-accelerated transform strings on springs, so a tap mid-glide retargets from where
+ * the capsule is, with its velocity.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import { motion, useReducedMotion, type Transition } from 'motion/react';
@@ -12,7 +14,7 @@ import { useI18n, type StringKey } from '../../i18n/useI18n';
 import { useDockCondensed, useVirtualKeyboardOpen } from './dockScroll';
 import { dockNight } from './skyPalette';
 import { BODY_FAMILY } from '../theme';
-import { DOCK_CONDENSE, DOCK_ICON, DOCK_LABEL_GAP as LABEL_GAP, DOCK_PAD, TABS, dockBottom, dockGeom, dockHeight, scrubIndex, slotW, slotX, trackW, type Tab } from './dockConfig';
+import { DOCK_ICON, DOCK_MINIMISED, DOCK_LABEL_GAP as LABEL_GAP, DOCK_PAD, TABS, dockBottom, dockGeom, dockHeight, scrubIndex, slotX, trackW, type Tab } from './dockConfig';
 
 const ITEMS: { tab: Tab; key: StringKey; Icon: typeof Sun }[] = [
   { tab: 'today', key: 'tabToday', Icon: Sun },
@@ -23,13 +25,12 @@ const ITEMS: { tab: Tab; key: StringKey; Icon: typeof Sun }[] = [
 
 /** Movement (px) before a press becomes a slide along the dock. */
 const SCRUB_SLOP = 8;
-/** The capsule's glide: critically damped would feel mechanical for a liquid lens; a whisper of bounce reads as a drop settling. */
-const GLIDE: Transition = { type: 'spring', visualDuration: 0.34, bounce: 0.16 };
-/** Size changes (minimise, language): no bounce, a shape should not wobble. */
+/** The capsule's glide: a critically damped spring, ~340ms, no overshoot. Springs retarget with velocity when a second tap lands mid-glide. */
+const GLIDE: Transition = { type: 'spring', visualDuration: 0.34, bounce: 0 };
+/** Minimise and restore. */
 const SHAPE: Transition = { type: 'spring', visualDuration: 0.38, bounce: 0 };
-/** Release after a press: the glass springs back a touch past rest, like gel. */
-const SQUISH: Transition = { type: 'spring', visualDuration: 0.3, bounce: 0.45 };
 const INSTANT: Transition = { duration: 0 };
+const tx = (x: number) => `translateX(${x}px)`;
 
 /** Dev only: ?night=1 shows the night dock in any browser (it is otherwise iOS dark mode in Safari only). */
 const FORCE_NIGHT = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('night') === '1';
@@ -94,7 +95,8 @@ export function Dock({
   const dragRef = useRef<{ id: number; x0: number; active: boolean; left: number; index: number } | null>(null);
   const suppressClickRef = useRef(false);
   const [scrub, setScrub] = useState<number | null>(null);
-  const [pressed, setPressed] = useState(false);
+  /** The tab under a finger that is down but not sliding: its icon and name (and the capsule, if it is the current tab) press in. */
+  const [pressIdx, setPressIdx] = useState<number | null>(null);
 
   const labels = ITEMS.map((it) => s(it.key));
   const widest = useLabelWidths(labels);
@@ -102,11 +104,10 @@ export function Dock({
 
   const active = Math.max(0, TABS.indexOf(tab));
   const shown = scrub ?? active;
-  const fullH = dockHeight(box.w);
-  const h = condensed ? fullH - DOCK_CONDENSE : fullH;
+  const h = dockHeight(box.w);
   // Room for the track: the screen minus page margins on both sides and the shell's own padding.
   const pageX = Math.min(24, Math.max(16, box.w * 0.05));
-  const g = dockGeom(h, widest.widest, box.w - pageX * 2 - DOCK_PAD * 2, condensed);
+  const g = dockGeom(h, widest.widest, box.w - pageX * 2 - DOCK_PAD * 2, false);
   const tw = trackW(g);
   const { night, glow } = useMemo(() => dockNight(aqi), [aqi]);
 
@@ -139,8 +140,9 @@ export function Dock({
     const track = trackRef.current;
     if (!track) return;
     suppressClickRef.current = false;
-    if (!reduce) setPressed(true);
-    dragRef.current = { id: e.pointerId, x0: e.clientX, active: false, left: track.getBoundingClientRect().left, index: active };
+    const left = track.getBoundingClientRect().left;
+    setPressIdx(scrubIndex(e.clientX - left, active, g));
+    dragRef.current = { id: e.pointerId, x0: e.clientX, active: false, left, index: active };
   };
 
   const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
@@ -155,6 +157,7 @@ export function Dock({
         /* capture is best effort */
       }
       setScrub(d.index);
+      setPressIdx(null);
     }
     const next = scrubIndex(e.clientX - d.left, d.index, g);
     if (next !== d.index) {
@@ -170,7 +173,7 @@ export function Dock({
     const d = dragRef.current;
     if (!d || d.id !== e.pointerId) return;
     dragRef.current = null;
-    setPressed(false);
+    setPressIdx(null);
     if (!d.active) return;
     suppressClickRef.current = true;
     try {
@@ -232,9 +235,9 @@ export function Dock({
       <motion.div
         className="app-dock-shell"
         initial={false}
-        animate={{ width: tw + DOCK_PAD * 2, height: h, scale: pressed && scrub === null ? 0.98 : 1 }}
-        transition={reduce ? INSTANT : { width: SHAPE, height: SHAPE, scale: pressed ? { type: 'spring', visualDuration: 0.16, bounce: 0 } : SQUISH }}
-        style={{ pointerEvents: 'auto' }}
+        animate={{ transform: `scale(${condensed ? DOCK_MINIMISED : 1})` }}
+        transition={motionOf(SHAPE)}
+        style={{ width: tw + DOCK_PAD * 2, height: h, pointerEvents: 'auto' }}
       >
         <div
           ref={trackRef}
@@ -256,12 +259,20 @@ export function Dock({
         >
           <motion.span
             aria-hidden="true"
-            className="app-dock-capsule"
-            data-lifted={scrub !== null ? 'true' : 'false'}
+            className="app-dock-glide"
             initial={false}
-            animate={{ x: slotX(shown, shown, g), width: slotW(shown, shown, g), height: g.s, scale: scrub !== null ? 1.05 : 1 }}
+            animate={{ transform: tx(slotX(shown, shown, g)) }}
             transition={motionOf(GLIDE)}
-          />
+            style={{ width: g.cap, height: g.s }}
+          >
+            {/* Keyed under reduced motion: the capsule appears in place with a short fade instead of gliding. */}
+            <span
+              key={reduce ? shown : 'glide'}
+              className="app-dock-capsule"
+              data-lifted={scrub !== null ? 'true' : 'false'}
+              data-pressed={pressIdx === shown && scrub === null ? 'true' : 'false'}
+            />
+          </motion.span>
           {ITEMS.map(({ tab: t, Icon }, i) => {
             const on = t === tab;
             const lit = i === shown;
@@ -277,10 +288,12 @@ export function Dock({
                 aria-label={labels[i]}
                 tabIndex={on ? 0 : -1}
                 data-lit={lit ? 'true' : 'false'}
+                data-pressed={pressIdx === i ? 'true' : 'false'}
                 className="app-dock-item"
                 initial={false}
-                animate={{ x: slotX(i, shown, g), width: slotW(i, shown, g), height: g.s }}
+                animate={{ transform: tx(slotX(i, shown, g)) }}
                 transition={motionOf(GLIDE)}
+                style={{ width: g.s, height: g.s }}
                 onClick={() => select(t)}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 onPointerDown={() => onIntent?.(t)}
@@ -288,7 +301,7 @@ export function Dock({
                 onFocus={() => onIntent?.(t)}
               >
                 {/* Inside the capsule, icon and name sit as one group centred in it; as a disc, the icon is centred alone. */}
-                <motion.span className="app-dock-icon" initial={false} animate={{ x: iconX(i) }} transition={motionOf(GLIDE)}>
+                <motion.span className="app-dock-icon" initial={false} animate={{ transform: tx(iconX(i)) }} transition={motionOf(GLIDE)}>
                   <Icon size={DOCK_ICON} strokeWidth={lit ? 2 : 1.75} aria-hidden="true" />
                 </motion.span>
                 {g.label > 0 && (
@@ -296,7 +309,7 @@ export function Dock({
                     aria-hidden="true"
                     className="app-dock-label"
                     initial={false}
-                    animate={{ x: iconX(i) + DOCK_ICON + LABEL_GAP }}
+                    animate={{ transform: tx(iconX(i) + DOCK_ICON + LABEL_GAP) }}
                     transition={motionOf(GLIDE)}
                     style={{ maxWidth: g.label }}
                   >
