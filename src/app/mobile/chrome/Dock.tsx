@@ -109,6 +109,14 @@ export function Dock({
   const pageX = Math.min(24, Math.max(16, box.w * 0.05));
   const g = dockGeom(h, widest.widest, box.w - pageX * 2 - DOCK_PAD * 2, false);
   const tw = trackW(g);
+  // A new geometry (language, font load, rotation) resizes the shell and capsule in one frame, so the slots must land in that same frame
+  // rather than glide into a dock that has already changed size.
+  const geomKey = `${g.s}|${g.cap}`;
+  const geomRef = useRef(geomKey);
+  const regeom = geomRef.current !== geomKey;
+  useLayoutEffect(() => {
+    geomRef.current = geomKey;
+  }, [geomKey]);
   const { night, glow } = useMemo(() => dockNight(aqi), [aqi]);
 
   const select = (next: Tab) => {
@@ -192,7 +200,7 @@ export function Dock({
   };
 
   const hidden = !framed && keyboardOpen;
-  const motionOf = (t: Transition) => (reduce ? INSTANT : t);
+  const motionOf = (t: Transition) => (reduce || regeom ? INSTANT : t);
 
   return (
     <nav
