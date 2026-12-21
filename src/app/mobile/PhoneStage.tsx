@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
+import { UNDER } from './chrome/under';
 import AppShell from './AppShell';
 
 const PHONE_W = 393;
@@ -76,11 +77,12 @@ export function PhoneStage() {
     return (
       <div
         style={{
-          // Absolute, not fixed: Safari clips a fixed box at its toolbar's top edge and paints a solid block below it, while content of an
-          // absolute box flows on under the glass (see chrome/under.ts). Clipped sideways only, for the tab slides.
-          position: 'absolute',
+          // iOS Safari: absolute, so the page flows on under its glass toolbar (a fixed box is clipped at the toolbar and Safari paints a
+          // solid block below it; see chrome/under.ts). Clipped sideways only, for the tab slides.
+          // Everywhere else fixed: Chrome on Android sizes an absolute root to its full layout height, which runs under its own bottom
+          // toolbar and hid the dock there, while a fixed box is kept inside the visible area as Chrome's bars come and go.
+          ...(UNDER > 0 ? { position: 'absolute', overflowX: 'clip' } : { position: 'fixed', overflow: 'hidden' }),
           inset: 0,
-          overflowX: 'clip',
           overscrollBehavior: 'none',
         }}
       >
