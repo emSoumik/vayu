@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import './styles/index.css';
+import { startPwa } from './pwa';
 
 // Dev-only UI annotation toolbar (agentation.com). Lazy so it never reaches the production bundle.
 // Not on touch screens: its fixed toolbar is what mobile Safari samples for its bars, so on a phone it freezes the status bar colour.
@@ -17,3 +18,5 @@ createRoot(document.getElementById('root')!).render(
     )}
   </StrictMode>,
 );
+
+startPwa();

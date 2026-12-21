@@ -36,6 +36,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in src/pwa.ts, which also checks for a new version whenever the app comes back to the foreground.
+      injectRegister: false,
       includeAssets: ['icons/vayu-icon.svg'],
       manifest: {
         name: 'Vayu · Clear AQI readings, hours ahead',
@@ -48,6 +50,16 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
+        lang: 'en-IN',
+        categories: ['weather', 'health', 'lifestyle'],
+        // Opening Vayu again (an icon, a shortcut, a link) brings back the open window instead of starting a second one.
+        launch_handler: { client_mode: ['navigate-existing', 'auto'] },
+        // Android shows these in its install sheet (narrow on phones, wide on desktop).
+        screenshots: [
+          { src: '/screenshots/today-narrow.webp', sizes: '1170x2532', type: 'image/webp', form_factor: 'narrow', label: 'Today: the air right now and the hours ahead' },
+          { src: '/screenshots/trends-narrow.webp', sizes: '1170x2532', type: 'image/webp', form_factor: 'narrow', label: 'Trends: the next three days and the best time to go out' },
+          { src: '/screenshots/today-wide.webp', sizes: '1920x1200', type: 'image/webp', form_factor: 'wide', label: 'Vayu on a desktop' },
+        ],
         start_url: '/',
         shortcuts: [
           { name: 'Air right now', short_name: 'Today', url: '/?tab=today' },

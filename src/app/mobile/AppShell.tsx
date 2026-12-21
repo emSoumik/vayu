@@ -1,5 +1,5 @@
 /** The app shell ("Sky"): one sky, visited tabs stay mounted, floating glass dock, overlay root. First run shows the Onboarding flow on the same sky. */
-import { Suspense, createElement, lazy, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Suspense, createElement, startTransition, lazy, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useI18n, type StringKey } from '../i18n/useI18n';
 import { OverlayCtx } from './chrome/overlayContext';
@@ -120,6 +120,10 @@ export default function AppShell({ framed }: { framed: boolean }) {
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const [landing, setLanding] = useState(false);
   const prev = useRef<Tab>(readTab());
+  const tabNow = useRef(tab);
+  useEffect(() => {
+    tabNow.current = tab;
+  }, [tab]);
   const first = useRef<Tab>(readTab());
 
   const landTimer = useRef(0);
@@ -138,7 +142,22 @@ export default function AppShell({ framed }: { framed: boolean }) {
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     let idle = 0;
     let timer = 0;
-    const run = () => (['routes', 'trends', 'you'] as const).forEach(prefetchTab);
+    let gone = false;
+    const run = () => {
+      (['routes', 'trends', 'you'] as const).forEach(prefetchTab);
+      // Trends and You also mount now, parked (hidden, no layout or paint): building a tab is what stalled the first tap on it (about five
+      // frames on a 4x-slowed CPU) before its slide could start. Routes waits for its tap: the map is heavy and owns the GPU.
+      void Promise.all([TRENDS.fetch(), YOU.fetch()]).then(
+        () => {
+          if (gone) return;
+          startTransition(() => {
+            setVisited((v) => [...v, ...(['trends', 'you'] as const).filter((t) => !v.includes(t))]);
+            setParked((p) => [...p, ...(['trends', 'you'] as const).filter((t) => !p.includes(t) && t !== tabNow.current)]);
+          });
+        },
+        () => {},
+      );
+    };
     const schedule = () => {
       timer = window.setTimeout(() => {
         if ('requestIdleCallback' in window) idle = window.requestIdleCallback(run, { timeout: 4000 });
@@ -148,6 +167,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
     if (document.readyState === 'complete') schedule();
     else window.addEventListener('load', schedule, { once: true });
     return () => {
+      gone = true;
       window.removeEventListener('load', schedule);
       window.clearTimeout(timer);
       if (idle && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle);
@@ -205,6 +225,13 @@ export default function AppShell({ framed }: { framed: boolean }) {
   const picker = useThemePicker({ tab, setTab });
   const pickerCtx = useMemo(() => ({ aqi, start: picker.start }), [aqi, picker.start]);
   const under = framed ? 0 : UNDER;
+  // A layer that reaches under Safari's toolbar re-declares the bottom offsets, so what it pins above the dock (toasts, notices, sheet
+  // padding) stays where it is on screen instead of dropping by the extra reach.
+  const reachUnder = {
+    ['--vw-edge-bottom' as string]: framed ? '0px' : `calc(max(12px, env(safe-area-inset-bottom, 0px)) + ${under}px)`,
+    ['--vw-dock-bottom' as string]: dockBottom(framed),
+    ['--vw-dock-inset' as string]: 'calc(var(--vw-dock-bottom) + var(--vw-dock-h) + 20px)',
+  };
 
   return (
     <Safe name="Vayu">
@@ -267,7 +294,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
                     style={{
                       position: 'absolute',
                       ...(t === 'routes' ? { inset: 0 } : { top: 0, left: 0, right: 0, bottom: -under }),
-                      ...(t === 'routes' ? null : { ['--vw-dock-inset' as string]: `calc(var(--vw-dock-bottom) + var(--vw-dock-h) + 20px + ${under}px)` }),
+                      ...(t === 'routes' ? null : reachUnder),
                       zIndex: Z.content,
                       pointerEvents: on ? 'auto' : 'none',
                       contentVisibility: !on && parked.includes(t) ? 'hidden' : undefined,
@@ -320,7 +347,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
                 bottom: -under,
                 zIndex: Z.tray,
                 pointerEvents: 'none',
-                ['--vw-edge-bottom' as string]: framed ? '0px' : `calc(max(12px, env(safe-area-inset-bottom, 0px)) + ${under}px)`,
+                ...reachUnder,
               }}
             />
           </div>
