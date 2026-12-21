@@ -2,7 +2,6 @@
  * The dock: a hugging pill of Liquid Glass with one ink capsule. The capsule holds the current tab's icon and name; the other tabs are quiet icons.
  * Tap a tab and the capsule glides to it; press and slide along the dock and it follows the finger tab by tab, committing on release.
  * Scrolling down minimises it (the pill steps back to a smaller scale); scrolling up restores it.
- * On an iPhone set to dark, the glass is the system's dark material: neutral graphite with a frosted capsule, never tinted by the band.
  * Layout never moves: the shell, track, slots and capsule have fixed sizes from one geometry (dockConfig); a switch, press, minimise, theme or AQI
  * change only animates transform and opacity. Glides are hardware-accelerated transform strings on springs, so a tap mid-glide retargets from where
  * the capsule is, with its velocity.
@@ -31,8 +30,6 @@ const SHAPE: Transition = { type: 'spring', visualDuration: 0.38, bounce: 0 };
 const INSTANT: Transition = { duration: 0 };
 const tx = (x: number) => `translateX(${x}px)`;
 
-/** Dev only: ?night=1 shows the night dock in any browser (it is otherwise iOS dark mode in Safari only). */
-const FORCE_NIGHT = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('night') === '1';
 
 /** Width of every tab name in the current language, measured from hidden copies so any script fits. */
 function useLabelWidths(labels: string[]) {
@@ -205,7 +202,6 @@ export function Dock({
       className="app-dock"
       data-framed={framed ? 'true' : 'false'}
       data-condensed={condensed ? 'true' : 'false'}
-      data-night={FORCE_NIGHT ? 'force' : undefined}
       hidden={hidden || undefined}
       {...(hidden ? { inert: '' as unknown as boolean } : {})}
       style={

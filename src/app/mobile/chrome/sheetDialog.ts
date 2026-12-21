@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
+import { readUnder } from './under';
 
 export const SHEET_DISMISS_DISTANCE = 110;
 export const SHEET_DISMISS_VELOCITY = 450;
@@ -151,7 +152,8 @@ export function useCoveredBottom(open: boolean, panel: { current: HTMLElement | 
       if ((vv.scale ?? 1) > 1.05) return;
       const box = panel.current?.parentElement;
       if (!box) return;
-      setCovered(Math.max(0, Math.round(box.getBoundingClientRect().bottom - (vv.offsetTop + vv.height))));
+      // The layer reaches under Safari's toolbar on purpose (chrome/under.ts); only what covers more than that (the keyboard) counts.
+      setCovered(Math.max(0, Math.round(box.getBoundingClientRect().bottom - readUnder(box) - (vv.offsetTop + vv.height))));
     };
     measure();
     vv.addEventListener('resize', measure);

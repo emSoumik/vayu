@@ -17,10 +17,11 @@ export interface EdgeChromeProps {
 
 /**
  * Seamless browser edges (the fixed-strip technique, joshpuckett.me/seamless-mobile-safari). One palette, computed here every frame anything
- * that moves the sky changes, goes to four places: the top strip (fixed, outside every transformed ancestor, so Safari extends its colour
- * behind the status bar), html (top colour: overscroll and Safari's own sampling), body (bottom colour, only ever seen in overscroll) and
+ * that moves the sky changes, goes to the top strip (fixed, outside every transformed ancestor, so Safari extends its colour behind the
+ * status bar and re-samples it live), html and body (bottom colour), --edge-bottom-background (the ground under Safari's toolbar) and
  * theme-color (top colour: Chrome's and the installed app's status bar). There is no bottom strip on purpose: Safari's floating toolbar is
- * glass, and the page itself should show through it, not a band of flat colour.
+ * glass and the page shows through it (chrome/under.ts). html carries the bottom colour, not the top: Safari lays the html colour over its
+ * toolbar as a tint, and the top bar already follows the strip. Checked in the iOS 27 Simulator.
  */
 export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   const theme = useHomeTheme();
@@ -78,12 +79,14 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
       if (top !== lastTop) {
         lastTop = top;
         topRef.current?.style.setProperty('--edge-top-background', top);
-        root.style.backgroundColor = top;
         if (meta && meta.content !== top) meta.content = top;
       }
       if (bottom !== lastBottom) {
         lastBottom = bottom;
+        root.style.backgroundColor = bottom;
         body.style.backgroundColor = bottom;
+        // Also the ground the panes run on under Safari's toolbar (AppShell's under-strip).
+        root.style.setProperty('--edge-bottom-background', bottom);
       }
     };
 
@@ -137,6 +140,7 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
       root.classList.remove('vy-locked');
       root.style.backgroundColor = prevHtmlBg;
       body.style.backgroundColor = prevBodyBg;
+      root.style.removeProperty('--edge-bottom-background');
       if (createdMeta) meta?.remove();
       else if (meta) meta.content = prevMetaContent;
     };

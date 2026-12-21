@@ -76,9 +76,11 @@ export function PhoneStage() {
     return (
       <div
         style={{
-          position: 'fixed',
+          // Absolute, not fixed: Safari clips a fixed box at its toolbar's top edge and paints a solid block below it, while content of an
+          // absolute box flows on under the glass (see chrome/under.ts). Clipped sideways only, for the tab slides.
+          position: 'absolute',
           inset: 0,
-          overflow: 'hidden',
+          overflowX: 'clip',
           overscrollBehavior: 'none',
         }}
       >

@@ -21,7 +21,7 @@ body,
 }
 html {
   color-scheme: only light;
-  background-color: var(--edge-top-background, #f3f5f9);
+  background-color: var(--edge-bottom-background, #f3f5f9);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;

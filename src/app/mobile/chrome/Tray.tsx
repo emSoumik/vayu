@@ -11,6 +11,7 @@ import { elementScale } from '../measure';
 import { velocityOf, type Sample } from '../routes/sheetMath';
 import { handleSheetKeyDown, shouldDismissSheet, useCoveredBottom, useSheetModal } from './sheetDialog';
 import { OverlayCtx } from './overlayContext';
+import { readUnder } from './under';
 import { DUR, EASE_DRAWER, PRESS, PRESS_T, SHEET, SP, COLORS, bodyStyle, displayStyle } from '../theme';
 
 export function Overlay({ children }: { children: ReactNode }) {
@@ -55,13 +56,16 @@ export function Tray({
   const covered = depth > 0;
   const coveredBottom = useCoveredBottom(open && !covered, panel);
   const [overlayH, setOverlayH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 852));
+  const [under, setUnder] = useState(0);
   const [scrolled, setScrolled] = useState(false);
 
   useLayoutEffect(() => {
     const el = root ?? panel.current?.parentElement;
     if (!el) return;
     const read = () => {
-      const h = el.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 852);
+      const u = readUnder(el);
+      const h = el.clientHeight ? el.clientHeight - u : typeof window !== 'undefined' ? window.innerHeight : 852;
+      setUnder(u);
       setOverlayH(h);
     };
     read();
@@ -157,7 +161,7 @@ export function Tray({
     };
   }, [open, covered, reduce, dragY, effectiveH, onClose]);
 
-  const out = reduce ? { opacity: 0 } : { y: effectiveH, transition: { duration: DUR.sheetOut, ease: EASE_DRAWER } };
+  const out = reduce ? { opacity: 0 } : { y: effectiveH + under, transition: { duration: DUR.sheetOut, ease: EASE_DRAWER } };
   return (
     <AnimatePresence>
       {open && (
@@ -193,7 +197,7 @@ export function Tray({
             onDragEnd={(_, info) => {
               if (shouldDismissSheet(info.offset.y, info.velocity.y, effectiveH)) onClose();
             }}
-            initial={reduce ? { opacity: 0 } : { y: effectiveH }}
+            initial={reduce ? { opacity: 0 } : { y: effectiveH + under }}
             animate={reduce ? { opacity: 1 } : { y: 0, scale: 1 - 0.04 * depth, opacity: covered ? 0.6 : 1, transition: { duration: DUR.sheetIn, ease: EASE_DRAWER } }}
             exit={out}
             style={{
@@ -202,7 +206,8 @@ export function Tray({
               right: 0,
               bottom: coveredBottom,
               zIndex: z + 1,
-              height: effectiveH,
+              // The visible sheet plus the part that runs on under Safari's toolbar; its bottom padding (--vw-edge-bottom) grows by the same.
+              height: effectiveH + under,
               maxWidth: 560,
               marginInline: 'auto',
               maxHeight: coveredBottom > 0 ? 'calc(100% - var(--vw-edge-top, 12px) - 8px)' : 'calc(100% - var(--vw-top, 24px))',

@@ -15,6 +15,7 @@ import { ONBOARDED_KEY } from './onboardingKey';
 import { Safe } from './chrome/Safe';
 import { Today } from './today/Today';
 import { LanguageSyncPill } from './chrome/LanguageSyncPill';
+import { UNDER } from './chrome/under';
 import { DUR, EASE, INNER_FILL, PAGE_X, SP, COLORS, Z, ensureFonts } from './theme';
 // Lazy + boundary: a half-edited file in one of these must not blank the whole app.
 const Onboarding = lazy(() => import('./onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
@@ -203,6 +204,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
   // Home theme picker: You opens a live preview on Today; Choose saves it and raises the Undo toast.
   const picker = useThemePicker({ tab, setTab });
   const pickerCtx = useMemo(() => ({ aqi, start: picker.start }), [aqi, picker.start]);
+  const under = framed ? 0 : UNDER;
 
   return (
     <Safe name="Vayu">
@@ -213,8 +215,10 @@ export default function AppShell({ framed }: { framed: boolean }) {
             style={{
               position: 'absolute',
               inset: 0,
-              overflow: 'hidden',
+              // Clipped sideways only on a phone: the panes and sheets reach on below the screen, under Safari's toolbar.
+              ...(framed ? { overflow: 'hidden' } : { overflowX: 'clip' }),
               isolation: 'isolate',
+              ['--vy-under' as string]: `${under}px`,
               containerType: 'size',
               ['--sky-text' as string]: COLORS.ink,
               background: COLORS.ground,
@@ -238,6 +242,11 @@ export default function AppShell({ framed }: { framed: boolean }) {
           >
             <EdgeChrome active={!framed} aqi={aqi} tab={tab} onboarding={onboarding} />
             <GlassStyles />
+            {/* The ground under Safari's toolbar: the panes run on below the screen (chrome/under.ts), and between their content this shows,
+                in the same bottom colour the page has above it. */}
+            {under > 0 && (
+              <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: under, background: 'var(--edge-bottom-background)', pointerEvents: 'none' }} />
+            )}
             <Sky aqi={aqi} tab={onboarding ? 0 : at} follow={followToday} />
             {!onboarding &&
               visited.map((t) => {
@@ -255,7 +264,14 @@ export default function AppShell({ framed }: { framed: boolean }) {
                     onAnimationComplete={() => {
                       if (!on) setParked((p) => (p.includes(t) ? p : [...p, t]));
                     }}
-                    style={{ position: 'absolute', inset: 0, zIndex: Z.content, pointerEvents: on ? 'auto' : 'none', contentVisibility: !on && parked.includes(t) ? 'hidden' : undefined }}
+                    style={{
+                      position: 'absolute',
+                      ...(t === 'routes' ? { inset: 0 } : { top: 0, left: 0, right: 0, bottom: -under }),
+                      ...(t === 'routes' ? null : { ['--vw-dock-inset' as string]: `calc(var(--vw-dock-bottom) + var(--vw-dock-h) + 20px + ${under}px)` }),
+                      zIndex: Z.content,
+                      pointerEvents: on ? 'auto' : 'none',
+                      contentVisibility: !on && parked.includes(t) ? 'hidden' : undefined,
+                    }}
                   >
                     {render(t)}
                   </motion.div>
@@ -294,7 +310,19 @@ export default function AppShell({ framed }: { framed: boolean }) {
               )}
             </AnimatePresence>
             {!onboarding && <ToastHost toast={picker.toast} onDismiss={picker.dismissToast} framed={framed} />}
-            <div ref={setOverlay} style={{ position: 'absolute', inset: 0, zIndex: Z.tray, pointerEvents: 'none' }} />
+            <div
+              ref={setOverlay}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: -under,
+                zIndex: Z.tray,
+                pointerEvents: 'none',
+                ['--vw-edge-bottom' as string]: framed ? '0px' : `calc(max(12px, env(safe-area-inset-bottom, 0px)) + ${under}px)`,
+              }}
+            />
           </div>
           </ThemePickerCtx.Provider>
         </OverlayCtx.Provider>
