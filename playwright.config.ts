@@ -6,12 +6,18 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
+    // The service worker would answer requests before page.route() can mock them.
+    serviceWorkers: 'block',
   },
+  // The production build, as it ships: no on-demand compiling of lazy tabs, and no /api functions (the app falls back to labelled
+  // demo data, which the smoke tests rely on).
+  retries: process.env.CI ? 1 : 0,
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173',
+    command:
+      'npx vite build --logLevel warn && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
-    timeout: 120000,
+    timeout: 180000,
   },
   projects: [
     {

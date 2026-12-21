@@ -1,5 +1,11 @@
 /** Layout hooks for the first-run flow. */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 
 /** Live content-box size of an element. */
 export function useBox(ref: RefObject<HTMLElement | null>) {
@@ -7,7 +13,12 @@ export function useBox(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setBox({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
+    const ro = new ResizeObserver(([e]) =>
+      setBox({
+        w: Math.round(e.contentRect.width),
+        h: Math.round(e.contentRect.height),
+      }),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);
@@ -15,8 +26,20 @@ export function useBox(ref: RefObject<HTMLElement | null>) {
 }
 
 /** Height of the part of the shell the user can actually see: the shell box, or the visual viewport when the on-screen keyboard shrinks it (iOS does not resize the layout viewport). */
+/** A text field has focus, so a software keyboard may be up. */
+function editing() {
+  const el = document.activeElement;
+  return (
+    el instanceof HTMLElement &&
+    (el.isContentEditable || el.matches('input, textarea, select'))
+  );
+}
+
 export function useVisibleHeight(ref: RefObject<HTMLElement | null>) {
-  const [state, setState] = useState<{ h: number | null; keyboard: boolean }>({ h: null, keyboard: false });
+  const [state, setState] = useState<{ h: number | null; keyboard: boolean }>({
+    h: null,
+    keyboard: false,
+  });
   useLayoutEffect(() => {
     const host = ref.current?.parentElement;
     if (!host) return;
@@ -29,7 +52,9 @@ export function useVisibleHeight(ref: RefObject<HTMLElement | null>) {
       if (h > 0) {
         setState({
           h: Math.round(h),
-          keyboard: scale <= 1.05 && box > 0 && vvh > 0 && vvh < box - 120,
+          // A short visible area alone isn't a keyboard: a framed phone in a short desktop window is taller than the window too.
+          keyboard:
+            editing() && scale <= 1.05 && box > 0 && vvh > 0 && vvh < box - 120,
         });
       }
     };
@@ -50,13 +75,17 @@ export function useVisibleHeight(ref: RefObject<HTMLElement | null>) {
 }
 
 /** True once content is taller than its scroller and not yet scrolled to the end (drives the bottom fade). */
-export function useScrollHint(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
+export function useScrollHint(
+  ref: RefObject<HTMLElement | null>,
+  deps: unknown[],
+) {
   const [more, setMore] = useState(false);
   const raf = useRef(0);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const check = () => setMore(el.scrollHeight - el.clientHeight - el.scrollTop > 6);
+    const check = () =>
+      setMore(el.scrollHeight - el.clientHeight - el.scrollTop > 6);
     const ro = new ResizeObserver(check);
     ro.observe(el);
     Array.from(el.children).forEach((c) => ro.observe(c));
