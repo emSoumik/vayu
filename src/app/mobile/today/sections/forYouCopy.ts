@@ -22,16 +22,36 @@ const TABLE = {
   vStayIn: { en: 'Stay in', hi: 'घर पर', kn: 'ಒಳಗಿರಿ' },
 
   /* Strip as one button: what it reads out and what it opens. */
-  stripAria: { en: 'For you: walk {walk}, windows {windows}, mask {mask}, sensitive groups {sensitive}. Opens details.', hi: 'आपके लिए: टहलना {walk}, खिड़कियाँ {windows}, मास्क {mask}, संवेदनशील लोग {sensitive}। विवरण खोलता है।', kn: 'ನಿಮಗಾಗಿ: ನಡಿಗೆ {walk}, ಕಿಟಕಿ {windows}, ಮಾಸ್ಕ್ {mask}, ಸೂಕ್ಷ್ಮ ವರ್ಗ {sensitive}. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.' },
-  stripNone: { en: 'For you: no advice for this hour. Opens details.', hi: 'आपके लिए: इस घंटे की कोई सलाह नहीं। विवरण खोलता है।', kn: 'ನಿಮಗಾಗಿ: ಈ ಗಂಟೆಗೆ ಸಲಹೆ ಇಲ್ಲ. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.' },
+  stripAria: {
+    en: 'For you: walk {walk}, windows {windows}, mask {mask}, sensitive groups {sensitive}. Opens details.',
+    hi: 'आपके लिए: टहलना {walk}, खिड़कियाँ {windows}, मास्क {mask}, संवेदनशील लोग {sensitive}। विवरण खोलता है।',
+    kn: 'ನಿಮಗಾಗಿ: ನಡಿಗೆ {walk}, ಕಿಟಕಿ {windows}, ಮಾಸ್ಕ್ {mask}, ಸೂಕ್ಷ್ಮ ವರ್ಗ {sensitive}. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.',
+  },
+  stripNone: {
+    en: 'For you: no advice for this hour. Opens details.',
+    hi: 'आपके लिए: इस घंटे की कोई सलाह नहीं। विवरण खोलता है।',
+    kn: 'ನಿಮಗಾಗಿ: ಈ ಗಂಟೆಗೆ ಸಲಹೆ ಇಲ್ಲ. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.',
+  },
 
   today: { en: 'Today', hi: 'आज', kn: 'ಇಂದು' },
   days3: { en: '3 days', hi: '3 दिन', kn: '3 ದಿನ' },
-  days3Aria: { en: 'See the next 3 days in Trends', hi: 'ट्रेंड्स में अगले 3 दिन देखें', kn: 'ಟ್ರೆಂಡ್ಸ್‌ನಲ್ಲಿ ಮುಂದಿನ 3 ದಿನ ನೋಡಿ' },
+  days3Aria: {
+    en: 'See the next 3 days in Trends',
+    hi: 'ट्रेंड्स में अगले 3 दिन देखें',
+    kn: 'ಟ್ರೆಂಡ್ಸ್‌ನಲ್ಲಿ ಮುಂದಿನ 3 ದಿನ ನೋಡಿ',
+  },
   next3: { en: 'Next 3 days', hi: 'अगले 3 दिन', kn: 'ಮುಂದಿನ 3 ದಿನ' },
   inAir: { en: 'In the air', hi: 'हवा में', kn: 'ಗಾಳಿಯಲ್ಲಿ' },
-  more: { en: 'Trends and details', hi: 'ट्रेंड्स और विवरण', kn: 'ಟ್ರೆಂಡ್ಸ್ ಮತ್ತು ವಿವರಗಳು' },
-  guideBar: { en: '{share}% of the guide value', hi: 'मानक मान का {share}%', kn: 'ಮಾರ್ಗಸೂಚಿ ಮೌಲ್ಯದ {share}%' },
+  more: {
+    en: 'Trends and details',
+    hi: 'ट्रेंड्स और विवरण',
+    kn: 'ಟ್ರೆಂಡ್ಸ್ ಮತ್ತು ವಿವರಗಳು',
+  },
+  guideBar: {
+    en: '{share}% of the guide value',
+    hi: 'मानक मान का {share}%',
+    kn: 'ಮಾರ್ಗಸೂಚಿ ಮೌಲ್ಯದ {share}%',
+  },
 } as const;
 
 export type UKey = keyof typeof TABLE;

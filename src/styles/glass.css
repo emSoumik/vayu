@@ -17,12 +17,15 @@
     rgb(255 255 255 / 0.18) 70%,
     rgb(255 255 255 / 0.85) 100%
   );
-  --dock-sheen: radial-gradient(120% 90% at 30% -30%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 62%);
+  --dock-sheen: radial-gradient(
+    120% 90% at 30% -30%,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0) 62%
+  );
   --dock-glow-in: rgb(255 255 255 / 0.5);
   /* Short on purpose: it fades out before the bottom edge strip, which would otherwise cut it with a hard line. */
   --dock-shadow:
-    0 4px 14px -6px rgb(30 60 120 / 0.34),
-    0 1px 3px rgb(30 60 120 / 0.1);
+    0 4px 14px -6px rgb(30 60 120 / 0.34), 0 1px 3px rgb(30 60 120 / 0.1);
   --dock-icon: rgb(16 22 43 / 0.6);
   --dock-cap: linear-gradient(180deg, #252c47 0%, #10162b 58%);
   --dock-cap-ink: #ffffff;
@@ -169,7 +172,8 @@
   .app-dock-item:focus-visible {
     outline: none;
   }
-  .app-dock-track:has(.app-dock-item[data-lit='true']:focus-visible) .app-dock-capsule {
+  .app-dock-track:has(.app-dock-item[data-lit='true']:focus-visible)
+    .app-dock-capsule {
     outline: 2px solid var(--dock-focus);
     outline-offset: 2px;
   }
@@ -223,7 +227,9 @@
   text-overflow: ellipsis;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   .app-dock-shell {
     background: var(--dock-solid);
   }
@@ -283,7 +289,9 @@
     0 6px 18px -8px rgb(16 22 43 / 0.22);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   .app-glass-surface,
   .app-glass-btn {
     background: rgb(255 255 255 / 0.96) !important;

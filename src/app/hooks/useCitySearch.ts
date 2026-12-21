@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '../i18n/strings';
 import { searchPlaceHits } from '../lib/geo/places';
-import {
-  meetsMinQuery,
-  searchPlaces,
-  type GeoPlace,
-} from '../lib/geo/search';
+import { meetsMinQuery, searchPlaces, type GeoPlace } from '../lib/geo/search';
 
 export const CITY_SEARCH_DEBOUNCE_MS = 200;
 
@@ -53,10 +49,18 @@ export function useCitySearch(
     if (!active) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const cities = () => searchPlaces(q, { signal: controller.signal, lang, home });
+      const cities = () =>
+        searchPlaces(q, { signal: controller.signal, lang, home });
       const request =
         scope === 'any'
-          ? searchPlaceHits(q, { signal: controller.signal, lang, near: nearLat != null && nearLng != null ? { latitude: nearLat, longitude: nearLng } : null }).catch((e: unknown) => {
+          ? searchPlaceHits(q, {
+              signal: controller.signal,
+              lang,
+              near:
+                nearLat != null && nearLng != null
+                  ? { latitude: nearLat, longitude: nearLng }
+                  : null,
+            }).catch((e: unknown) => {
               if (controller.signal.aborted) throw e;
               return cities();
             })
@@ -87,7 +91,14 @@ export function useCitySearch(
     setAttempt((n) => n + 1);
   }, []);
 
-  if (!active) return { results: [], loading: false, error: null, previous: lastOk, retry };
+  if (!active)
+    return {
+      results: [],
+      loading: false,
+      error: null,
+      previous: lastOk,
+      retry,
+    };
   const current = state?.key === key ? state : null;
   return {
     results: current?.results ?? [],

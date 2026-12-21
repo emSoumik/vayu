@@ -14,7 +14,12 @@ const BG_DETAILS_LABEL = {
 } as const;
 
 function bgLabel(lang: string, pct: number): string {
-  const tpl = lang === 'hi' ? BG_DETAILS_LABEL.hi : lang === 'kn' ? BG_DETAILS_LABEL.kn : BG_DETAILS_LABEL.en;
+  const tpl =
+    lang === 'hi'
+      ? BG_DETAILS_LABEL.hi
+      : lang === 'kn'
+        ? BG_DETAILS_LABEL.kn
+        : BG_DETAILS_LABEL.en;
   return tpl.replace('{pct}', String(pct));
 }
 
@@ -37,7 +42,8 @@ export function LanguageSyncPill() {
           position: 'absolute',
           left: 0,
           right: 0,
-          bottom: 'calc(var(--vw-dock-bottom, 24px) + var(--vw-dock-h, 62px) + 12px)',
+          bottom:
+            'calc(var(--vw-dock-bottom, 24px) + var(--vw-dock-h, 62px) + 12px)',
           zIndex: Z.syncPill,
           display: 'flex',
           justifyContent: 'center',
@@ -49,8 +55,15 @@ export function LanguageSyncPill() {
             <motion.div
               key={code}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: DUR.swapIn, ease: EASE } }}
-              exit={{ opacity: 0, transition: { duration: DUR.swapOut, ease: EASE } }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: DUR.swapIn, ease: EASE },
+              }}
+              exit={{
+                opacity: 0,
+                transition: { duration: DUR.swapOut, ease: EASE },
+              }}
             >
               <Glass
                 radius={999}
@@ -69,8 +82,20 @@ export function LanguageSyncPill() {
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                <Download size={14} color={COLORS.accent} aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <Download
+                  size={14}
+                  color={COLORS.accent}
+                  aria-hidden="true"
+                  style={{ flexShrink: 0 }}
+                />
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   <span lang={code}>{info.native}</span>
                   {' · '}
                   {bgLabel(lang, state.pct)}
@@ -90,9 +115,17 @@ export function LanguageSyncPill() {
                 >
                   <motion.span
                     initial={{ scaleX: 0.05 }}
-                    animate={{ scaleX: Math.max(0.08, Math.min(1, state.pct / 100)) }}
+                    animate={{
+                      scaleX: Math.max(0.08, Math.min(1, state.pct / 100)),
+                    }}
                     transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-                    style={{ display: 'block', height: '100%', width: '100%', transformOrigin: '0% 50%', background: COLORS.accent }}
+                    style={{
+                      display: 'block',
+                      height: '100%',
+                      width: '100%',
+                      transformOrigin: '0% 50%',
+                      background: COLORS.accent,
+                    }}
                   />
                 </span>
               </Glass>

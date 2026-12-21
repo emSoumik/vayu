@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_GAP, TABS, dockGeom, dockHeight, scrubIndex, slotW, slotX, trackW } from './dockConfig';
+import {
+  DOCK_GAP,
+  TABS,
+  dockGeom,
+  dockHeight,
+  scrubIndex,
+  slotW,
+  slotX,
+  trackW,
+} from './dockConfig';
 
 describe('dock geometry', () => {
   it('scales height with width and clamps to 56..64', () => {
@@ -10,7 +19,12 @@ describe('dock geometry', () => {
 
   it('keeps the dock the same width whichever tab holds the capsule', () => {
     const g = dockGeom(64, 48, 400, false);
-    const widths = TABS.map((_, a) => TABS.map((__, i) => slotX(i, a, g) + slotW(i, a, g)).reduce((m, v) => Math.max(m, v), 0));
+    const widths = TABS.map((_, a) =>
+      TABS.map((__, i) => slotX(i, a, g) + slotW(i, a, g)).reduce(
+        (m, v) => Math.max(m, v),
+        0,
+      ),
+    );
     expect(new Set(widths).size).toBe(1);
     expect(widths[0]).toBe(trackW(g));
   });

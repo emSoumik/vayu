@@ -135,8 +135,12 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     (target: 'start' | 'end', point: LocationPoint, prefix?: string) => {
       void reverseLocality(point.lat, point.lng, { lang }).then((here) => {
         if (!here || !mountedRef.current) return;
-        const named = { ...point, name: prefix ? `${prefix} · ${here.name}` : here.name };
-        const same = (cur: LocationPoint | null) => (cur && cur.lat === point.lat && cur.lng === point.lng ? named : cur);
+        const named = {
+          ...point,
+          name: prefix ? `${prefix} · ${here.name}` : here.name,
+        };
+        const same = (cur: LocationPoint | null) =>
+          cur && cur.lat === point.lat && cur.lng === point.lng ? named : cur;
         if (target === 'start') setOriginOverride(same);
         else setDestinationOverride(same);
       });

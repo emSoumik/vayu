@@ -16,11 +16,17 @@ export function useWarmPlaces(places: SavedPlace[], activeId: string) {
   const warmed = useRef(new Map<string, number>());
   const active = useRef(activeId);
   active.current = activeId;
-  const key = places.map((p) => `${p.id}@${p.latitude},${p.longitude}`).join('|');
+  const key = places
+    .map((p) => `${p.id}@${p.latitude},${p.longitude}`)
+    .join('|');
 
   useEffect(() => {
     if (prefs.sampleData || !navigator.onLine) return;
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    if (
+      (navigator as Navigator & { connection?: { saveData?: boolean } })
+        .connection?.saveData
+    )
+      return;
     const ctrl = new AbortController();
     const timer = window.setTimeout(async () => {
       for (const p of places) {
@@ -34,7 +40,12 @@ export function useWarmPlaces(places: SavedPlace[], activeId: string) {
         }
         warmed.current.set(k, Date.now());
         await loadAirHistory(
-          { id: p.id, name: p.name, latitude: p.latitude, longitude: p.longitude },
+          {
+            id: p.id,
+            name: p.name,
+            latitude: p.latitude,
+            longitude: p.longitude,
+          },
           { signal: ctrl.signal },
         ).catch(() => undefined);
       }

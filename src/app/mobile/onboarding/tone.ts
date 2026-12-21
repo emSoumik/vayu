@@ -18,6 +18,10 @@ export function useTone(aqi: number | null): Tone {
   const theme = useHomeTheme();
   const hour = useSkyHour();
   return arcText(aqi, theme, hour) === '#FFFFFF'
-    ? { ink: '#FFFFFF', ink2: 'rgba(255,255,255,0.94)', shadow: '0 1px 2px rgba(10,25,60,0.35)' }
+    ? {
+        ink: '#FFFFFF',
+        ink2: 'rgba(255,255,255,0.94)',
+        shadow: '0 1px 2px rgba(10,25,60,0.35)',
+      }
     : { ink: COLORS.ink, ink2: 'rgba(16,22,43,0.88)', shadow: 'none' };
 }

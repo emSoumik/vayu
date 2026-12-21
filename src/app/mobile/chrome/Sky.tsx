@@ -4,12 +4,24 @@
  *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
  *  horizon: one sky lit by the local hour and coloured by the air (see HORIZON, LIGHT).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { animate, motion, useReducedMotion, useTransform } from 'motion/react';
 import { EASE_DRAWER, COLORS, bandIndex, rgbaHex } from '../theme';
 import { skyLift, useSkyFollow } from './skyScroll';
 import { getGrainUrl } from './skyGrain';
-import { HOME_THEMES, useHomeTheme, useThemePreview, type HomeTheme } from '../themes/store';
+import {
+  HOME_THEMES,
+  useHomeTheme,
+  useThemePreview,
+  type HomeTheme,
+} from '../themes/store';
 import { useSkyHour } from './skyClock';
 import {
   AURA_H,
@@ -36,7 +48,10 @@ const BREATH_MS = 14_000;
 const bloomPhase = () => `-${Math.round(performance.now() % BREATH_MS)}ms`;
 
 const FILL_ABS = { position: 'absolute', inset: 0 } as const;
-const MASK_EDGE = { WebkitMaskImage: TOP_EDGE_MASK, maskImage: TOP_EDGE_MASK } as const;
+const MASK_EDGE = {
+  WebkitMaskImage: TOP_EDGE_MASK,
+  maskImage: TOP_EDGE_MASK,
+} as const;
 
 function LiveHorizonBackdrop({ band }: { band: number }) {
   const now = useSkyHour();
@@ -56,11 +71,20 @@ export const SKY_FADE_EASE = [0.45, 0, 0.25, 1] as const;
 const SKY_FADE_CSS = `cubic-bezier(${SKY_FADE_EASE.join(', ')})`;
 
 /** A new band fades in over the old one (opacity only), so a new place's sky arrives in the same 450 ms the top strip takes. */
-function BandFade({ band, ms, children }: { band: number; ms: number; children: (band: number) => ReactNode }) {
+function BandFade({
+  band,
+  ms,
+  children,
+}: {
+  band: number;
+  ms: number;
+  children: (band: number) => ReactNode;
+}) {
   const [layers, setLayers] = useState(() => [{ band, id: 0 }]);
   const top = layers[layers.length - 1];
   if (top.band !== band) {
-    const next = ms > 0 ? [top, { band, id: top.id + 1 }] : [{ band, id: top.id + 1 }];
+    const next =
+      ms > 0 ? [top, { band, id: top.id + 1 }] : [{ band, id: top.id + 1 }];
     setLayers(next);
     return null;
   }
@@ -75,7 +99,9 @@ function BandFade({ band, ms, children }: { band: number; ms: number; children: 
             initial={fresh ? { opacity: 0 } : false}
             animate={{ opacity: 1 }}
             transition={{ duration: ms / 1000, ease: SKY_FADE_EASE }}
-            onAnimationComplete={fresh ? () => setLayers((ls) => ls.slice(-1)) : undefined}
+            onAnimationComplete={
+              fresh ? () => setLayers((ls) => ls.slice(-1)) : undefined
+            }
           >
             {children(l.band)}
           </motion.div>
@@ -85,28 +111,64 @@ function BandFade({ band, ms, children }: { band: number; ms: number; children: 
   );
 }
 
-export const SkyBackdrop = memo(function SkyBackdrop({ theme, band, still = false, hour, active = true }: { theme: HomeTheme; band: number; still?: boolean; hour?: number; active?: boolean }) {
+export const SkyBackdrop = memo(function SkyBackdrop({
+  theme,
+  band,
+  still = false,
+  hour,
+  active = true,
+}: {
+  theme: HomeTheme;
+  band: number;
+  still?: boolean;
+  hour?: number;
+  active?: boolean;
+}) {
   // Fixed at mount: recomputing it on a re-render would shift the running breath.
   const [phase] = useState(bloomPhase);
   if (theme === 'horizon') {
-    return hour == null
-      ? <LiveHorizonBackdrop band={band} />
-      : <div style={{ ...FILL_ABS, background: horizonBg(band, hour) }} />;
+    return hour == null ? (
+      <LiveHorizonBackdrop band={band} />
+    ) : (
+      <div style={{ ...FILL_ABS, background: horizonBg(band, hour) }} />
+    );
   }
   if (theme === 'bloom') {
-    const play = { animationPlayState: still || !active ? 'paused' : 'var(--sky-play, running)' } as const;
+    const play = {
+      animationPlayState:
+        still || !active ? 'paused' : 'var(--sky-play, running)',
+    } as const;
     return (
       <>
         <div style={{ ...FILL_ABS, background: bloomFieldBaseBg(band) }} />
-        <div data-bloom-glow="" style={{ ...FILL_ABS, ...MASK_EDGE, background: bloomHaloBg(band) }} />
-        <div data-bloom-glow="" className={still ? undefined : 'sky-bloom'} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: AURA_H + '%', ...MASK_EDGE, ...play, animationDelay: still ? undefined : phase, background: bloomAuraBg(band) }} />
+        <div
+          data-bloom-glow=""
+          style={{ ...FILL_ABS, ...MASK_EDGE, background: bloomHaloBg(band) }}
+        />
+        <div
+          data-bloom-glow=""
+          className={still ? undefined : 'sky-bloom'}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            height: AURA_H + '%',
+            ...MASK_EDGE,
+            ...play,
+            animationDelay: still ? undefined : phase,
+            background: bloomAuraBg(band),
+          }}
+        />
       </>
     );
   }
   return (
     <>
       <div style={{ ...FILL_ABS, background: calmBgBase(band) }} />
-      <div style={{ ...FILL_ABS, ...MASK_EDGE, background: calmAccentBg(band) }} />
+      <div
+        style={{ ...FILL_ABS, ...MASK_EDGE, background: calmAccentBg(band) }}
+      />
     </>
   );
 });
@@ -123,14 +185,24 @@ function HorizonFade({ band, tab }: { band: number; tab: number }) {
         zIndex: 1000,
         opacity: tab === 0 ? 0 : 1,
         transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)',
-        background: skyDark(hour, band) ? down(COLORS.ground, 20, 34, 0, 1) : down(COLORS.ground, 36, 58, 0, 1),
+        background: skyDark(hour, band)
+          ? down(COLORS.ground, 20, 34, 0, 1)
+          : down(COLORS.ground, 36, 58, 0, 1),
       }}
     />
   );
 }
 
 /** follow: Today is showing, so its scroll drives the sky (see skyScroll.ts). */
-export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?: number; follow?: boolean }) {
+export function Sky({
+  aqi,
+  tab = 0,
+  follow = false,
+}: {
+  aqi: number | null;
+  tab?: number;
+  follow?: boolean;
+}) {
   const theme = useHomeTheme();
   const previewing = useThemePreview() !== null;
   const reduce = useReducedMotion();
@@ -185,7 +257,9 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
       prevTheme: themeChanged ? skyState.theme : skyState.prevTheme,
       warmed: nextWarmed,
       zCounter: nextZ,
-      zOrder: themeChanged ? { ...skyState.zOrder, [theme]: nextZ } : skyState.zOrder,
+      zOrder: themeChanged
+        ? { ...skyState.zOrder, [theme]: nextZ }
+        : skyState.zOrder,
     };
     setSkyState(activeState);
   }
@@ -193,14 +267,48 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
   const { warmed, prevTheme, zOrder } = activeState;
 
   const grainUrl = useMemo(getGrainUrl, []);
-  const fadeMs = !settled || reduce ? 0 : themeChanged || previewing ? SKY_FADE_THEME_MS : SKY_FADE_BAND_MS;
+  const fadeMs =
+    !settled || reduce
+      ? 0
+      : themeChanged || previewing
+        ? SKY_FADE_THEME_MS
+        : SKY_FADE_BAND_MS;
 
   return (
     // --sky-play: the slow drifts stop while another tab covers or lifts the sky.
-    <div aria-hidden="true" data-sky-lifted={tab === 0 ? undefined : ''} style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: COLORS.ground, pointerEvents: 'none', ['--sky-play' as string]: tab === 0 ? 'running' : 'paused' }}>
-      <motion.div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%', y: liftY }}>
+    <div
+      aria-hidden="true"
+      data-sky-lifted={tab === 0 ? undefined : ''}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        background: COLORS.ground,
+        pointerEvents: 'none',
+        ['--sky-play' as string]: tab === 0 ? 'running' : 'paused',
+      }}
+    >
+      <motion.div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          height: '100%',
+          y: liftY,
+        }}
+      >
         {/* Today's scroll lifts the sky with the page. Own GPU-isolated wrapper so it never fights the per-tab lift or causes mobile repaint jitter. */}
-        <motion.div style={{ position: 'absolute', inset: 0, y: scrollY, willChange: 'transform', backfaceVisibility: 'hidden', contain: 'paint' }}>
+        <motion.div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            y: scrollY,
+            willChange: 'transform',
+            backfaceVisibility: 'hidden',
+            contain: 'paint',
+          }}
+        >
           {/* Keep every warmed look mounted and swap strictly by monotonic z-index + composited opacity: switching back to Bloom never unmounts its GPU layer or traps it behind an exiting sibling. */}
           {warmed.map((t) => {
             const isActive = t === theme;
@@ -221,7 +329,10 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
                   contain: 'paint',
                 }}
               >
-                <BandFade band={band} ms={reduce || !settled ? 0 : SKY_FADE_BAND_MS}>
+                <BandFade
+                  band={band}
+                  ms={reduce || !settled ? 0 : SKY_FADE_BAND_MS}
+                >
                   {(b) => <SkyBackdrop theme={t} band={b} active={isActive} />}
                 </BandFade>
               </div>
@@ -229,9 +340,39 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
           })}
           {/* Horizon on Trends and You: the glow would sit behind the chart, so the lower sky settles into the page there. */}
           {theme === 'horizon' && <HorizonFade band={band} tab={tab} />}
-          {theme === 'calm' && <div className="sky-wisp-a" style={{ animationPlayState: 'var(--sky-play, running)', position: 'absolute', left: '-20%', top: '30%', width: '80%', height: 64, zIndex: 1001, background: 'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)' }} />}
+          {theme === 'calm' && (
+            <div
+              className="sky-wisp-a"
+              style={{
+                animationPlayState: 'var(--sky-play, running)',
+                position: 'absolute',
+                left: '-20%',
+                top: '30%',
+                width: '80%',
+                height: 64,
+                zIndex: 1001,
+                background:
+                  'radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 55%, transparent 100%)',
+              }}
+            />
+          )}
           {grainUrl && (
-            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: GROUND + '%', zIndex: 1002, opacity: GRAIN_OPACITY, backgroundImage: `url("${grainUrl}")`, backgroundSize: '64px 64px', WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent)', maskImage: 'linear-gradient(180deg, #000 55%, transparent)' }} />
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 0,
+                height: GROUND + '%',
+                zIndex: 1002,
+                opacity: GRAIN_OPACITY,
+                backgroundImage: `url("${grainUrl}")`,
+                backgroundSize: '64px 64px',
+                WebkitMaskImage:
+                  'linear-gradient(180deg, #000 55%, transparent)',
+                maskImage: 'linear-gradient(180deg, #000 55%, transparent)',
+              }}
+            />
           )}
         </motion.div>
       </motion.div>
@@ -245,7 +386,17 @@ export function TodayTopFade({ follow }: { follow: boolean }) {
   return (
     <motion.div
       aria-hidden="true"
-      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'calc(var(--vw-top) + 20px)', zIndex: 3, pointerEvents: 'none', opacity: edge, background: `linear-gradient(to bottom, ${COLORS.ground} 0, ${COLORS.ground} var(--vw-edge-top, 12px), ${rgbaHex(COLORS.ground, 0)} 100%)` }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 'calc(var(--vw-top) + 20px)',
+        zIndex: 3,
+        pointerEvents: 'none',
+        opacity: edge,
+        background: `linear-gradient(to bottom, ${COLORS.ground} 0, ${COLORS.ground} var(--vw-edge-top, 12px), ${rgbaHex(COLORS.ground, 0)} 100%)`,
+      }}
     />
   );
 }

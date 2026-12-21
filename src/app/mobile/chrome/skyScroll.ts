@@ -1,7 +1,13 @@
 /** How the shared sky reacts to Today's scroll: it scrolls up with the page, 1:1, and a paper fade guards the status bar once the hero is gone.
  * todayScrollY is Today's scrollTop (a motion value: no React re-render per frame). */
 import { useEffect, type UIEvent } from 'react';
-import { animate, motionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
+import {
+  animate,
+  motionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 import { DUR, EASE } from '../theme';
 
 export const todayScrollY = motionValue(0);
@@ -19,11 +25,13 @@ export function smooth(x: number, a: number, b: number): number {
 }
 
 /** Vertical offset (px) of the sky after Today scrolled `scroll` px: it rides up with the page. `gate` is 1 while Today is the active tab, 0 otherwise. */
-export const skyOffset = (scroll: number, gate = 1): number => -Math.max(0, scroll) * gate;
+export const skyOffset = (scroll: number, gate = 1): number =>
+  -Math.max(0, scroll) * gate;
 
 /** Opacity of the status-bar paper fade: 0 until the hero has left, then up to 1 over EDGE_SPAN px. */
 export const EDGE_SPAN = 100;
-export const edgeOpacity = (scroll: number, heroH: number, gate = 1): number => gate * smooth(scroll, heroH, heroH + EDGE_SPAN);
+export const edgeOpacity = (scroll: number, heroH: number, gate = 1): number =>
+  gate * smooth(scroll, heroH, heroH + EDGE_SPAN);
 
 let todayScroller: HTMLElement | null = null;
 let cachedHeroEl: HTMLElement | null = null;
@@ -61,13 +69,24 @@ export function trackTodayScroll(e: UIEvent<HTMLDivElement>) {
 }
 
 /** Motion values for the scroll-driven sky. `gate` is 1 while Today is the active tab and eases with the tab transition (DUR.tabIn), so switching to or from a scrolled Today never jumps. */
-export function useSkyFollow(follow: boolean): { y: MotionValue<number>; edge: MotionValue<number> } {
+export function useSkyFollow(follow: boolean): {
+  y: MotionValue<number>;
+  edge: MotionValue<number>;
+} {
   const reduce = useReducedMotion();
   useEffect(() => {
-    const c = animate(skyGate, follow ? 1 : 0, { duration: reduce ? 0 : DUR.tabIn, ease: EASE });
+    const c = animate(skyGate, follow ? 1 : 0, {
+      duration: reduce ? 0 : DUR.tabIn,
+      ease: EASE,
+    });
     return () => c.stop();
   }, [follow, reduce]);
-  const y = useTransform([todayScrollY, skyGate], ([s, g]: number[]) => skyOffset(s, g));
-  const edge = useTransform([todayScrollY, todayHeroH, skyGate], ([s, h, g]: number[]) => edgeOpacity(s, h, g));
+  const y = useTransform([todayScrollY, skyGate], ([s, g]: number[]) =>
+    skyOffset(s, g),
+  );
+  const edge = useTransform(
+    [todayScrollY, todayHeroH, skyGate],
+    ([s, h, g]: number[]) => edgeOpacity(s, h, g),
+  );
   return { y, edge };
 }

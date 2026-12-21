@@ -6,13 +6,33 @@
  * change only animates transform and opacity. Glides are hardware-accelerated transform strings on springs, so a tap mid-glide retargets from where
  * the capsule is, with its velocity.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as RPointerEvent,
+} from 'react';
 import { motion, useReducedMotion, type Transition } from 'motion/react';
 import { Route, Sun, TrendingUp, User } from 'lucide-react';
 import { useI18n, type StringKey } from '../../i18n/useI18n';
 import { useDockCondensed, useVirtualKeyboardOpen } from './dockScroll';
 import { BODY_FAMILY } from '../theme';
-import { DOCK_ICON, DOCK_MINIMISED, DOCK_LABEL_GAP as LABEL_GAP, DOCK_PAD, TABS, dockBottom, dockGeom, dockHeight, scrubIndex, slotX, trackW, type Tab } from './dockConfig';
+import {
+  DOCK_ICON,
+  DOCK_MINIMISED,
+  DOCK_LABEL_GAP as LABEL_GAP,
+  DOCK_PAD,
+  TABS,
+  dockBottom,
+  dockGeom,
+  dockHeight,
+  scrubIndex,
+  slotX,
+  trackW,
+  type Tab,
+} from './dockConfig';
 
 const ITEMS: { tab: Tab; key: StringKey; Icon: typeof Sun }[] = [
   { tab: 'today', key: 'tabToday', Icon: Sun },
@@ -30,7 +50,6 @@ const SHAPE: Transition = { type: 'spring', visualDuration: 0.38, bounce: 0 };
 const INSTANT: Transition = { duration: 0 };
 const tx = (x: number) => `translateX(${x}px)`;
 
-
 /** Width of every tab name in the current language, measured from hidden copies so any script fits. */
 function useLabelWidths(labels: string[]) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -40,8 +59,16 @@ function useLabelWidths(labels: string[]) {
     const el = ref.current;
     if (!el) return;
     const read = () => {
-      const next = Array.from(el.children).map((c, i) => Math.ceil((c as HTMLElement).getBoundingClientRect().width + 1) || labels[i].length * 8);
-      setWs((cur) => (cur.length === next.length && cur.every((v, i) => v === next[i]) ? cur : next));
+      const next = Array.from(el.children).map(
+        (c, i) =>
+          Math.ceil((c as HTMLElement).getBoundingClientRect().width + 1) ||
+          labels[i].length * 8,
+      );
+      setWs((cur) =>
+        cur.length === next.length && cur.every((v, i) => v === next[i])
+          ? cur
+          : next,
+      );
     };
     read();
     // Web fonts land after first paint: a resize of any copy re-measures.
@@ -86,7 +113,13 @@ export function Dock({
   const keyboardOpen = useVirtualKeyboardOpen(!framed);
   const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ id: number; x0: number; active: boolean; left: number; index: number } | null>(null);
+  const dragRef = useRef<{
+    id: number;
+    x0: number;
+    active: boolean;
+    left: number;
+    index: number;
+  } | null>(null);
   const suppressClickRef = useRef(false);
   const [scrub, setScrub] = useState<number | null>(null);
   /** The tab under a finger that is down but not sliding: its icon and name (and the capsule, if it is the current tab) press in. */
@@ -143,7 +176,13 @@ export function Dock({
     suppressClickRef.current = false;
     const left = track.getBoundingClientRect().left;
     setPressIdx(scrubIndex(e.clientX - left, active, g));
-    dragRef.current = { id: e.pointerId, x0: e.clientX, active: false, left, index: active };
+    dragRef.current = {
+      id: e.pointerId,
+      x0: e.clientX,
+      active: false,
+      left,
+      index: active,
+    };
   };
 
   const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
@@ -188,7 +227,9 @@ export function Dock({
 
   /** Left edge of tab i's icon-and-name group inside the capsule: the group is centred, but the icon never sits closer to the edge than it does in a disc. */
   const faceX = (i: number) => {
-    const group = DOCK_ICON + (g.label > 0 ? LABEL_GAP + Math.min(widest.ws[i] ?? 0, g.label) : 0);
+    const group =
+      DOCK_ICON +
+      (g.label > 0 ? LABEL_GAP + Math.min(widest.ws[i] ?? 0, g.label) : 0);
     return Math.max((g.s - DOCK_ICON) / 2, (g.cap - group) / 2);
   };
 
@@ -245,7 +286,9 @@ export function Dock({
           onPointerUp={(e) => endPointer(e, false)}
           onPointerCancel={(e) => endPointer(e, true)}
           // Only the track's own capture: a child's implicit touch capture is released (and bubbles here) the moment the track takes over.
-          onLostPointerCapture={(e) => e.target === e.currentTarget && endPointer(e, true)}
+          onLostPointerCapture={(e) =>
+            e.target === e.currentTarget && endPointer(e, true)
+          }
           onClickCapture={(e) => {
             if (!suppressClickRef.current) return;
             suppressClickRef.current = false;
@@ -267,15 +310,25 @@ export function Dock({
               key={reduce ? shown : 'glide'}
               className="app-dock-capsule"
               data-lifted={scrub !== null ? 'true' : 'false'}
-              data-pressed={pressIdx === shown && scrub === null ? 'true' : 'false'}
+              data-pressed={
+                pressIdx === shown && scrub === null ? 'true' : 'false'
+              }
             >
               {/* The capsule carries the current tab's icon and name; on a switch it crossfades to the next one while it glides, so light ink
                   only ever appears on the capsule. */}
               {ITEMS.map(({ tab: t, Icon }, i) => (
-                <span key={t} className="app-dock-face" data-on={i === shown ? 'true' : 'false'} style={{ transform: `translateX(${faceX(i)}px)` }}>
+                <span
+                  key={t}
+                  className="app-dock-face"
+                  data-on={i === shown ? 'true' : 'false'}
+                  style={{ transform: `translateX(${faceX(i)}px)` }}
+                >
                   <Icon size={DOCK_ICON} strokeWidth={2} aria-hidden="true" />
                   {g.label > 0 && (
-                    <span className="app-dock-label" style={{ maxWidth: g.label }}>
+                    <span
+                      className="app-dock-label"
+                      style={{ maxWidth: g.label }}
+                    >
                       {labels[i]}
                     </span>
                   )}
@@ -307,11 +360,17 @@ export function Dock({
                 onClick={() => select(t)}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 onPointerDown={() => onIntent?.(t)}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && onIntent?.(t)}
+                onPointerEnter={(e) =>
+                  e.pointerType === 'mouse' && onIntent?.(t)
+                }
                 onFocus={() => onIntent?.(t)}
               >
                 <span className="app-dock-icon">
-                  <Icon size={DOCK_ICON} strokeWidth={1.75} aria-hidden="true" />
+                  <Icon
+                    size={DOCK_ICON}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </span>
               </motion.button>
             );
@@ -321,4 +380,3 @@ export function Dock({
     </nav>
   );
 }
-

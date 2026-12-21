@@ -59,9 +59,11 @@ function hydrateIndex(): InstalledPackMeta[] {
 
 function computeCount(pack: LanguagePack): number {
   let n = 0;
-  for (const k in pack.entries) if (Object.prototype.hasOwnProperty.call(pack.entries, k)) n++;
+  for (const k in pack.entries)
+    if (Object.prototype.hasOwnProperty.call(pack.entries, k)) n++;
   if (pack.strings) {
-    for (const k in pack.strings) if (Object.prototype.hasOwnProperty.call(pack.strings, k)) n++;
+    for (const k in pack.strings)
+      if (Object.prototype.hasOwnProperty.call(pack.strings, k)) n++;
   }
   return n;
 }
@@ -71,7 +73,12 @@ function readRawPack(st: Storage, code: string): LanguagePack | null {
     const raw = st.getItem(`${PACK_PREFIX}${code}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LanguagePack>;
-    if (typeof parsed?.code !== 'string' || typeof parsed.version !== 'string' || !parsed.entries || typeof parsed.entries !== 'object') {
+    if (
+      typeof parsed?.code !== 'string' ||
+      typeof parsed.version !== 'string' ||
+      !parsed.entries ||
+      typeof parsed.entries !== 'object'
+    ) {
       return null;
     }
     return parsed as LanguagePack;
@@ -89,7 +96,10 @@ function ensureHydrated(): void {
     const pack = readRawPack(st, meta.code);
     if (pack) {
       memory.set(meta.code, pack);
-      countCache.set(meta.code, typeof meta.count === 'number' ? meta.count : computeCount(pack));
+      countCache.set(
+        meta.code,
+        typeof meta.count === 'number' ? meta.count : computeCount(pack),
+      );
     }
   }
 }
@@ -172,7 +182,12 @@ export function saveInstalledPack(pack: LanguagePack): boolean {
 export function mergePackEntries(
   code: Lang,
   additions: Readonly<Record<string, string>>,
-  opts: { persist?: boolean; stage?: PackStage; version?: string; source?: PackSource } = {},
+  opts: {
+    persist?: boolean;
+    stage?: PackStage;
+    version?: string;
+    source?: PackSource;
+  } = {},
 ): LanguagePack | null {
   if (isBuiltInLang(code)) return null;
   ensureHydrated();
@@ -223,8 +238,14 @@ export function removeInstalledPack(code: Lang): void {
   }
 }
 
-export function isPackOutdated(pack: { version: string; stage?: PackStage }, currentVersion: string): boolean {
-  return pack.stage === 'core' || (Boolean(currentVersion) && pack.version !== currentVersion);
+export function isPackOutdated(
+  pack: { version: string; stage?: PackStage },
+  currentVersion: string,
+): boolean {
+  return (
+    pack.stage === 'core' ||
+    (Boolean(currentVersion) && pack.version !== currentVersion)
+  );
 }
 
 /** O(1) hot-path lookup: built-ins first, then module-cached local pack. */

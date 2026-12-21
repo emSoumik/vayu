@@ -3,7 +3,10 @@ import { SHEET, COLORS, bandIndex, rgbaHex } from '../theme';
 import type { HomeTheme } from '../themes/store';
 import { TABS, type Tab } from './dockConfig';
 
-const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t, i])) as Record<Tab, number>;
+const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t, i])) as Record<
+  Tab,
+  number
+>;
 
 export const LIFT = [0, 1, 0.42, 0.42] as const;
 export const GROUND = 74;
@@ -11,12 +14,48 @@ export const MAP_GROUND = '#FAFAF8';
 const PALE = '#F4F6FA';
 
 export const HORIZON = [
-  { day: '#6FB8D6', night: '#041E2A', glow: '#9FE8C8', nglow: '#86DCC4', path: 'hue' },
-  { day: '#7FAEE0', night: '#0B1838', glow: '#FCE08C', nglow: '#F4C977', path: 'light' },
-  { day: '#8EA6DC', night: '#141641', glow: '#FFBE85', nglow: '#F6A877', path: 'light' },
-  { day: '#A59ACB', night: '#20133A', glow: '#FF9F8E', nglow: '#F2907F', path: 'hue' },
-  { day: '#A98BCB', night: '#220E36', glow: '#E9A8EA', nglow: '#DC9EE2', path: 'hue' },
-  { day: '#B0849A', night: '#260A1C', glow: '#E896AE', nglow: '#E58FA8', path: 'hue' },
+  {
+    day: '#6FB8D6',
+    night: '#041E2A',
+    glow: '#9FE8C8',
+    nglow: '#86DCC4',
+    path: 'hue',
+  },
+  {
+    day: '#7FAEE0',
+    night: '#0B1838',
+    glow: '#FCE08C',
+    nglow: '#F4C977',
+    path: 'light',
+  },
+  {
+    day: '#8EA6DC',
+    night: '#141641',
+    glow: '#FFBE85',
+    nglow: '#F6A877',
+    path: 'light',
+  },
+  {
+    day: '#A59ACB',
+    night: '#20133A',
+    glow: '#FF9F8E',
+    nglow: '#F2907F',
+    path: 'hue',
+  },
+  {
+    day: '#A98BCB',
+    night: '#220E36',
+    glow: '#E9A8EA',
+    nglow: '#DC9EE2',
+    path: 'hue',
+  },
+  {
+    day: '#B0849A',
+    night: '#260A1C',
+    glow: '#E896AE',
+    nglow: '#E58FA8',
+    path: 'hue',
+  },
 ] as const;
 
 export const HORIZON_NEUTRAL = {
@@ -51,7 +90,11 @@ export const CALM = [
   { top: '#6E334E', accent: '#8B4D67', mid: '#DBC0CA', ink: false },
 ] as const;
 
-export const NEUTRAL = { top: '#6F9BD8', accent: '#99BFE8', mid: '#CFE0F4' } as const;
+export const NEUTRAL = {
+  top: '#6F9BD8',
+  accent: '#99BFE8',
+  mid: '#CFE0F4',
+} as const;
 
 export const BLOOM = [
   { field: '#E6EEF4', halo: '#DDF0C4', ring: '#79D3CF', core: '#3FC28F' },
@@ -89,7 +132,8 @@ function setBounded<K, V>(map: Map<K, V>, key: K, value: V, max: number): V {
   return value;
 }
 
-export const quantizeHour = (h: number) => Math.floor((((h % 24) + 24) % 24) * 2) / 2;
+export const quantizeHour = (h: number) =>
+  Math.floor((((h % 24) + 24) % 24) * 2) / 2;
 export const hexRgb = (h: string): [number, number, number] => [
   parseInt(h.slice(1, 3), 16),
   parseInt(h.slice(3, 5), 16),
@@ -99,7 +143,11 @@ export const hexRgb = (h: string): [number, number, number] => [
 const toHex = (r: number, g: number, b: number) =>
   '#' +
   [r, g, b]
-    .map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0'))
+    .map((v) =>
+      Math.round(Math.min(255, Math.max(0, v)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
     .join('');
 
 const toLin = (v: number) => {
@@ -109,7 +157,10 @@ const toLin = (v: number) => {
 
 const toByte = (v: number) =>
   Math.round(
-    Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)) * 255,
+    Math.min(
+      1,
+      Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055),
+    ) * 255,
   );
 
 export function oklab(hex: string): number[] {
@@ -148,11 +199,19 @@ export function mixOk(a: string, b: string, t: number): string {
 
 export function oklch(hex: string): number[] {
   const [L, A, B] = oklab(hex);
-  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+  return [
+    L,
+    Math.hypot(A, B),
+    ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360,
+  ];
 }
 
 export const fromOklch = (L: number, C: number, h: number) =>
-  fromOklab([L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)]);
+  fromOklab([
+    L,
+    C * Math.cos((h * Math.PI) / 180),
+    C * Math.sin((h * Math.PI) / 180),
+  ]);
 
 export const lum = (hex: string) => {
   const [r, g, b] = hexRgb(hex).map(toLin);
@@ -161,14 +220,24 @@ export const lum = (hex: string) => {
 
 export const smoothStep = (t: number) => t * t * (3 - 2 * t);
 
-export function blendSrgb(baseHex: string, topHex: string, alpha: number): string {
+export function blendSrgb(
+  baseHex: string,
+  topHex: string,
+  alpha: number,
+): string {
   const a = Math.min(1, Math.max(0, alpha));
   const [br, bg, bb] = hexRgb(baseHex);
   const [tr, tg, tb] = hexRgb(topHex);
   return toHex(br + (tr - br) * a, bg + (tg - bg) * a, bb + (tb - bb) * a);
 }
 
-function smoothAlpha(p: number, from: number, to: number, a0: number, a1: number): number {
+function smoothAlpha(
+  p: number,
+  from: number,
+  to: number,
+  a0: number,
+  a1: number,
+): number {
   if (p <= from) return a0;
   if (p >= to) return a1;
   return a0 + (a1 - a0) * smoothStep((p - from) / (to - from));
@@ -193,24 +262,37 @@ export function lightAt(hour: number) {
   };
 }
 
-function nightPoints(zen: string, glow: string, p: number): Array<readonly [string, number]> {
+function nightPoints(
+  zen: string,
+  glow: string,
+  p: number,
+): Array<readonly [string, number]> {
   const [L0, C0, h0] = oklch(zen);
   const [L1, C1, h1] = oklch(glow);
   const cool = h1 >= 120 && h1 <= 235;
-  const dh = cool ? -((((h0 - h1) % 360) + 360) % 360) : (((h1 - h0) % 360) + 360) % 360;
+  const dh = cool
+    ? -((((h0 - h1) % 360) + 360) % 360)
+    : (((h1 - h0) % 360) + 360) % 360;
   const out: Array<readonly [string, number]> = [];
   const N = 16;
   for (let k = 0; k <= N; k++) {
     const t = k / N;
     const L = L0 + (L1 - L0) * t ** 2.6;
     const h = h0 + dh * (1 - (1 - t) ** 1.25);
-    const C = Math.min(0.13, C0 + (C1 - C0) * t + 0.028 * Math.sin(Math.PI * t));
+    const C = Math.min(
+      0.13,
+      C0 + (C1 - C0) * t + 0.028 * Math.sin(Math.PI * t),
+    );
     out.push([fromOklch(L, C, h), p * t]);
   }
   return out;
 }
 
-function nightLightPoints(zen: string, glow: string, p: number): Array<readonly [string, number]> {
+function nightLightPoints(
+  zen: string,
+  glow: string,
+  p: number,
+): Array<readonly [string, number]> {
   const [L0, C0, h0] = oklch(zen);
   return [
     [zen, 0],
@@ -223,14 +305,20 @@ function nightLightPoints(zen: string, glow: string, p: number): Array<readonly 
   ];
 }
 
-export function horizonPoints(band: number, hour: number): Array<readonly [string, number]> {
+export function horizonPoints(
+  band: number,
+  hour: number,
+): Array<readonly [string, number]> {
   const c = band < 0 ? HORIZON_NEUTRAL : HORIZON[band];
   const k = lightAt(hour);
   const zen = mixOk(c.day, c.night, k.d);
   if (k.d >= 0.78) {
     const glow = mixOk(PALE, c.nglow, Math.max(k.i, 0.85));
     const p = k.p + 2;
-    const sky = c.path === 'light' ? nightLightPoints(zen, glow, p) : nightPoints(zen, glow, p);
+    const sky =
+      c.path === 'light'
+        ? nightLightPoints(zen, glow, p)
+        : nightPoints(zen, glow, p);
     return [
       ...sky,
       ...(c.path === 'light' ? [] : ([[glow, p + 10]] as const)),
@@ -256,7 +344,8 @@ export function skyDark(hour: number, band = -1): boolean {
   const key = `${band}@${qh}`;
   const hit = skyDarkCache.get(key);
   if (hit !== undefined) return hit;
-  if (lightAt(qh).d >= 0.78) return setBounded(skyDarkCache, key, true, MAX_HORIZON_CACHE);
+  if (lightAt(qh).d >= 0.78)
+    return setBounded(skyDarkCache, key, true, MAX_HORIZON_CACHE);
   const pts = horizonPoints(band, qh);
   const ls = [lum(pts[0][0]), lum(pts[1][0])];
   const white = 1.05 / (Math.max(...ls) + 0.05);
@@ -278,14 +367,27 @@ export function horizonBg(band: number, hour: number): string {
     const [c1, p1] = pts[k + 1];
     for (let j = 0; j < steps; j++) {
       const t = j / steps;
-      out.push(`${mixOk(c0, c1, dense ? t : smoothStep(t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`);
+      out.push(
+        `${mixOk(c0, c1, dense ? t : smoothStep(t))} ${(p0 + (p1 - p0) * t).toFixed(2)}%`,
+      );
     }
   }
   out.push(`${COLORS.ground} ${pts[pts.length - 1][1]}%`);
-  return setBounded(horizonBgCache, key, `linear-gradient(180deg, ${out.join(', ')})`, MAX_HORIZON_CACHE);
+  return setBounded(
+    horizonBgCache,
+    key,
+    `linear-gradient(180deg, ${out.join(', ')})`,
+    MAX_HORIZON_CACHE,
+  );
 }
 
-function stops(hex: string, from: number, to: number, a0: number, a1: number): string {
+function stops(
+  hex: string,
+  from: number,
+  to: number,
+  a0: number,
+  a1: number,
+): string {
   return Array.from({ length: 9 }, (_, k) => {
     const t = k / 8;
     const w = smoothStep(t);
@@ -307,7 +409,11 @@ export function calmBgBase(i: number): string {
   return setBounded(
     calmBaseCache,
     i,
-    [down(c.top, 0, 42, 0.96, 0), down(c.mid, 0, GROUND - 2), COLORS.ground].join(','),
+    [
+      down(c.top, 0, 42, 0.96, 0),
+      down(c.mid, 0, GROUND - 2),
+      COLORS.ground,
+    ].join(','),
     8,
   );
 }
@@ -336,7 +442,11 @@ export function bloomFieldBaseBg(i: number): string {
   return setBounded(
     bloomBaseCache,
     i,
-    [down(c.field, 48, GROUND + 8, 1, 0), `linear-gradient(${c.field}, ${c.field}) 0 0 / 100% 48% no-repeat`, COLORS.ground].join(','),
+    [
+      down(c.field, 48, GROUND + 8, 1, 0),
+      `linear-gradient(${c.field}, ${c.field}) 0 0 / 100% 48% no-repeat`,
+      COLORS.ground,
+    ].join(','),
     8,
   );
 }
@@ -345,7 +455,12 @@ export function bloomHaloBg(i: number): string {
   const hit = bloomHaloCache.get(i);
   if (hit !== undefined) return hit;
   const c = bloomOf(i);
-  return setBounded(bloomHaloCache, i, light('84% 40% at 50% 26%', c.halo, 0.95, 0), 8);
+  return setBounded(
+    bloomHaloCache,
+    i,
+    light('84% 40% at 50% 26%', c.halo, 0.95, 0),
+    8,
+  );
 }
 
 export const AURA_H = 62;
@@ -366,7 +481,12 @@ export function bloomAuraBg(i: number): string {
   );
 }
 
-function sampleHorizonColor(band: number, hour: number, pct: number, lifted: boolean): string {
+function sampleHorizonColor(
+  band: number,
+  hour: number,
+  pct: number,
+  lifted: boolean,
+): string {
   const pts = horizonPoints(band, quantizeHour(hour));
   const last = pts[pts.length - 1];
   let color: string = COLORS.ground;
@@ -400,13 +520,21 @@ export function sampleSkyColorAt(
   const p = Math.min(100, Math.max(0, pct));
   if (theme === 'calm') {
     const c = band < 0 ? NEUTRAL : CALM[band];
-    const withMid = blendSrgb(COLORS.ground, c.mid, smoothAlpha(p, 0, GROUND - 2, 1, 0));
+    const withMid = blendSrgb(
+      COLORS.ground,
+      c.mid,
+      smoothAlpha(p, 0, GROUND - 2, 1, 0),
+    );
     return blendSrgb(withMid, c.top, smoothAlpha(p, 0, 42, 0.96, 0));
   }
   if (theme === 'bloom') {
     const c = bloomOf(band);
     if (p <= 48) return c.field.toLowerCase();
-    return blendSrgb(COLORS.ground, c.field, smoothAlpha(p, 48, GROUND + 8, 1, 0));
+    return blendSrgb(
+      COLORS.ground,
+      c.field,
+      smoothAlpha(p, 48, GROUND + 8, 1, 0),
+    );
   }
   return sampleHorizonColor(band, hour, p, lifted).toLowerCase();
 }
@@ -416,7 +544,8 @@ export function sampleSkyColorAt(
 export const GRAIN_OPACITY = 0.055;
 export function grainLift(pct: number): number {
   const full = 0.55 * GROUND;
-  const fade = pct <= full ? 1 : pct >= GROUND ? 0 : 1 - (pct - full) / (GROUND - full);
+  const fade =
+    pct <= full ? 1 : pct >= GROUND ? 0 : 1 - (pct - full) / (GROUND - full);
   return 0.5 * GRAIN_OPACITY * fade;
 }
 
@@ -445,8 +574,21 @@ export interface EdgePaletteInput {
  * `top` is the colour of the first visible row of the page right under the strip: the sky at its live lift and scroll, plus its grain and,
  * on Today once the hero has gone, the paper fade.
  */
-export function resolveEdgePalette(input: EdgePaletteInput): { top: string; bottom: string } {
-  const { theme, aqi, hour, tab, onboarding, scrollY, heroH, viewportH, modalOpen } = input;
+export function resolveEdgePalette(input: EdgePaletteInput): {
+  top: string;
+  bottom: string;
+} {
+  const {
+    theme,
+    aqi,
+    hour,
+    tab,
+    onboarding,
+    scrollY,
+    heroH,
+    viewportH,
+    modalOpen,
+  } = input;
   const stripH = input.stripH ?? 0;
   const band = aqi == null ? -1 : bandIndex(aqi);
   const restLift = onboarding ? 0 : LIFT[TAB_INDEX[tab]] * GROUND;
@@ -457,9 +599,18 @@ export function resolveEdgePalette(input: EdgePaletteInput): { top: string; bott
     top = MAP_GROUND;
   } else {
     const H = viewportH > 0 ? viewportH : 1;
-    const pct = Math.min(100, Math.max(0, lift + ((stripH + Math.max(0, scrollY) * gate) / H) * 100));
+    const pct = Math.min(
+      100,
+      Math.max(0, lift + ((stripH + Math.max(0, scrollY) * gate) / H) * 100),
+    );
     // Horizon's lower sky settles into the page on Trends and You (HorizonFade).
-    let sky = sampleSkyColorAt(theme, band, hour, pct, !onboarding && theme === 'horizon' && tab !== 'today');
+    let sky = sampleSkyColorAt(
+      theme,
+      band,
+      hour,
+      pct,
+      !onboarding && theme === 'horizon' && tab !== 'today',
+    );
     if (input.grain) sky = blendSrgb(sky, '#ffffff', grainLift(pct));
     // TodayTopFade is solid down to the strip's lower edge, so the row under the strip takes its full opacity.
     const fade = gate * edgeOpacity(scrollY, heroH, 1);
@@ -483,16 +634,32 @@ export function dockNight(aqi: number | null): { night: string; glow: string } {
 }
 
 /** Colour for large text on the sky at this AQI and theme. */
-export const skyText = (aqi: number | null, theme: HomeTheme = 'calm', hour?: number): string => {
-  if (theme === 'horizon' && hour != null && skyDark(hour, aqi == null ? -1 : bandIndex(aqi))) return '#FFFFFF';
+export const skyText = (
+  aqi: number | null,
+  theme: HomeTheme = 'calm',
+  hour?: number,
+): string => {
+  if (
+    theme === 'horizon' &&
+    hour != null &&
+    skyDark(hour, aqi == null ? -1 : bandIndex(aqi))
+  )
+    return '#FFFFFF';
   void aqi;
   void theme;
   return COLORS.ink;
 };
 
 /** Text on a tab that lifts the sky (Trends, You): those show light lower sky / paper at every band. */
-export const liftedText = (aqi: number | null, theme: HomeTheme = 'calm') => skyText(aqi, theme);
+export const liftedText = (aqi: number | null, theme: HomeTheme = 'calm') =>
+  skyText(aqi, theme);
 
 /** Small text high on the sky (header and hour arc): calm hazardous top stop is dark enough to need white. */
-export const arcText = (aqi: number | null, theme: HomeTheme = 'calm', hour?: number) =>
-  aqi != null && theme === 'calm' && bandIndex(aqi) === 5 ? '#FFFFFF' : skyText(aqi, theme, hour);
+export const arcText = (
+  aqi: number | null,
+  theme: HomeTheme = 'calm',
+  hour?: number,
+) =>
+  aqi != null && theme === 'calm' && bandIndex(aqi) === 5
+    ? '#FFFFFF'
+    : skyText(aqi, theme, hour);

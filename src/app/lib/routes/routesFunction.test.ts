@@ -183,7 +183,9 @@ describe('routes Pages Function', () => {
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
     const orsUrl = String(fetcher.mock.calls[0][0]);
-    expect(orsUrl).toBe('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson');
+    expect(orsUrl).toBe(
+      'https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',
+    );
   });
 
   it('does not fabricate a green score when pollution providers are unavailable', async () => {
@@ -462,8 +464,7 @@ describe('routes Pages Function', () => {
           orsFetchCount++;
           return Response.json({ features: [feature(600, 1200)] });
         }
-        if (url.includes('data.gov.in'))
-          return Response.json({ records: [] });
+        if (url.includes('data.gov.in')) return Response.json({ records: [] });
         return Response.json([
           { current: { pm2_5: 35, time: '2026-08-13T10:00:00Z' } },
           { current: { pm2_5: 35, time: '2026-08-13T10:00:00Z' } },
@@ -608,7 +609,11 @@ describe('routes Pages Function', () => {
           exposureFactor: number;
           adjustedPm25: number | null;
           highlights: string[];
-          context: { no2: number | null; pm10: number | null; uvIndex: number | null };
+          context: {
+            no2: number | null;
+            pm10: number | null;
+            uvIndex: number | null;
+          };
         };
       }>;
       attribution: string;
@@ -645,7 +650,9 @@ describe('routes Pages Function', () => {
         }
         if (url.includes('data.gov.in')) {
           cpcbCalls += 1;
-          return new Response('{"error":"Key not authorised"}', { status: 403 });
+          return new Response('{"error":"Key not authorised"}', {
+            status: 403,
+          });
         }
         if (url.includes('open-meteo')) {
           openMeteoCalls += 1;

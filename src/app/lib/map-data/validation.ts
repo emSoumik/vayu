@@ -197,10 +197,7 @@ function sameCoordinates(
   return true;
 }
 
-function sameDerivedMapData(
-  left: RouteMapData,
-  right: RouteMapData,
-): boolean {
+function sameDerivedMapData(left: RouteMapData, right: RouteMapData): boolean {
   if (
     left.schemaVersion !== right.schemaVersion ||
     left.algorithmVersion !== right.algorithmVersion ||

@@ -1,28 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import { AQI_STRIP } from '../../theme';
 import type { AirPollutant } from '../../../components/now/airReading';
-import type { AirSeries, SeriesPoint, SeriesView } from '../../../lib/air/airSeries';
+import type {
+  AirSeries,
+  SeriesPoint,
+  SeriesView,
+} from '../../../lib/air/airSeries';
 import { HOUR_MS } from '../../../lib/air/time';
-import { DELTA_HOURS, dayRelation, deltaVsEarlier, formatHour, hourOfDayLabel, ratioColor, ratioOf, ribbonCells, shareOfGuide, splitPollutants, trendOf } from './pollutantModel';
+import {
+  DELTA_HOURS,
+  dayRelation,
+  deltaVsEarlier,
+  formatHour,
+  hourOfDayLabel,
+  ratioColor,
+  ratioOf,
+  ribbonCells,
+  shareOfGuide,
+  splitPollutants,
+  trendOf,
+} from './pollutantModel';
 
 const TZ = 'Asia/Kolkata';
 const at = (local: string) => Date.parse(local + '+05:30');
 
-const pol = (id: AirPollutant['id'], value: number | null, guide: number): AirPollutant => ({ id, label: id, value, unit: 'µg/m³', guide, note: '' });
+const pol = (
+  id: AirPollutant['id'],
+  value: number | null,
+  guide: number,
+): AirPollutant => ({ id, label: id, value, unit: 'µg/m³', guide, note: '' });
 
 describe('splitPollutants', () => {
   it('picks the highest value-to-guide ratio, not the highest raw value', () => {
-    const { driver, rest } = splitPollutants([pol('pm25', 30, 60), pol('pm10', 80, 100), pol('no2', 20, 80), pol('o3', 90, 100)]);
+    const { driver, rest } = splitPollutants([
+      pol('pm25', 30, 60),
+      pol('pm10', 80, 100),
+      pol('no2', 20, 80),
+      pol('o3', 90, 100),
+    ]);
     expect(driver?.id).toBe('o3');
     expect(rest.map((p) => p.id)).toEqual(['pm25', 'pm10', 'no2']);
   });
   it('skips pollutants without a reading and keeps them in the rest', () => {
-    const { driver, rest } = splitPollutants([pol('pm25', null, 60), pol('pm10', 50, 100), pol('no2', null, 80), pol('o3', 10, 100)]);
+    const { driver, rest } = splitPollutants([
+      pol('pm25', null, 60),
+      pol('pm10', 50, 100),
+      pol('no2', null, 80),
+      pol('o3', 10, 100),
+    ]);
     expect(driver?.id).toBe('pm10');
     expect(rest.map((p) => p.id)).toEqual(['pm25', 'no2', 'o3']);
   });
   it('keeps the first on a tie and returns no driver when nothing was measured', () => {
-    expect(splitPollutants([pol('pm25', 30, 60), pol('pm10', 50, 100)]).driver?.id).toBe('pm25');
+    expect(
+      splitPollutants([pol('pm25', 30, 60), pol('pm10', 50, 100)]).driver?.id,
+    ).toBe('pm25');
     const none = splitPollutants([pol('pm25', null, 60), pol('o3', null, 100)]);
     expect(none.driver).toBeNull();
     expect(none.rest).toHaveLength(2);
@@ -49,12 +81,27 @@ describe('gauge mapping', () => {
   });
 });
 
-const point = (t: number, extra: Partial<SeriesPoint> = {}): SeriesPoint => ({ t, aqi: 60, pm25: 30, pm10: 50, no2: 20, o3: 40, kind: 'past', driver: null, ...extra });
-const series = (nowStart: number, over: Partial<SeriesPoint> = {}): AirSeries => ({
+const point = (t: number, extra: Partial<SeriesPoint> = {}): SeriesPoint => ({
+  t,
+  aqi: 60,
+  pm25: 30,
+  pm10: 50,
+  no2: 20,
+  o3: 40,
+  kind: 'past',
+  driver: null,
+  ...extra,
+});
+const series = (
+  nowStart: number,
+  over: Partial<SeriesPoint> = {},
+): AirSeries => ({
   timeZone: TZ,
   fetchedAt: '2026-11-27T00:00:00Z',
   source: 'live',
-  points: Array.from({ length: 12 }, (_, i) => point(nowStart - 8 * HOUR_MS + i * HOUR_MS, i === 5 ? over : {})),
+  points: Array.from({ length: 12 }, (_, i) =>
+    point(nowStart - 8 * HOUR_MS + i * HOUR_MS, i === 5 ? over : {}),
+  ),
 });
 
 describe('deltaVsEarlier', () => {
@@ -76,7 +123,9 @@ describe('deltaVsEarlier', () => {
     expect(deltaVsEarlier('pm25', 40, s, now)).toBeNull();
     expect(deltaVsEarlier('pm25', null, series(nowStart), now)).toBeNull();
     expect(deltaVsEarlier('pm25', 40, null, now)).toBeNull();
-    expect(deltaVsEarlier('o3', 40, { ...series(nowStart), points: [] }, now)).toBeNull();
+    expect(
+      deltaVsEarlier('o3', 40, { ...series(nowStart), points: [] }, now),
+    ).toBeNull();
   });
 });
 
@@ -125,12 +174,18 @@ describe('ribbonCells', () => {
   const view: SeriesView = {
     range: 'day',
     timeZone: TZ,
-    points: Array.from({ length: 24 }, (_, h) => point(day + h * HOUR_MS, { aqi: h === 3 ? null : h < 12 ? 40 : 120 })),
+    points: Array.from({ length: 24 }, (_, h) =>
+      point(day + h * HOUR_MS, { aqi: h === 3 ? null : h < 12 ? 40 : 120 }),
+    ),
     nowIndex: 10,
     average: null,
     peak: null,
     low: null,
-    bestWindow: { from: day + 14 * HOUR_MS, to: day + 16 * HOUR_MS, meanAqi: 120 },
+    bestWindow: {
+      from: day + 14 * HOUR_MS,
+      to: day + 16 * HOUR_MS,
+      meanAqi: 120,
+    },
     runs: [],
     trend: 'steady',
   };
@@ -140,12 +195,20 @@ describe('ribbonCells', () => {
     expect(cells[9].state).toBe('past');
     expect(cells[10].state).toBe('now');
     expect(cells[11].state).toBe('ahead');
-    expect(cells.filter((c) => c.inWindow).map((c) => c.t)).toEqual([day + 14 * HOUR_MS, day + 15 * HOUR_MS]);
+    expect(cells.filter((c) => c.inWindow).map((c) => c.t)).toEqual([
+      day + 14 * HOUR_MS,
+      day + 15 * HOUR_MS,
+    ]);
     expect(cells[3].band).toBeNull();
     expect(cells[5].band).toBe(0);
     expect(cells[20].band).toBe(2);
   });
   it('has no window cells when there is no best window', () => {
-    expect(ribbonCells({ ...view, bestWindow: null }, at('2026-11-27T10:25:00')).some((c) => c.inWindow)).toBe(false);
+    expect(
+      ribbonCells(
+        { ...view, bestWindow: null },
+        at('2026-11-27T10:25:00'),
+      ).some((c) => c.inWindow),
+    ).toBe(false);
   });
 });

@@ -96,7 +96,11 @@ function prepareFreshMonitors(
     }
     const measuredAtMs = Date.parse(measuredAt);
     const ageMs = now - measuredAtMs;
-    if (!Number.isFinite(measuredAtMs) || ageMs < 0 || ageMs > OBSERVED_FRESHNESS_MS) {
+    if (
+      !Number.isFinite(measuredAtMs) ||
+      ageMs < 0 ||
+      ageMs > OBSERVED_FRESHNESS_MS
+    ) {
       continue;
     }
     fresh.push({
@@ -141,7 +145,8 @@ function observedFor(
     const weight = (1 / (1 + distance) ** 2) * monitor.freshnessWeight;
     totalWeight += weight;
     weightedPm25 += monitor.pm25 * weight;
-    if (monitor.measuredAt > newestMeasuredAt) newestMeasuredAt = monitor.measuredAt;
+    if (monitor.measuredAt > newestMeasuredAt)
+      newestMeasuredAt = monitor.measuredAt;
     monitorIds.push(monitor.id);
   }
   if (totalWeight <= 0 || monitorIds.length === 0) return null;

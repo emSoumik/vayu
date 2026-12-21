@@ -10,7 +10,9 @@ export function ClearButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <TextButton tone="danger" onClick={() => setOpen(true)}>{s('setClearData')}</TextButton>
+      <TextButton tone="danger" onClick={() => setOpen(true)}>
+        {s('setClearData')}
+      </TextButton>
       <ConfirmSheet
         open={open}
         onClose={() => setOpen(false)}

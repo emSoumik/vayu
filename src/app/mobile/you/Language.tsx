@@ -6,7 +6,17 @@ import { useI18n, useLanguageSync, type LangInfo } from '../../i18n/useI18n';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
 import { useCopy } from '../copy';
-import { DUR, EASE, PRESS, PRESS_T, SP, SPRING, TYPE, COLORS, bodyStyle } from '../theme';
+import {
+  DUR,
+  EASE,
+  PRESS,
+  PRESS_T,
+  SP,
+  SPRING,
+  TYPE,
+  COLORS,
+  bodyStyle,
+} from '../theme';
 import { ACCENT_TEXT, Block, Cell, Check, Group, RowText } from './YouParts';
 import { YOU_COPY } from './copy';
 import { fold, rovingKeys } from './hooks';
@@ -33,25 +43,36 @@ const CHIP: CSSProperties = {
 
 /** First-class You tab section (matching PlacesGroup): pill chips with sliding ink selection + "+ Add language" chip + calm status line. */
 export function LanguageSection({ i }: { i: number }) {
-  const { s, lang, setLang, installedLangs, installedPacks, catalogVersion } = useI18n();
+  const { s, lang, setLang, installedLangs, installedPacks, catalogVersion } =
+    useI18n();
   const bgSync = useLanguageSync();
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const refs = useRef<(HTMLElement | null)[]>([]);
-  const effectiveCatalogVersion = catalogVersion || (installedPacks.length > 0 ? getSourceCatalog().version : '');
+  const effectiveCatalogVersion =
+    catalogVersion ||
+    (installedPacks.length > 0 ? getSourceCatalog().version : '');
 
   const ordered = useMemo(
-    () => [...installedLangs].sort((a, b) => Number(b.code === 'en') - Number(a.code === 'en')),
+    () =>
+      [...installedLangs].sort(
+        (a, b) => Number(b.code === 'en') - Number(a.code === 'en'),
+      ),
     [installedLangs],
   );
-  const activeIdx = Math.max(0, ordered.findIndex((l) => l.code === lang));
+  const activeIdx = Math.max(
+    0,
+    ordered.findIndex((l) => l.code === lang),
+  );
   const activeLang = ordered[activeIdx] ?? ordered[0];
   const activePack = installedPacks.find((p) => p.code === activeLang?.code);
   const activeSync = activeLang ? bgSync[activeLang.code] : undefined;
   const syncing = !!activeSync && !activeSync.error;
   const syncError = activeSync?.error;
-  const hasUpdate = installedPacks.some((p) => isPackOutdated(p, effectiveCatalogVersion));
+  const hasUpdate = installedPacks.some((p) =>
+    isPackOutdated(p, effectiveCatalogVersion),
+  );
 
   const caption = !activeLang
     ? ''
@@ -65,7 +86,8 @@ export function LanguageSection({ i }: { i: number }) {
             ? `${activeLang.english} · ${t('langBuiltIn')}`
             : activePack && activePack.stage === 'core'
               ? `${activeLang.english} · ${t('langFinishDetails')}`
-              : activePack && isPackOutdated(activePack, effectiveCatalogVersion)
+              : activePack &&
+                  isPackOutdated(activePack, effectiveCatalogVersion)
                 ? `${activeLang.english} · ${t('langUpdateReady')}`
                 : `${activeLang.english} · ${t('langOfflineReady')}`;
 
@@ -112,7 +134,11 @@ export function LanguageSection({ i }: { i: number }) {
   return (
     <>
       <Block i={i} label={s('setLanguage')} trailing={trailing}>
-        <div role="radiogroup" aria-label={s('setLanguage')} style={{ display: 'flex', flexWrap: 'wrap', gap: SP.sm }}>
+        <div
+          role="radiogroup"
+          aria-label={s('setLanguage')}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: SP.sm }}
+        >
           <AnimatePresence initial={false} mode="popLayout">
             {ordered.map((item, n) => {
               const on = item.code === lang;
@@ -123,8 +149,14 @@ export function LanguageSection({ i }: { i: number }) {
                   layout="position"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  exit={{ opacity: 0, transition: { duration: DUR.swapOut, ease: EASE } }}
-                  transition={{ layout: reduce ? { duration: 0 } : SPRING, opacity: { duration: DUR.swapIn, ease: EASE } }}
+                  exit={{
+                    opacity: 0,
+                    transition: { duration: DUR.swapOut, ease: EASE },
+                  }}
+                  transition={{
+                    layout: reduce ? { duration: 0 } : SPRING,
+                    opacity: { duration: DUR.swapIn, ease: EASE },
+                  }}
                   style={{ minWidth: 0, maxWidth: '100%' }}
                 >
                   <motion.button
@@ -134,21 +166,36 @@ export function LanguageSection({ i }: { i: number }) {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    aria-label={item.native !== item.english ? `${item.native}, ${item.english}` : item.english}
+                    aria-label={
+                      item.native !== item.english
+                        ? `${item.native}, ${item.english}`
+                        : item.english
+                    }
                     tabIndex={n === activeIdx ? 0 : -1}
                     onClick={() => setLang(item.code)}
                     onKeyDown={(e) => rovingKeys(e, n, ordered.length, go)}
                     whileTap={{ scale: PRESS }}
                     transition={PRESS_T}
                     className="app-focus"
-                    style={{ ...CHIP, padding: `0 ${SP.lg}px`, cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+                    style={{
+                      ...CHIP,
+                      padding: `0 ${SP.lg}px`,
+                      cursor: 'pointer',
+                      touchAction: 'manipulation',
+                      WebkitTapHighlightColor: 'transparent',
+                    }}
                   >
                     {on && (
                       <motion.span
                         layoutId="lang-active"
                         aria-hidden="true"
                         transition={reduce ? { duration: 0 } : SPRING}
-                        style={{ position: 'absolute', inset: -1, borderRadius: 22, background: COLORS.ink }}
+                        style={{
+                          position: 'absolute',
+                          inset: -1,
+                          borderRadius: 22,
+                          background: COLORS.ink,
+                        }}
                       />
                     )}
                     <span
@@ -202,7 +249,11 @@ export function LanguageSection({ i }: { i: number }) {
             margin: `${SP.sm}px 0 0`,
             minHeight: 22,
             ...bodyStyle(lang, 15),
-            color: syncError ? '#B3261E' : syncing || hasUpdate ? ACCENT_TEXT : COLORS.ink2,
+            color: syncError
+              ? '#B3261E'
+              : syncing || hasUpdate
+                ? ACCENT_TEXT
+                : COLORS.ink2,
             fontVariantNumeric: 'tabular-nums',
           }}
         >
@@ -217,14 +268,25 @@ export function LanguageSection({ i }: { i: number }) {
             background: 'rgba(16,22,43,0.08)',
             overflow: 'hidden',
             opacity: syncing ? 1 : 0,
-            transition: reduce ? 'none' : 'opacity 180ms cubic-bezier(0.23,1,0.32,1)',
+            transition: reduce
+              ? 'none'
+              : 'opacity 180ms cubic-bezier(0.23,1,0.32,1)',
           }}
         >
           <motion.div
             initial={false}
-            animate={{ scaleX: syncing ? Math.max(0.08, Math.min(1, activeSync.pct / 100)) : 0 }}
+            animate={{
+              scaleX: syncing
+                ? Math.max(0.08, Math.min(1, activeSync.pct / 100))
+                : 0,
+            }}
             transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-            style={{ height: '100%', width: '100%', transformOrigin: 'left center', background: COLORS.accent }}
+            style={{
+              height: '100%',
+              width: '100%',
+              transformOrigin: 'left center',
+              background: COLORS.accent,
+            }}
           />
         </div>
       </Block>
@@ -234,17 +296,34 @@ export function LanguageSection({ i }: { i: number }) {
 }
 
 /** Full radio list when a custom `langs` list is supplied or rendered in an inset group. */
-export function LanguageGroup({ i, langs }: { i: number; langs?: readonly LangOption[] }) {
+export function LanguageGroup({
+  i,
+  langs,
+}: {
+  i: number;
+  langs?: readonly LangOption[];
+}) {
   const { s, lang, setLang, installedLangs } = useI18n();
   const t = useCopy(YOU_COPY);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const refs = useRef<(HTMLElement | null)[]>([]);
   const list = langs ?? installedLangs;
-  const ordered = useMemo(() => [...list].sort((a, b) => Number(b.code === 'en') - Number(a.code === 'en')), [list]);
+  const ordered = useMemo(
+    () =>
+      [...list].sort(
+        (a, b) => Number(b.code === 'en') - Number(a.code === 'en'),
+      ),
+    [list],
+  );
   const searchable = ordered.length > SEARCH_AT;
   const needle = fold(q.trim());
-  const shown = searchable && needle ? ordered.filter((l) => fold(`${l.native} ${l.english} ${l.code}`).includes(needle)) : ordered;
+  const shown =
+    searchable && needle
+      ? ordered.filter((l) =>
+          fold(`${l.native} ${l.english} ${l.code}`).includes(needle),
+        )
+      : ordered;
   const selected = shown.findIndex((l) => l.code === lang);
   const tabbable = Math.max(0, selected);
   const go = (n: number) => {
@@ -287,9 +366,23 @@ export function LanguageGroup({ i, langs }: { i: number; langs?: readonly LangOp
             </button>
           ) : undefined
         }
-        above={searchable ? <LanguageSearch value={q} onChange={setQ} placeholder={t('langSearch')} clearLabel={t('langClear')} /> : undefined}
+        above={
+          searchable ? (
+            <LanguageSearch
+              value={q}
+              onChange={setQ}
+              placeholder={t('langSearch')}
+              clearLabel={t('langClear')}
+            />
+          ) : undefined
+        }
       >
-        <div className="you-list" role="radiogroup" aria-label={s('setLanguage')} data-lang-picker="">
+        <div
+          className="you-list"
+          role="radiogroup"
+          aria-label={s('setLanguage')}
+          data-lang-picker=""
+        >
           {shown.map((l, n) => {
             const on = l.code === lang;
             return (
@@ -306,7 +399,13 @@ export function LanguageGroup({ i, langs }: { i: number; langs?: readonly LangOp
               >
                 <RowText
                   title={<span lang={l.code}>{l.native}</span>}
-                  caption={l.code === 'en' ? t('defaultTag') : l.native !== l.english ? <span lang="en">{l.english}</span> : undefined}
+                  caption={
+                    l.code === 'en' ? (
+                      t('defaultTag')
+                    ) : l.native !== l.english ? (
+                      <span lang="en">{l.english}</span>
+                    ) : undefined
+                  }
                 />
                 <Check on={on} />
               </Cell>
@@ -319,7 +418,9 @@ export function LanguageGroup({ i, langs }: { i: number; langs?: readonly LangOp
           )}
         </div>
       </Group>
-      {!langs && <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />}
+      {!langs && (
+        <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />
+      )}
     </>
   );
 }

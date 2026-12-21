@@ -8,12 +8,22 @@ export const DETENT_ORDER: readonly Detent[] = ['peek', 'half', 'full'];
 export const DECELERATION = 0.998;
 
 /** Where a release at this velocity would come to rest (Apple's project()): px/s in, px out. */
-export const project = (velocity: number, rate: number = DECELERATION): number => ((velocity / 1000) * rate) / (1 - rate);
+export const project = (
+  velocity: number,
+  rate: number = DECELERATION,
+): number => ((velocity / 1000) * rate) / (1 - rate);
 
-const band = (overshoot: number, dim: number, c: number) => (1 - 1 / ((overshoot * c) / dim + 1)) * dim;
+const band = (overshoot: number, dim: number, c: number) =>
+  (1 - 1 / ((overshoot * c) / dim + 1)) * dim;
 
 /** Friction past the ends: free inside [min, max], then iOS rubber band (c = 0.55) over `dim` px. */
-export function rubber(x: number, min: number, max: number, dim: number, c = 0.55): number {
+export function rubber(
+  x: number,
+  min: number,
+  max: number,
+  dim: number,
+  c = 0.55,
+): number {
   if (x < min) return min - band(min - x, dim, c);
   if (x > max) return max + band(x - max, dim, c);
   return x;
@@ -38,7 +48,11 @@ export function velocityOf(samples: readonly Sample[], windowMs = 100): number {
 }
 
 /** Detent whose resting translateY is nearest to where the release would project. `ys` = translateY per detent (full smallest). */
-export function pickDetent(y: number, velocity: number, ys: Readonly<Record<Detent, number>>): Detent {
+export function pickDetent(
+  y: number,
+  velocity: number,
+  ys: Readonly<Record<Detent, number>>,
+): Detent {
   const target = y + project(velocity);
   let best: Detent = 'half';
   let gap = Infinity;
@@ -59,7 +73,8 @@ export function stepDetent(d: Detent, dir: 1 | -1): Detent {
 }
 
 /** Grabber tap: peek -> half -> full -> peek. */
-export const cycleDetent = (d: Detent): Detent => (d === 'full' ? 'peek' : stepDetent(d, 1));
+export const cycleDetent = (d: Detent): Detent =>
+  d === 'full' ? 'peek' : stepDetent(d, 1);
 
 /** A release faster than this (px/s) counts as a flick and may settle with a little bounce. */
 export const FLICK = 900;

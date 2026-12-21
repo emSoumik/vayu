@@ -25,7 +25,8 @@ function subscribe(notify: () => void) {
 }
 
 /** The theme being previewed, or null when the picker is closed. */
-export const useThemePreview = (): HomeTheme | null => useSyncExternalStore(subscribe, getThemePreview, () => null);
+export const useThemePreview = (): HomeTheme | null =>
+  useSyncExternalStore(subscribe, getThemePreview, () => null);
 
 /** What to paint: the preview while the picker is open, otherwise the saved theme (calm by default). */
 export function useHomeTheme(): HomeTheme {

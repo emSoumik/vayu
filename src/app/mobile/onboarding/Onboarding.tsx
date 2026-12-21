@@ -1,8 +1,20 @@
 /** First-run flow. Welcome, language, place, sky (home theme), alerts.
  * Same skeleton as Today: the calm sky behind (the shell paints it; it takes the picked place's AQI band), content at PAGE_X, one ink pill where the dock sits.
  * Gated by ONBOARDED_KEY; ?onboard=1 replays. */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type Variants,
+} from 'motion/react';
 import { useI18n } from '../../i18n/useI18n';
 import type { SavedPlace } from '../../data/profile';
 import { useCopy } from '../copy';
@@ -31,7 +43,11 @@ const MASK = 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent)';
 const PAGE: Variants = {
   enter: (d: number) => ({ opacity: 0, x: d * SLIDE }),
   center: { opacity: 1, x: 0, transition: { duration: DUR.tabIn, ease: EASE } },
-  exit: (d: number) => ({ opacity: 0, x: -d * SLIDE, transition: { duration: DUR.tabOut, ease: EASE } }),
+  exit: (d: number) => ({
+    opacity: 0,
+    x: -d * SLIDE,
+    transition: { duration: DUR.tabOut, ease: EASE },
+  }),
 };
 
 /** Dev only: ?aqi=N previews the sky bands (same override Today honours). */
@@ -94,7 +110,13 @@ function StepFrame({ children }: { children: ReactNode }) {
   );
 }
 
-export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi: number | null) => void }) {
+export function Onboarding({
+  onDone,
+  onAqi,
+}: {
+  onDone: () => void;
+  onAqi: (aqi: number | null) => void;
+}) {
   const { s } = useI18n();
   const t = useCopy(ONB);
   const reduce = !!useReducedMotion();
@@ -116,10 +138,14 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
   const [demo, setDemo] = useState(0);
   useEffect(() => {
     if (step !== 0 || reduce) return;
-    const id = window.setInterval(() => setDemo((d) => (d + 1) % DEMO.length), DEMO_MS);
+    const id = window.setInterval(
+      () => setDemo((d) => (d + 1) % DEMO.length),
+      DEMO_MS,
+    );
     return () => window.clearInterval(id);
   }, [step, reduce]);
-  const placeAqi = dev ?? (picked && live && live.placeId === picked.id ? live.aqi : null);
+  const placeAqi =
+    dev ?? (picked && live && live.placeId === picked.id ? live.aqi : null);
   // Welcome shows the demo walk (still under reduced motion); later steps take the picked place's real band (dev ?aqi=N overrides).
   const skyAqi = step === 0 ? (reduce ? null : DEMO[demo]) : placeAqi;
   useEffect(() => onAqi(skyAqi), [skyAqi, onAqi]);
@@ -135,7 +161,15 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
     seen.current = true;
   }, [step]);
 
-  const go = useCallback((d: 1 | -1) => setNav((c) => (c.step + d < 0 || c.step + d >= STEPS ? c : { step: c.step + d, dir: d })), []);
+  const go = useCallback(
+    (d: 1 | -1) =>
+      setNav((c) =>
+        c.step + d < 0 || c.step + d >= STEPS
+          ? c
+          : { step: c.step + d, dir: d },
+      ),
+    [],
+  );
   const finish = useCallback(() => {
     try {
       window.localStorage.setItem(ONBOARDED_KEY, '1');
@@ -148,14 +182,39 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
   const next = () => (last ? finish() : go(1));
 
   const body = (n: number): ReactNode => {
-    if (n === 0) return <Welcome intro={intro.current} tone={tone} boxH={box.h} headingRef={setHeading} demoAqi={skyAqi} />;
+    if (n === 0)
+      return (
+        <Welcome
+          intro={intro.current}
+          tone={tone}
+          boxH={box.h}
+          headingRef={setHeading}
+          demoAqi={skyAqi}
+        />
+      );
     if (n === 1) return <LanguageStep tone={tone} headingRef={setHeading} />;
-    if (n === 2) return <PlaceStep tone={tone} headingRef={setHeading} compact={keyboard} boxH={box.h} picked={picked} live={live} onPicked={setPicked} />;
-    if (n === 3) return <ThemeStep tone={tone} headingRef={setHeading} aqi={placeAqi} />;
+    if (n === 2)
+      return (
+        <PlaceStep
+          tone={tone}
+          headingRef={setHeading}
+          compact={keyboard}
+          boxH={box.h}
+          picked={picked}
+          live={live}
+          onPicked={setPicked}
+        />
+      );
+    if (n === 3)
+      return <ThemeStep tone={tone} headingRef={setHeading} aqi={placeAqi} />;
     return <AlertsStep tone={tone} headingRef={setHeading} />;
   };
 
-  const rise = { initial: intro.current ? { opacity: 0 } : false, animate: { opacity: 1 }, transition: { duration: 0.5, ease: EASE, delay: 0.1 } } as const;
+  const rise = {
+    initial: intro.current ? { opacity: 0 } : false,
+    animate: { opacity: 1 },
+    transition: { duration: 0.5, ease: EASE, delay: 0.1 },
+  } as const;
   return (
     <motion.div
       ref={root}
@@ -179,25 +238,83 @@ export function Onboarding({ onDone, onAqi }: { onDone: () => void; onAqi: (aqi:
       }}
     >
       {picked && <LiveAir key={picked.id} place={picked} onChange={setLive} />}
-      <motion.div {...rise} style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', height: 44, flexShrink: 0 }}>
+      <motion.div
+        {...rise}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
+          alignItems: 'center',
+          height: 44,
+          flexShrink: 0,
+        }}
+      >
         <div style={{ justifySelf: 'start' }}>
-          <AnimatePresence initial={false}>{step > 0 && <BackButton key="back" onClick={() => go(-1)} label={s('v4Back')} />}</AnimatePresence>
+          <AnimatePresence initial={false}>
+            {step > 0 && (
+              <BackButton
+                key="back"
+                onClick={() => go(-1)}
+                label={s('v4Back')}
+              />
+            )}
+          </AnimatePresence>
         </div>
-        <ProgressSegments step={step} total={STEPS} tone={tone} label={s('v3Step', { n: step + 1, total: STEPS })} />
+        <ProgressSegments
+          step={step}
+          total={STEPS}
+          tone={tone}
+          label={s('v3Step', { n: step + 1, total: STEPS })}
+        />
         <div style={{ justifySelf: 'end' }}>
-          <AnimatePresence initial={false}>{step > 0 && !last && <SkipButton key="skip" onClick={finish} label={t('skip')} aria={t('skipAria')} tone={tone} />}</AnimatePresence>
+          <AnimatePresence initial={false}>
+            {step > 0 && !last && (
+              <SkipButton
+                key="skip"
+                onClick={finish}
+                label={t('skip')}
+                aria={t('skipAria')}
+                tone={tone}
+              />
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
-      <div ref={region} style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', margin: `0 calc(-1 * var(--vw-page-x, ${PAGE_X}px))` }}>
+      <div
+        ref={region}
+        style={{
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          overflow: 'hidden',
+          margin: `0 calc(-1 * var(--vw-page-x, ${PAGE_X}px))`,
+        }}
+      >
         <AnimatePresence initial={false} custom={reduce ? 0 : dir}>
-          <motion.div key={step} custom={reduce ? 0 : dir} variants={PAGE} initial="enter" animate="center" exit="exit" style={{ position: 'absolute', inset: 0 }}>
-            {step === 1 || step === 2 ? <StepFrame>{body(step)}</StepFrame> : <PageScroll>{body(step)}</PageScroll>}
+          <motion.div
+            key={step}
+            custom={reduce ? 0 : dir}
+            variants={PAGE}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            style={{ position: 'absolute', inset: 0 }}
+          >
+            {step === 1 || step === 2 ? (
+              <StepFrame>{body(step)}</StepFrame>
+            ) : (
+              <PageScroll>{body(step)}</PageScroll>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
       {!keyboard && (
         <motion.div {...rise} style={{ flexShrink: 0, paddingTop: SP.sm }}>
-          <Cta label={step === 0 ? t('getStarted') : last ? s('v3OpenSky') : s('v3Next')} onClick={next} />
+          <Cta
+            label={
+              step === 0 ? t('getStarted') : last ? s('v3OpenSky') : s('v3Next')
+            }
+            onClick={next}
+          />
         </motion.div>
       )}
     </motion.div>

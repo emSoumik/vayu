@@ -1,12 +1,15 @@
 # ONBOARDING redesign (owner: you; effort max). Read 00-shared.md first.
 
 ## Problem (diagnosed)
+
 The first-run flow (src/app/mobile/prototype/V3/Onboarding.tsx) was built for the OLD V3: it mounts an Orb (owner rejected orbs), the shell paints an Aurora behind it (index.tsx), the welcome title is a 72px blur-reveal, padding is 22 not PAGE_X 20, cards are generic glass. It does not look like the refined home screen (Today) the user sees right after. Redesign it COMPLETELY so it feels like the first screen of the same product.
 
 ## You own
+
 V3/Onboarding.tsx, V3/onboarding/* (new), V3/index.tsx (shell: keep Onboarding lazy behind <Safe> as it is; remove the Aurora block and step/onStep plumbing if unused; keep the 'landing' handoff so Today fades in after finish). ONBOARDED_KEY lives in V3/onboardingKey.ts (import it; don't edit).
 
 ## Design brief (decide details yourself, within these constraints)
+
 - Same skeleton as Today: the calm Sky (V3/Sky.tsx, component <Sky aqi tab/>) behind everything, content at PAGE_X 20, top at var(--vw-top), big tight sans numerals/type, white Cards on the paper below the sky, dark ink pill CTA where the dock sits (look at Dock.tsx for its bottom offset and the dark "Today" capsule; the CTA is a 56px ink-filled pill, white 17/600 text; secondary actions are plain text buttons).
 - Steps stay: 1 Welcome, 2 Language, 3 Place, 4 Alerts. Back chevron (GlassButton) from step 2, "Skip" text button on steps 2-4 (skip = sensible defaults). Progress = 4 thin segments, not blobs.
 - Welcome: NO orb. Use the product's own language: a wordmark at hero scale in sky ink, the six-band AqiScale from Ui.tsx as the quiet hero object, one line of value ("Know your air before you step out" style: reuse existing i18n keys v3Hello/v3Brand/v3WelcomeSub if they fit), optionally three one-line benefits as an iOS "what's new" list (small icon in an INNER_FILL rounded square + title + subtitle) if it fits 390x844 AND 360x640 without scrolling. Calm staggered fade-up entrance once; no letter-by-letter blur.
@@ -18,4 +21,5 @@ V3/Onboarding.tsx, V3/onboarding/* (new), V3/index.tsx (shell: keep Onboarding l
 - Respect safe areas (shell sets --vw-top; bottom: max(26px, env(safe-area-inset-bottom))). Keyboard open on the Place step must not hide the field (use visualViewport like PlaceChooser did, or dvh).
 
 ## Done when
+
 All 4 steps look like they belong to the Today screen in en/hi/kn at 390x844, 360x640 and framed desktop; ?onboard=1 replays; Next/Back/Skip/finish work; tsc+eslint clean for your files; the owner would say "yes, that is the same app".

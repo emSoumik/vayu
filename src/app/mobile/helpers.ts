@@ -4,9 +4,18 @@ import type { Lang, StringKey } from '../i18n/useI18n';
 import { localeFor } from '../i18n/catalog';
 import type { ProvenanceKind } from './lib/summary';
 import type { SavedPlace } from '../data/profile';
-import { gpsSubtitle, isCoordinateText, isGpsPlace, isMyLocationName } from '../lib/geo/gpsPlace';
+import {
+  gpsSubtitle,
+  isCoordinateText,
+  isGpsPlace,
+  isMyLocationName,
+} from '../lib/geo/gpsPlace';
 
-export const LOCALE: Record<string, string> = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN' };
+export const LOCALE: Record<string, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  kn: 'kn-IN',
+};
 export { localeFor };
 
 const BAND_KEYS = {
@@ -18,7 +27,11 @@ const BAND_KEYS = {
   maroon: { label: 'aqiHazardous', advice: 'adviceHazardous' },
 } as Record<Hue, { label: StringKey; advice: StringKey }>;
 
-export function bandOf(aqi: number): { hue: Hue; label: StringKey; advice: StringKey } {
+export function bandOf(aqi: number): {
+  hue: Hue;
+  label: StringKey;
+  advice: StringKey;
+} {
   const hue = aqiTone(aqi).hue;
   return { hue, ...BAND_KEYS[hue] };
 }
@@ -30,7 +43,11 @@ export const PROV_KEY: Record<ProvenanceKind, StringKey> = {
   demo: 'provDemo',
 };
 
-const DEFAULT_NAMES: Record<string, StringKey> = { Home: 'kindHome', Work: 'kindWork', College: 'kindCollege' };
+const DEFAULT_NAMES: Record<string, StringKey> = {
+  Home: 'kindHome',
+  Work: 'kindWork',
+  College: 'kindCollege',
+};
 /** Default place names are English data; show them in the UI language when the name is still the default. */
 export function placeLabel(name: string, s: (k: StringKey) => string): string {
   const key = DEFAULT_NAMES[name];
@@ -38,9 +55,21 @@ export function placeLabel(name: string, s: (k: StringKey) => string): string {
 }
 
 /** How a saved place is titled: a GPS place reads "My location" with its locality as the detail (never coordinates); others keep their own name. */
-export function placeTitle(place: SavedPlace, s: (k: StringKey) => string): { gps: boolean; title: string; detail: string; sub: string } {
-  if (!isGpsPlace(place)) return { gps: false, title: placeLabel(place.name, s), detail: '', sub: '' };
-  const detail = isMyLocationName(place.name) || isCoordinateText(place.name) ? '' : place.name;
+export function placeTitle(
+  place: SavedPlace,
+  s: (k: StringKey) => string,
+): { gps: boolean; title: string; detail: string; sub: string } {
+  if (!isGpsPlace(place))
+    return {
+      gps: false,
+      title: placeLabel(place.name, s),
+      detail: '',
+      sub: '',
+    };
+  const detail =
+    isMyLocationName(place.name) || isCoordinateText(place.name)
+      ? ''
+      : place.name;
   return { gps: true, title: s('myLocation'), detail, sub: gpsSubtitle(place) };
 }
 
@@ -55,7 +84,9 @@ export function hourLabel(hour: number, lang: Lang): string {
   const key = `${lang}|${hour}`;
   const hit = hourLabelCache.get(key);
   if (hit !== undefined) return hit;
-  const value = new Date(2000, 0, 1, hour).toLocaleTimeString(localeFor(lang), { hour: 'numeric' });
+  const value = new Date(2000, 0, 1, hour).toLocaleTimeString(localeFor(lang), {
+    hour: 'numeric',
+  });
   if (hourLabelCache.size >= MAX_HOUR_LABELS) {
     const oldest = hourLabelCache.keys().next().value;
     if (oldest !== undefined) hourLabelCache.delete(oldest);
@@ -77,13 +108,17 @@ function getRtf(locale: string): Intl.RelativeTimeFormat {
   return rtf;
 }
 
-export function relativeTime(iso: string | null | undefined, lang: Lang): string | null {
+export function relativeTime(
+  iso: string | null | undefined,
+  lang: Lang,
+): string | null {
   const t = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(t)) return null;
   const mins = Math.round((t - Date.now()) / 60000);
   const rtf = getRtf(localeFor(lang));
   if (Math.abs(mins) < 60) return rtf.format(Math.min(mins, 0), 'minute');
-  if (Math.abs(mins) < 60 * 36) return rtf.format(Math.round(mins / 60), 'hour');
+  if (Math.abs(mins) < 60 * 36)
+    return rtf.format(Math.round(mins / 60), 'hour');
   return rtf.format(Math.round(mins / 1440), 'day');
 }
 
@@ -110,7 +145,11 @@ export function spectrumRgb(aqi: number): [number, number, number] {
       const t = (v - a0) / (a1 - a0 || 1);
       const A = rgb(c0);
       const B = rgb(c1);
-      return [0, 1, 2].map((k) => Math.round(A[k] + (B[k] - A[k]) * t)) as [number, number, number];
+      return [0, 1, 2].map((k) => Math.round(A[k] + (B[k] - A[k]) * t)) as [
+        number,
+        number,
+        number,
+      ];
     }
   }
   return rgb(STOPS[STOPS.length - 1][1]) as [number, number, number];

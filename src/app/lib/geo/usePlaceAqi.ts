@@ -8,20 +8,30 @@ import { aqiKey, cachedAqi, loadPlaceAqi, type AqiPoint } from './placeAqi';
  * loaded: still loading, offline, failed, or sample data is on, when the list must not show numbers that
  * disagree with the demo readings elsewhere).
  */
-export function usePlaceAqi(points: AqiPoint[]): { aqiFor: (p: AqiPoint) => number | null | undefined; loading: boolean } {
+export function usePlaceAqi(points: AqiPoint[]): {
+  aqiFor: (p: AqiPoint) => number | null | undefined;
+  loading: boolean;
+} {
   const { prefs } = usePrefs();
   const online = useOnlineStatus();
   const enabled = !prefs.sampleData && online;
   const [version, bump] = useReducer((n: number) => n + 1, 0);
   const failedRef = useRef<Set<string>>(new Set());
-  const signature = useMemo(() => [...new Set(points.map(aqiKey))].sort().join('|'), [points]);
+  const signature = useMemo(
+    () => [...new Set(points.map(aqiKey))].sort().join('|'),
+    [points],
+  );
 
   useEffect(() => {
     failedRef.current.clear();
   }, [enabled, signature]);
 
   const loading = useMemo(
-    () => enabled && points.some((p) => cachedAqi(p) === undefined && !failedRef.current.has(aqiKey(p))),
+    () =>
+      enabled &&
+      points.some(
+        (p) => cachedAqi(p) === undefined && !failedRef.current.has(aqiKey(p)),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version re-checks the cache after a load
     [enabled, signature, version],
   );

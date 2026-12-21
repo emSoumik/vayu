@@ -31,7 +31,12 @@ describe('public/llms.txt and public/llms-full.txt', () => {
       }
     }
 
-    for (const path of ['/privacy', '/terms', '/llms-full.txt', '/sitemap.xml']) {
+    for (const path of [
+      '/privacy',
+      '/terms',
+      '/llms-full.txt',
+      '/sitemap.xml',
+    ]) {
       expect(llms).toContain(`https://vayu.soumik.design${path}`);
     }
   });

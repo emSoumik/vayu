@@ -42,16 +42,13 @@ export function jsonResponse(
   status = 200,
   cacheControl = 'no-store',
 ): Response {
-  return new Response(
-    typeof body === 'string' ? body : JSON.stringify(body),
-    {
-      status,
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': cacheControl,
-      },
+  return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': cacheControl,
     },
-  );
+  });
 }
 
 /**
@@ -170,7 +167,9 @@ export function nonNegativeRounded(value: unknown): number | null {
 }
 
 export function isValidLatLng(latitude: number, longitude: number): boolean {
-  return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+  return (
+    latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
+  );
 }
 
 export function haversineKm(
@@ -188,7 +187,9 @@ export function haversineKm(
     Math.cos(toRadians(latitudeA)) *
       Math.cos(toRadians(latitudeB)) *
       Math.sin(dLng / 2) ** 2;
-  return 2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, Math.max(0, arc))));
+  return (
+    2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, Math.max(0, arc))))
+  );
 }
 
 /** Races a shared promise against a caller AbortSignal without aborting the shared work. */

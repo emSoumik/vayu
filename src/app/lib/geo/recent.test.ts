@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addRecent, clearRecents, readRecents } from './recent';
 
-const spot = (id: string, lat: number) => ({ id, name: id, area: id, latitude: lat, longitude: 77 });
+const spot = (id: string, lat: number) => ({
+  id,
+  name: id,
+  area: id,
+  latitude: lat,
+  longitude: 77,
+});
 
 describe('recents', () => {
   beforeEach(() => window.localStorage.clear());
@@ -17,7 +23,10 @@ describe('recents', () => {
   });
 
   it('removes the legacy mixed list on first read', () => {
-    window.localStorage.setItem('vayu.recentSearches', JSON.stringify([spot('Old', 1)]));
+    window.localStorage.setItem(
+      'vayu.recentSearches',
+      JSON.stringify([spot('Old', 1)]),
+    );
     expect(readRecents('city')).toEqual([]);
     expect(window.localStorage.getItem('vayu.recentSearches')).toBeNull();
   });

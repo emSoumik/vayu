@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createDemoAir, type AirHistory, type AirQualityReading } from '../../lib/air';
+import {
+  createDemoAir,
+  type AirHistory,
+  type AirQualityReading,
+} from '../../lib/air';
 import {
   getAirReading,
   getSampleAirReading,
@@ -56,7 +60,10 @@ describe('sample air reading adapter', () => {
       modelledAt: '2026-11-17T12:00:00Z',
       usAqi: 45,
     };
-    const liveResult = { reading: liveReading, status: 'Live air data' as const };
+    const liveResult = {
+      reading: liveReading,
+      status: 'Live air data' as const,
+    };
     const readingLive = getAirReading(liveResult, true);
     expect(readingLive.observedAt).toBe('2026-11-17T12:00:00Z');
     expect(readingLive.confidence).toBe('Medium');
@@ -66,7 +73,10 @@ describe('sample air reading adapter', () => {
       usAqi: null,
       europeanAqi: null,
     };
-    const readingNullAqi = getAirReading({ reading: nullAqiReading, status: 'Live air data' }, true);
+    const readingNullAqi = getAirReading(
+      { reading: nullAqiReading, status: 'Live air data' },
+      true,
+    );
     expect(readingNullAqi.confidence).toBe('Unavailable');
 
     const offlineLive = getAirReading(liveResult, false);

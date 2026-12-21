@@ -21,16 +21,34 @@ export function YouTab() {
   const { lang } = useI18n();
   return (
     <ScreenScroll style={EDGE_SCROLL}>
-      <div style={{ ...EDGE_INNER, maxWidth: 'var(--vw-content-max, 520px)', marginInline: 'auto' }}>
+      <div
+        style={{
+          ...EDGE_INNER,
+          maxWidth: 'var(--vw-content-max, 520px)',
+          marginInline: 'auto',
+        }}
+      >
         <YouStyles />
         <LayoutGroup>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: SP.xl, padding: `0 var(--vw-page-x, ${PAGE_X}px)`, paddingTop: SP.lg }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: SP.xl,
+              padding: `0 var(--vw-page-x, ${PAGE_X}px)`,
+              paddingTop: SP.lg,
+            }}
+          >
             <ProfileGroup i={0} />
             <LanguageSection i={1} />
             <PlacesGroup i={2} />
             <HomeThemeGroup i={3} />
             <Block i={4}>
-              <Card className="you-card" radius={20} style={{ padding: 0, ...FLAT }}>
+              <Card
+                className="you-card"
+                radius={20}
+                style={{ padding: 0, ...FLAT }}
+              >
                 <UnitsRow />
                 <AlertsRows />
                 <SampleRow />
@@ -38,12 +56,35 @@ export function YouTab() {
             </Block>
             <LegalGroup i={5} />
             <Block i={6}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SP.xs }}>
-                <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: SP.sm }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: SP.xs,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                    gap: SP.sm,
+                  }}
+                >
                   <AboutButton />
                   <ClearButton />
                 </div>
-                <p style={{ margin: 0, textAlign: 'center', ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>Vayu {APP_VERSION}</p>
+                <p
+                  style={{
+                    margin: 0,
+                    textAlign: 'center',
+                    ...bodyStyle(lang, TYPE.caption),
+                    color: COLORS.ink2,
+                  }}
+                >
+                  Vayu {APP_VERSION}
+                </p>
               </div>
             </Block>
           </div>

@@ -98,7 +98,9 @@ function parseTimestamp(value: unknown): string | null {
   if (!raw) return null;
 
   // CPCB/OGD currently emits wall-clock timestamps in India Standard Time.
-  const istMatch = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(raw);
+  const istMatch = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(
+    raw,
+  );
   if (istMatch) {
     const [, dd, mm, yyyy, hh, min, sec] = istMatch;
     const day = Number(dd);
@@ -107,7 +109,9 @@ function parseTimestamp(value: unknown): string | null {
     const hour = Number(hh);
     const minute = Number(min);
     const second = Number(sec);
-    const utcWallClock = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    const utcWallClock = new Date(
+      Date.UTC(year, month - 1, day, hour, minute, second),
+    );
     if (
       utcWallClock.getUTCFullYear() !== year ||
       utcWallClock.getUTCMonth() !== month - 1 ||
@@ -118,7 +122,9 @@ function parseTimestamp(value: unknown): string | null {
     ) {
       return null;
     }
-    return new Date(utcWallClock.getTime() - 5.5 * 60 * 60 * 1000).toISOString();
+    return new Date(
+      utcWallClock.getTime() - 5.5 * 60 * 60 * 1000,
+    ).toISOString();
   }
 
   const timestamp = Date.parse(raw);
@@ -179,7 +185,10 @@ function filterStationsWithinRadius(
     ) {
       continue;
     }
-    if (haversineKm(latitude, longitude, station.latitude, station.longitude) <= radiusKm) {
+    if (
+      haversineKm(latitude, longitude, station.latitude, station.longitude) <=
+      radiusKm
+    ) {
       // Re-evaluate freshness against current time so cached entries never mask staleness.
       const stale = isStale(station.measuredAt, nowMs);
       out.push(stale === station.stale ? station : { ...station, stale });
@@ -195,7 +204,14 @@ function normaliseAllMonitors(
   if (!Array.isArray(records)) return [];
 
   const nowMs = Date.now();
-  const bySpot = new Map<string, { monitor: NormalisedMonitor; measuredAtMs: number | null; unknown: boolean }>();
+  const bySpot = new Map<
+    string,
+    {
+      monitor: NormalisedMonitor;
+      measuredAtMs: number | null;
+      unknown: boolean;
+    }
+  >();
   for (const candidate of records) {
     if (!candidate || typeof candidate !== 'object') continue;
     const record = candidate as OgdRecord;
@@ -223,7 +239,10 @@ function normaliseAllMonitors(
     const measuredAtMs = measuredAt ? Date.parse(measuredAt) : null;
     const existing = bySpot.get(spotKey);
     if (existing) {
-      existing.monitor.pollutants[pollutant] = { concentration, unit: unitFor(pollutant) };
+      existing.monitor.pollutants[pollutant] = {
+        concentration,
+        unit: unitFor(pollutant),
+      };
       // Station freshness is bounded by its oldest (or unknown) pollutant observation.
       if (!measuredAt || measuredAtMs === null) {
         existing.unknown = true;
@@ -251,7 +270,9 @@ function normaliseAllMonitors(
         latitude: lat,
         longitude: lng,
         provider: 'CPCB via data.gov.in',
-        pollutants: { [pollutant]: { concentration, unit: unitFor(pollutant) } },
+        pollutants: {
+          [pollutant]: { concentration, unit: unitFor(pollutant) },
+        },
         measuredAt,
         fetchedAt,
         stale: isStaleMs(measuredAtMs, nowMs),
@@ -279,7 +300,9 @@ async function loadMonitorSnapshot(
 
   const existing = inFlightMonitors.get(apiKey);
   if (existing) {
-    return raceAbortSignal(existing, signal).catch(() => ({ kind: 'unreachable' }));
+    return raceAbortSignal(existing, signal).catch(() => ({
+      kind: 'unreachable',
+    }));
   }
 
   const upstreamUrl = new URL(OGD_URL);
@@ -355,7 +378,8 @@ export async function getObservedAirMonitors({
   }
 
   const outcome = await loadMonitorSnapshot(apiKey, signal, fetcher);
-  if (outcome.kind !== 'ok' || outcome.snapshot.stations.length === 0) return [];
+  if (outcome.kind !== 'ok' || outcome.snapshot.stations.length === 0)
+    return [];
   return filterStationsWithinRadius(
     outcome.snapshot.stations,
     latitude,
@@ -400,7 +424,10 @@ export const onRequestGet = async ({
   }
   if (!env.DATA_GOV_IN_API_KEY) return emptyMonitors();
 
-  const outcome = await loadMonitorSnapshot(env.DATA_GOV_IN_API_KEY, request.signal);
+  const outcome = await loadMonitorSnapshot(
+    env.DATA_GOV_IN_API_KEY,
+    request.signal,
+  );
   if (outcome.kind === 'unauthorized') {
     if (outcome.status) {
       console.warn(

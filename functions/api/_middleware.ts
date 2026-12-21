@@ -7,12 +7,27 @@ interface Ctx {
 
 const WINDOW_MS = 60_000;
 /** Requests per IP per minute, per edge isolate. Generous for a person, tight for a script. */
-const BUDGET: Record<string, number> = { '/api/routes': 20, '/api/translate': 40, default: 120 };
+const BUDGET: Record<string, number> = {
+  '/api/routes': 20,
+  '/api/translate': 40,
+  default: 120,
+};
 const MAX_BODY = 16 * 1024;
 const hits = new Map<string, { n: number; reset: number }>();
 
-const deny = (status: number, error: string, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra } });
+const deny = (
+  status: number,
+  error: string,
+  extra: Record<string, string> = {},
+) =>
+  new Response(JSON.stringify({ error }), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      ...extra,
+    },
+  });
 
 /** Same-origin only. Browsers send Sec-Fetch-Site and, on POST, Origin; a request from another site fails here. */
 function crossSite(request: Request, url: URL): boolean {
@@ -51,17 +66,24 @@ function overBudget(ip: string, path: string, now: number): number {
 
 export const onRequest = async ({ request, next }: Ctx): Promise<Response> => {
   const url = new URL(request.url);
-  if (request.method !== 'GET' && request.method !== 'POST' && request.method !== 'HEAD') return deny(405, 'Method not allowed', { allow: 'GET, POST' });
+  if (
+    request.method !== 'GET' &&
+    request.method !== 'POST' &&
+    request.method !== 'HEAD'
+  )
+    return deny(405, 'Method not allowed', { allow: 'GET, POST' });
   if (crossSite(request, url)) return deny(403, 'Forbidden');
   const rawLen = request.headers.get('content-length');
   if (rawLen !== null) {
     const length = Number(rawLen);
-    if (!Number.isFinite(length) || length < 0 || length > MAX_BODY) return deny(413, 'Request too large');
+    if (!Number.isFinite(length) || length < 0 || length > MAX_BODY)
+      return deny(413, 'Request too large');
   }
 
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
   const wait = overBudget(ip, url.pathname, Date.now());
-  if (wait) return deny(429, 'Too many requests', { 'retry-after': String(wait) });
+  if (wait)
+    return deny(429, 'Too many requests', { 'retry-after': String(wait) });
 
   const res = await next();
   const out = new Response(res.body, res);

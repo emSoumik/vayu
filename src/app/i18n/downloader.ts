@@ -7,7 +7,13 @@
  */
 import { isBuiltInLang, langInfo, type Lang } from './catalog';
 import { simplifyForMt } from './mtSimplify';
-import { getInstalledPack, mergePackEntries, saveInstalledPack, type LanguagePack, type PackSource } from './packs';
+import {
+  getInstalledPack,
+  mergePackEntries,
+  saveInstalledPack,
+  type LanguagePack,
+  type PackSource,
+} from './packs';
 import { getSourceCatalog } from './sourceCatalog';
 
 export interface DownloadOptions {
@@ -31,7 +37,10 @@ interface BrowserTranslatorInstance {
 }
 
 interface BrowserTranslatorGlobal {
-  availability(opts: { sourceLanguage: string; targetLanguage: string }): Promise<string>;
+  availability(opts: {
+    sourceLanguage: string;
+    targetLanguage: string;
+  }): Promise<string>;
   create(opts: {
     sourceLanguage: string;
     targetLanguage: string;
@@ -43,7 +52,10 @@ const PLACEHOLDER_RE = /\{(\w+)\}/g;
 const CHUNK_SIZE = 40;
 const EDGE_CONCURRENCY = 4;
 
-export function protectPlaceholders(text: string): { masked: string; tokens: string[] } {
+export function protectPlaceholders(text: string): {
+  masked: string;
+  tokens: string[];
+} {
   const tokens: string[] = [];
   const masked = text.replace(PLACEHOLDER_RE, (full) => {
     const idx = tokens.length;
@@ -53,7 +65,11 @@ export function protectPlaceholders(text: string): { masked: string; tokens: str
   return { masked, tokens };
 }
 
-export function restorePlaceholders(translated: string, tokens: readonly string[], fallback: string): string {
+export function restorePlaceholders(
+  translated: string,
+  tokens: readonly string[],
+  fallback: string,
+): string {
   if (tokens.length === 0) return translated.trim() || fallback;
   let out = translated;
   for (let i = 0; i < tokens.length; i++) {
@@ -66,16 +82,27 @@ export function restorePlaceholders(translated: string, tokens: readonly string[
 
 function browserTranslator(): BrowserTranslatorGlobal | null {
   if (typeof globalThis === 'undefined') return null;
-  const candidate = (globalThis as { Translator?: unknown }).Translator as Partial<BrowserTranslatorGlobal> | undefined;
-  return candidate && typeof candidate.availability === 'function' && typeof candidate.create === 'function'
+  const candidate = (globalThis as { Translator?: unknown }).Translator as
+    Partial<BrowserTranslatorGlobal> | undefined;
+  return candidate &&
+    typeof candidate.availability === 'function' &&
+    typeof candidate.create === 'function'
     ? (candidate as BrowserTranslatorGlobal)
     : null;
 }
 
-async function fetchJsonPack(url: string, code: Lang, signal?: AbortSignal, bypassCache = false): Promise<LanguagePack | null> {
+async function fetchJsonPack(
+  url: string,
+  code: Lang,
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<LanguagePack | null> {
   if (typeof fetch !== 'function') return null;
   try {
-    const res = await fetch(url, { signal, cache: bypassCache ? 'no-cache' : 'default' });
+    const res = await fetch(url, {
+      signal,
+      cache: bypassCache ? 'no-cache' : 'default',
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<LanguagePack>;
     if (!data || typeof data.entries !== 'object' || !data.entries) return null;
@@ -84,8 +111,14 @@ async function fetchJsonPack(url: string, code: Lang, signal?: AbortSignal, bypa
       version: typeof data.version === 'string' ? data.version : 'static',
       source: 'static',
       stage: data.stage === 'core' ? 'core' : 'complete',
-      updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : new Date().toISOString(),
-      strings: data.strings && typeof data.strings === 'object' ? data.strings : undefined,
+      updatedAt:
+        typeof data.updatedAt === 'string'
+          ? data.updatedAt
+          : new Date().toISOString(),
+      strings:
+        data.strings && typeof data.strings === 'object'
+          ? data.strings
+          : undefined,
       entries: data.entries as Record<string, string>,
     };
   } catch {
@@ -103,7 +136,10 @@ async function translateViaBrowser(
   const api = browserTranslator();
   if (!api) return null;
   try {
-    const status = await api.availability({ sourceLanguage: 'en', targetLanguage: code });
+    const status = await api.availability({
+      sourceLanguage: 'en',
+      targetLanguage: code,
+    });
     if (status === 'no' || status === 'unavailable') return null;
     const translator = await api.create({
       sourceLanguage: 'en',
@@ -111,7 +147,8 @@ async function translateViaBrowser(
       monitor(m) {
         m.addEventListener('downloadprogress', (ev) => {
           const e = ev as Event & { loaded?: number };
-          if (typeof e.loaded === 'number') onProgress?.(Math.min(25, Math.round(e.loaded * 25)));
+          if (typeof e.loaded === 'number')
+            onProgress?.(Math.min(25, Math.round(e.loaded * 25)));
         });
       },
     });
@@ -169,19 +206,31 @@ async function translateViaEdge(
         method: 'POST',
         signal,
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ target: code, texts: prepared.map((p) => p.masked) }),
+        body: JSON.stringify({
+          target: code,
+          texts: prepared.map((p) => p.masked),
+        }),
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
         throw new Error(body?.error || `Translation failed (${res.status})`);
       }
       const payload = (await res.json()) as { translations?: string[] };
-      if (!Array.isArray(payload.translations) || payload.translations.length !== prepared.length) {
+      if (
+        !Array.isArray(payload.translations) ||
+        payload.translations.length !== prepared.length
+      ) {
         throw new Error('Incomplete translation response');
       }
       const chunkEntries: Record<string, string> = {};
       for (let i = 0; i < prepared.length; i++) {
-        const val = restorePlaceholders(payload.translations[i], prepared[i].tokens, prepared[i].original);
+        const val = restorePlaceholders(
+          payload.translations[i],
+          prepared[i].tokens,
+          prepared[i].original,
+        );
         out[prepared[i].original] = val;
         chunkEntries[prepared[i].original] = val;
       }
@@ -191,7 +240,12 @@ async function translateViaEdge(
     }
   };
 
-  await Promise.all(Array.from({ length: Math.min(EDGE_CONCURRENCY, chunks.length) }, runWorker));
+  await Promise.all(
+    Array.from(
+      { length: Math.min(EDGE_CONCURRENCY, chunks.length) },
+      runWorker,
+    ),
+  );
   return out;
 }
 
@@ -202,7 +256,13 @@ async function translateTexts(
   onChunk?: (entries: Record<string, string>) => void,
   signal?: AbortSignal,
 ): Promise<{ entries: Record<string, string>; source: PackSource }> {
-  const local = await translateViaBrowser(code, texts, onProgress, onChunk, signal);
+  const local = await translateViaBrowser(
+    code,
+    texts,
+    onProgress,
+    onChunk,
+    signal,
+  );
   if (local) return { entries: local, source: 'browser' };
   const edge = await translateViaEdge(code, texts, onProgress, onChunk, signal);
   return { entries: edge, source: 'edge' };
@@ -212,8 +272,12 @@ async function translateTexts(
  * Stage 1 (Fast Core): installs the core UI strings immediately so the user sees their language right away.
  * Returns `needsDetails: true` when additional background detail strings remain to be synced.
  */
-export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {}): Promise<DownloadResult> {
-  if (isBuiltInLang(code)) throw new Error('Built-in language does not need downloading');
+export async function downloadLanguagePack(
+  code: Lang,
+  opts: DownloadOptions = {},
+): Promise<DownloadResult> {
+  if (isBuiltInLang(code))
+    throw new Error('Built-in language does not need downloading');
   const info = langInfo(code);
   if (!info) throw new Error(`Unsupported language: ${code}`);
 
@@ -223,10 +287,17 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
 
   // 1a. Full pre-built static pack (e.g. Kannada) — instant complete install.
   if (info.staticPack) {
-    const fullPack = await fetchJsonPack(`/locales/${encodeURIComponent(code)}.json`, code, opts.signal, !!opts.update);
+    const fullPack = await fetchJsonPack(
+      `/locales/${encodeURIComponent(code)}.json`,
+      code,
+      opts.signal,
+      !!opts.update,
+    );
     if (fullPack) {
       const entries = { ...(existing?.entries ?? {}), ...fullPack.entries };
-      const missingCount = catalog.uniqueTexts.filter((t) => !entries[t]).length;
+      const missingCount = catalog.uniqueTexts.filter(
+        (t) => !entries[t],
+      ).length;
       const pack: LanguagePack = {
         ...fullPack,
         stage: missingCount === 0 ? 'complete' : 'core',
@@ -241,7 +312,12 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
 
   // 1b. Instant pre-built Core UI pack (e.g. Japanese, Chinese, Tamil, Telugu, Bengali, Spanish).
   if (info.corePack && !existing) {
-    const corePack = await fetchJsonPack(`/locales/${encodeURIComponent(code)}.core.json`, code, opts.signal, !!opts.update);
+    const corePack = await fetchJsonPack(
+      `/locales/${encodeURIComponent(code)}.core.json`,
+      code,
+      opts.signal,
+      !!opts.update,
+    );
     if (corePack) {
       const pack: LanguagePack = {
         ...corePack,
@@ -262,7 +338,13 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
   let coreEntries = baseEntries;
   let source: PackSource = existing?.source ?? 'edge';
   if (missingCore.length > 0) {
-    const res = await translateTexts(code, missingCore, opts.onProgress, undefined, opts.signal);
+    const res = await translateTexts(
+      code,
+      missingCore,
+      opts.onProgress,
+      undefined,
+      opts.signal,
+    );
     coreEntries = { ...baseEntries, ...res.entries };
     source = res.source;
   }
@@ -270,7 +352,8 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
   const remaining = catalog.uniqueTexts.filter((t) => !coreEntries[t]);
   const pack: LanguagePack = {
     code,
-    version: remaining.length === 0 ? catalog.version : `${catalog.version}:core`,
+    version:
+      remaining.length === 0 ? catalog.version : `${catalog.version}:core`,
     source,
     stage: remaining.length === 0 ? 'complete' : 'core',
     updatedAt: new Date().toISOString(),
@@ -278,7 +361,9 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
     entries: coreEntries,
   };
   if (!saveInstalledPack(pack)) {
-    throw new Error('Device storage is full; could not save language pack locally.');
+    throw new Error(
+      'Device storage is full; could not save language pack locally.',
+    );
   }
   opts.onProgress?.(100);
   return { pack, source, needsDetails: remaining.length > 0 };
@@ -288,8 +373,12 @@ export async function downloadLanguagePack(code: Lang, opts: DownloadOptions = {
  * Stage 2 (Background Details): downloads the remaining detail/headline/route strings in parallel chunks,
  * saving after each batch so the app fills in live and stays offline-ready once complete.
  */
-export async function downloadLanguageDetails(code: Lang, opts: DownloadOptions = {}): Promise<DownloadResult> {
-  if (isBuiltInLang(code)) throw new Error('Built-in language does not need downloading');
+export async function downloadLanguageDetails(
+  code: Lang,
+  opts: DownloadOptions = {},
+): Promise<DownloadResult> {
+  if (isBuiltInLang(code))
+    throw new Error('Built-in language does not need downloading');
   const catalog = getSourceCatalog();
   const existing = getInstalledPack(code);
   const entries: Record<string, string> = { ...(existing?.entries ?? {}) };
@@ -317,7 +406,8 @@ export async function downloadLanguageDetails(code: Lang, opts: DownloadOptions 
     (chunk) => {
       completedCount += Object.keys(chunk).length;
       const pct = Math.round((completedCount / missing.length) * 100);
-      const shouldFlush = pct - lastFlushedPct >= 25 || completedCount >= missing.length;
+      const shouldFlush =
+        pct - lastFlushedPct >= 25 || completedCount >= missing.length;
       if (shouldFlush) lastFlushedPct = pct;
       mergePackEntries(code, chunk, {
         persist: shouldFlush,

@@ -16,16 +16,32 @@ export interface LastFix {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function rememberFix(point: { latitude: number; longitude: number }, now = Date.now()): void {
-  if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
-  writeStorage<LastFix>(LAST_FIX_STORAGE_KEY, { latitude: round2(point.latitude), longitude: round2(point.longitude), at: now });
+export function rememberFix(
+  point: { latitude: number; longitude: number },
+  now = Date.now(),
+): void {
+  if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude))
+    return;
+  writeStorage<LastFix>(LAST_FIX_STORAGE_KEY, {
+    latitude: round2(point.latitude),
+    longitude: round2(point.longitude),
+    at: now,
+  });
 }
 
 /** The remembered fix if it is recent enough, else null (also for anything unreadable). */
-export function readLastFix(now = Date.now(), maxAgeMs = LAST_FIX_MAX_AGE_MS): LastFix | null {
+export function readLastFix(
+  now = Date.now(),
+  maxAgeMs = LAST_FIX_MAX_AGE_MS,
+): LastFix | null {
   const f = readStorage<unknown>(LAST_FIX_STORAGE_KEY, null) as LastFix | null;
   if (!f || typeof f !== 'object') return null;
-  const ok = Number.isFinite(f.latitude) && Number.isFinite(f.longitude) && Math.abs(f.latitude) <= 90 && Math.abs(f.longitude) <= 180 && Number.isFinite(f.at);
+  const ok =
+    Number.isFinite(f.latitude) &&
+    Number.isFinite(f.longitude) &&
+    Math.abs(f.latitude) <= 90 &&
+    Math.abs(f.longitude) <= 180 &&
+    Number.isFinite(f.at);
   if (!ok || now - f.at > maxAgeMs || f.at - now > 60_000) return null;
   return { latitude: f.latitude, longitude: f.longitude, at: f.at };
 }

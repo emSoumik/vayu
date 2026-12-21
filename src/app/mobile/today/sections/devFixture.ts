@@ -28,21 +28,68 @@ const make = (v: (number | null)[]): AirPollutant[] =>
     ['pm10', 'PM10', 100],
     ['no2', 'NO₂', 80],
     ['o3', 'O₃', 100],
-  ].map(([id, label, guide], i) => ({ id: id as AirPollutant['id'], label: label as string, value: v[i], unit: 'µg/m³', guide: guide as number, note: '' }));
+  ].map(([id, label, guide], i) => ({
+    id: id as AirPollutant['id'],
+    label: label as string,
+    value: v[i],
+    unit: 'µg/m³',
+    guide: guide as number,
+    note: '',
+  }));
 
 export function useBottomFixture(p: BottomProps): BottomProps {
-  const q = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
-  const wantSeries = q?.get('afx') === 'sample' || (q?.get('chartfx') === '1' && p.series.status !== 'available');
-  const sample = useMemo(() => (wantSeries ? buildAirSeries(buildSampleHistory({ id: 'a-fixture', name: 'Bengaluru', latitude: 12.9716, longitude: 77.5946 })) : null), [wantSeries]);
-  const view = useMemo(() => (sample ? buildSeriesView(sample, p.range, new Date()) : null), [sample, p.range]);
+  const q = import.meta.env.DEV
+    ? new URLSearchParams(window.location.search)
+    : null;
+  const wantSeries =
+    q?.get('afx') === 'sample' ||
+    (q?.get('chartfx') === '1' && p.series.status !== 'available');
+  const sample = useMemo(
+    () =>
+      wantSeries
+        ? buildAirSeries(
+            buildSampleHistory({
+              id: 'a-fixture',
+              name: 'Bengaluru',
+              latitude: 12.9716,
+              longitude: 77.5946,
+            }),
+          )
+        : null,
+    [wantSeries],
+  );
+  const view = useMemo(
+    () => (sample ? buildSeriesView(sample, p.range, new Date()) : null),
+    [sample, p.range],
+  );
   if (!q) return p;
 
   let out = p;
-  if (sample) out = { ...out, series: { status: 'available', series: sample }, view, pols: out.pols ?? make(PRESETS.moderate), loading: false };
+  if (sample)
+    out = {
+      ...out,
+      series: { status: 'available', series: sample },
+      view,
+      pols: out.pols ?? make(PRESETS.moderate),
+      loading: false,
+    };
   const afx = q.get('afx');
-  if (afx === 'loading') out = { ...out, series: { status: 'loading' }, view: null, pols: null, loading: true };
-  if (afx === 'error') out = { ...out, series: { status: 'error', message: 'fixture' }, view: null };
+  if (afx === 'loading')
+    out = {
+      ...out,
+      series: { status: 'loading' },
+      view: null,
+      pols: null,
+      loading: true,
+    };
+  if (afx === 'error')
+    out = {
+      ...out,
+      series: { status: 'error', message: 'fixture' },
+      view: null,
+    };
   const polfx = q.get('polfx');
-  if (polfx && PRESETS[polfx]) out = { ...out, pols: make(PRESETS[polfx]), loading: false };
+  if (polfx && PRESETS[polfx])
+    out = { ...out, pols: make(PRESETS[polfx]), loading: false };
   return out;
 }

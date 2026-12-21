@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** 'outside' is no longer produced (places work worldwide); it stays in the union so older callers still compile. */
 export type GeolocationStatus =
-  'idle' | 'locating' | 'denied' | 'insecure' | 'unavailable' | 'ok' | 'outside';
+  | 'idle'
+  | 'locating'
+  | 'denied'
+  | 'insecure'
+  | 'unavailable'
+  | 'ok'
+  | 'outside';
 
 export interface Coords {
   latitude: number;
@@ -13,7 +19,8 @@ export interface Coords {
 export function isGeolocationInsecure(
   error?: { code?: number; message?: string } | null,
 ): boolean {
-  if (typeof window !== 'undefined' && window.isSecureContext === false) return true;
+  if (typeof window !== 'undefined' && window.isSecureContext === false)
+    return true;
   return error?.code === 1 && /secure origin/i.test(error.message ?? '');
 }
 

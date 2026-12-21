@@ -21,7 +21,13 @@ export interface PlaceChooserProps {
   chip?: string;
 }
 
-export function PlaceChooser({ open, title, scope = 'city', onPick, onClose }: PlaceChooserProps) {
+export function PlaceChooser({
+  open,
+  title,
+  scope = 'city',
+  onPick,
+  onClose,
+}: PlaceChooserProps) {
   const picked = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -44,7 +50,13 @@ export function PlaceChooser({ open, title, scope = 'city', onPick, onClose }: P
 
   return (
     <SearchSheet open={open} title={title} onClose={onClose}>
-      <PlaceSearch mode="sheet" scope={scope} autoFocus onCancel={onClose} onPick={finish} />
+      <PlaceSearch
+        mode="sheet"
+        scope={scope}
+        autoFocus
+        onCancel={onClose}
+        onPick={finish}
+      />
     </SearchSheet>
   );
 }

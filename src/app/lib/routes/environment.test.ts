@@ -38,7 +38,11 @@ function encodeVarint(value: number): number[] {
 const zigzagEncode = (n: number) => ((n << 1) ^ (n >> 31)) >>> 0;
 
 function fieldBytes(field: number, payload: number[]): number[] {
-  return [...encodeVarint((field << 3) | 2), ...encodeVarint(payload.length), ...payload];
+  return [
+    ...encodeVarint((field << 3) | 2),
+    ...encodeVarint(payload.length),
+    ...payload,
+  ];
 }
 
 function fieldVarint(field: number, value: number): number[] {
@@ -379,7 +383,11 @@ describe('route environment scoring and diversity', () => {
     expect(highwayEnv.highlights).toContain('busy-roads');
     expect(highwayEnv.highlights).toContain('unpaved-dust');
 
-    const makeOption = (id: string, env: typeof greenEnv, sec: number): RouteOption => ({
+    const makeOption = (
+      id: string,
+      env: typeof greenEnv,
+      sec: number,
+    ): RouteOption => ({
       id,
       name: id,
       geometry: [
@@ -412,7 +420,9 @@ describe('route environment scoring and diversity', () => {
       makeOption('green', greenEnv, 1320),
     ]);
     expect(classified.find((r) => r.id === 'green')?.flags.cleanest).toBe(true);
-    expect(classified.find((r) => r.id === 'highway')?.flags.fastest).toBe(true);
+    expect(classified.find((r) => r.id === 'highway')?.flags.fastest).toBe(
+      true,
+    );
   });
 
   it('decodes precision-6 Valhalla polylines and deduplicates identical corridors', () => {
@@ -453,10 +463,34 @@ describe('route environment scoring and diversity', () => {
     ];
     const selected = selectDiverseCandidates(
       [
-        { geometry: coords, distanceMeters: 1500, durationSeconds: 900, richness: 1, provider: 'valhalla' },
-        { geometry: decoded, distanceMeters: 1500, durationSeconds: 900, richness: 2, provider: 'ors' },
-        { geometry: distinct, distanceMeters: 1700, durationSeconds: 1020, richness: 1, provider: 'valhalla' },
-        { geometry: distinct, distanceMeters: 4000, durationSeconds: 2500, richness: 1, provider: 'ors' },
+        {
+          geometry: coords,
+          distanceMeters: 1500,
+          durationSeconds: 900,
+          richness: 1,
+          provider: 'valhalla',
+        },
+        {
+          geometry: decoded,
+          distanceMeters: 1500,
+          durationSeconds: 900,
+          richness: 2,
+          provider: 'ors',
+        },
+        {
+          geometry: distinct,
+          distanceMeters: 1700,
+          durationSeconds: 1020,
+          richness: 1,
+          provider: 'valhalla',
+        },
+        {
+          geometry: distinct,
+          distanceMeters: 4000,
+          durationSeconds: 2500,
+          richness: 1,
+          provider: 'ors',
+        },
       ],
       3,
     );

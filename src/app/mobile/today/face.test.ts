@@ -1,8 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { FACE, REST_LENS, TICK_HOUR, centreGap, glyphOffset, glyphOpacity, hourAtX, isPhaseStart, labelOpacity, labelOffset, lensActive, pillLabelSize, pillLabelY, pushOut, rimPose, shapeAt, shapePath, tickLength, tickMask, tickPaths, valueOpacity, barOpacity } from './face';
+import {
+  FACE,
+  REST_LENS,
+  TICK_HOUR,
+  centreGap,
+  glyphOffset,
+  glyphOpacity,
+  hourAtX,
+  isPhaseStart,
+  labelOpacity,
+  labelOffset,
+  lensActive,
+  pillLabelSize,
+  pillLabelY,
+  pushOut,
+  rimPose,
+  shapeAt,
+  shapePath,
+  tickLength,
+  tickMask,
+  tickPaths,
+  valueOpacity,
+  barOpacity,
+} from './face';
 import { glyphs } from './ruler';
 
-const segs = (d: string) => [...d.matchAll(/M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)/g)].map((m) => ({ x: +m[1], y: +m[2], len: Math.hypot(+m[3] - +m[1], +m[4] - +m[2]), up: +m[4] < +m[2] }));
+const segs = (d: string) =>
+  [...d.matchAll(/M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)/g)].map((m) => ({
+    x: +m[1],
+    y: +m[2],
+    len: Math.hypot(+m[3] - +m[1], +m[4] - +m[2]),
+    up: +m[4] < +m[2],
+  }));
 
 describe('the day parts along the row', () => {
   it('marks the first hour and each hour that opens a new part of the day', () => {
@@ -22,7 +51,8 @@ describe('the day parts along the row', () => {
 
   it('keeps far icons fading out and never negative', () => {
     expect(glyphOpacity(4.5, true, 0)).toBe(0);
-    for (let a = -5; a <= 5; a += 0.25) expect(glyphOpacity(a, true, 0.5)).toBeGreaterThanOrEqual(0);
+    for (let a = -5; a <= 5; a += 0.25)
+      expect(glyphOpacity(a, true, 0.5)).toBeGreaterThanOrEqual(0);
     expect(glyphOffset(1, 0)).toBeLessThan(glyphOffset(0, 0));
   });
 });
@@ -83,7 +113,10 @@ describe('the wider row', () => {
   });
 
   it('keys Now apart from an hour, and a longer number apart from a shorter one, so each rolls as a whole', () => {
-    const key = (t: string, now = false) => glyphs(t, now).map((g) => g.key).join();
+    const key = (t: string, now = false) =>
+      glyphs(t, now)
+        .map((g) => g.key)
+        .join();
     expect(key('Now', true)).not.toBe(key('7 am'));
     expect(key('9 am')).not.toBe(key('10 am'));
     expect(key('99', false)).not.toBe(key('100', false));
@@ -102,12 +135,14 @@ describe('tap to jump', () => {
 
   it('agrees with where rimPose draws the hour', () => {
     const W = 390;
-    for (const h of [2, 4, 7, 8]) expect(hourAtX(rimPose(h - 5, 0, W).x - W / 2, 5)).toBe(h);
+    for (const h of [2, 4, 7, 8])
+      expect(hourAtX(rimPose(h - 5, 0, W).x - W / 2, 5)).toBe(h);
   });
 
   it('stays within the ring the finger can see, two hours either side', () => {
     const cur = 9;
-    const tap = (x: number) => Math.max(cur - 2, Math.min(cur + 2, hourAtX(x, cur)));
+    const tap = (x: number) =>
+      Math.max(cur - 2, Math.min(cur + 2, hourAtX(x, cur)));
     expect(tap(-3 * FACE.pitch)).toBe(7);
     expect(tap(3.2 * FACE.pitch)).toBe(11);
     expect(tap(FACE.pitch)).toBe(10);
@@ -124,8 +159,12 @@ describe('the ruler lens on the rim', () => {
     expect(lensActive(0)).toBeCloseTo(REST_LENS, 9);
     expect(lensActive(1)).toBe(1);
     expect(tickLength(0, true, 0) / tickLength(0, true, 1)).toBeCloseTo(0.7, 9);
-    const rest = Math.max(...segs(tickPaths(9, 0, 390).minor).map((s) => s.len));
-    const held = Math.max(...segs(tickPaths(9, 1, 390).minor).map((s) => s.len));
+    const rest = Math.max(
+      ...segs(tickPaths(9, 0, 390).minor).map((s) => s.len),
+    );
+    const held = Math.max(
+      ...segs(tickPaths(9, 1, 390).minor).map((s) => s.len),
+    );
     expect(rest).toBeGreaterThan(0);
     expect(rest / held).toBeCloseTo(0.7, 1);
   });
@@ -150,21 +189,31 @@ describe('the ruler lens on the rim', () => {
     const next = major(9).find((s) => Math.abs(s.x - W / 2 - FACE.pitch) < 3);
     expect(next?.len).toBeGreaterThan(0.8 * TICK_HOUR * 0.9);
     // half an hour off, both hour ticks are drawn, 35px either side
-    expect(major(9.5).filter((s) => Math.abs(Math.abs(s.x - W / 2) - FACE.pitch / 2) < 3)).toHaveLength(2);
+    expect(
+      major(9.5).filter(
+        (s) => Math.abs(Math.abs(s.x - W / 2) - FACE.pitch / 2) < 3,
+      ),
+    ).toHaveLength(2);
     // an hour tick is back at near full length a quarter hour away
-    const back = major(9.25).find((s) => Math.abs(s.x - W / 2 + FACE.pitch * 0.25) < 3);
+    const back = major(9.25).find(
+      (s) => Math.abs(s.x - W / 2 + FACE.pitch * 0.25) < 3,
+    );
     expect(back?.len).toBeGreaterThan(0.8 * TICK_HOUR * 0.9);
   });
 
   it('draws ten-minute ticks between the hours', () => {
     const W = 390;
-    const minor = segs(tickPaths(9, 1, W).minor).map((s) => s.x).sort((a, b) => a - b);
+    const minor = segs(tickPaths(9, 1, W).minor)
+      .map((s) => s.x)
+      .sort((a, b) => a - b);
     const near = minor.filter((x) => Math.abs(x - W / 2) < 60);
     expect(near.length).toBe(10);
   });
 
   it('builds a symmetric mask that is clear at both ends and full at the needle', () => {
-    const a = [...tickMask(390).matchAll(/rgba\(0,0,0,([\d.]+)\)/g)].map((x) => +x[1]);
+    const a = [...tickMask(390).matchAll(/rgba\(0,0,0,([\d.]+)\)/g)].map(
+      (x) => +x[1],
+    );
     expect(a[0]).toBe(0);
     expect(a[a.length - 1]).toBe(0);
     expect(a[Math.floor(a.length / 2)]).toBeCloseTo(1, 2);

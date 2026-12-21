@@ -2,7 +2,8 @@
  * Current US AQI for many places in ONE Open-Meteo request (latitude and longitude take comma-separated lists),
  * kept in memory so reopening the search does not ask again. Anything that fails is simply absent.
  */
-export const PLACE_AQI_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+export const PLACE_AQI_URL =
+  'https://air-quality-api.open-meteo.com/v1/air-quality';
 export const PLACE_AQI_TTL_MS = 10 * 60_000;
 const MAX_POINTS = 25;
 
@@ -12,13 +13,17 @@ export interface AqiPoint {
 }
 
 /** ~1 km: finer than the model grid, so neighbouring rows share one reading. */
-export const aqiKey = (p: AqiPoint): string => `${p.latitude.toFixed(2)},${p.longitude.toFixed(2)}`;
+export const aqiKey = (p: AqiPoint): string =>
+  `${p.latitude.toFixed(2)},${p.longitude.toFixed(2)}`;
 
 const MAX_PLACE_AQI_CACHE = 256;
 const cache = new Map<string, { at: number; aqi: number | null }>();
 const inFlight = new Map<string, Promise<void>>();
 
-function setCachedAqi(key: string, value: { at: number; aqi: number | null }): void {
+function setCachedAqi(
+  key: string,
+  value: { at: number; aqi: number | null },
+): void {
   if (cache.has(key)) cache.delete(key);
   else if (cache.size >= MAX_PLACE_AQI_CACHE) {
     const oldest = cache.keys().next().value;
@@ -47,7 +52,10 @@ function raceSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
 }
 
 /** undefined = not fetched (or expired); null = fetched, the model has no value there. */
-export function cachedAqi(p: AqiPoint, now = Date.now()): number | null | undefined {
+export function cachedAqi(
+  p: AqiPoint,
+  now = Date.now(),
+): number | null | undefined {
   const key = aqiKey(p);
   const hit = cache.get(key);
   if (!hit) return undefined;
@@ -59,9 +67,16 @@ export function cachedAqi(p: AqiPoint, now = Date.now()): number | null | undefi
 }
 
 /** Seeds the place-list cache when another view already fetched live AQI for these coordinates. */
-export function seedPlaceAqi(p: AqiPoint, aqi: number | null, now = Date.now()): void {
+export function seedPlaceAqi(
+  p: AqiPoint,
+  aqi: number | null,
+  now = Date.now(),
+): void {
   if (!Number.isFinite(p.latitude) || !Number.isFinite(p.longitude)) return;
-  setCachedAqi(aqiKey(p), { at: now, aqi: aqi == null ? null : Math.round(aqi) });
+  setCachedAqi(aqiKey(p), {
+    at: now,
+    aqi: aqi == null ? null : Math.round(aqi),
+  });
 }
 
 /** Test hook. */
@@ -101,14 +116,25 @@ export async function loadPlaceAqi(
     const lon = chunk.map((k) => k.split(',')[1]).join(',');
     const url = `${PLACE_AQI_URL}?latitude=${lat}&longitude=${lon}&current=us_aqi`;
     const work = (async () => {
-      const res = await (opts.fetch ?? fetch)(url, useDedupe ? undefined : { signal: opts.signal });
+      const res = await (opts.fetch ?? fetch)(
+        url,
+        useDedupe ? undefined : { signal: opts.signal },
+      );
       if (!res.ok) throw new Error(`Air data request failed (${res.status}).`);
       const body: unknown = await res.json();
       // One location answers with an object, several with an array in request order.
-      const list: Entry[] = Array.isArray(body) ? (body as Entry[]) : [body as Entry];
+      const list: Entry[] = Array.isArray(body)
+        ? (body as Entry[])
+        : [body as Entry];
       chunk.forEach((key, n) => {
         const v = Number(list[n]?.current?.us_aqi);
-        setCachedAqi(key, { at: now(), aqi: list[n]?.current?.us_aqi == null || !Number.isFinite(v) ? null : Math.round(v) });
+        setCachedAqi(key, {
+          at: now(),
+          aqi:
+            list[n]?.current?.us_aqi == null || !Number.isFinite(v)
+              ? null
+              : Math.round(v),
+        });
       });
     })();
     if (useDedupe) {
@@ -124,6 +150,9 @@ export async function loadPlaceAqi(
     }
   }
   if (chunkPromises.length > 0 || pendingToAwait.size > 0) {
-    await raceSignal(Promise.all([...chunkPromises, ...pendingToAwait]), useDedupe ? opts.signal : undefined);
+    await raceSignal(
+      Promise.all([...chunkPromises, ...pendingToAwait]),
+      useDedupe ? opts.signal : undefined,
+    );
   }
 }

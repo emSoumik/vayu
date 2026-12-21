@@ -1,5 +1,12 @@
 import type * as React from 'react';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ArrowRight, MapPin, Navigation } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 

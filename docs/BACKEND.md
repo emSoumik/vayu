@@ -198,14 +198,14 @@ normalise the answer with `src/app/lib/geo/photon.ts`.
 
 ## Browser-side data (no key needed)
 
-| Client                                    | Source              | Used for                                                                       |
-| ----------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
-| `loadAirQuality` (`air/airQuality.ts`)    | Open-Meteo current  | Summary AQI, pollutants; 8 s timeout, last-known cache, explicit demo fallback |
-| `loadAirHistory` (`air/history.ts`)       | Open-Meteo hourly   | Trends (24 h + 7 day), highlights, derived air score; cached on failure        |
-| `loadAirMonitors` (`air/monitors.ts`)     | `/api/air-monitors` | Observed monitor markers on the route map                                      |
-| `loadRoutes` (`routes/loader.ts`)         | `/api/routes`       | Routes screen and watch hand-off                                               |
-| `searchPlaceHits`, `reverseLocality` (`geo/places.ts`) | `/api/places`, `/api/reverse` | Routes place search; "My location" name |
-| `useOnlineStatus` (`air/connectivity.ts`) | `navigator.onLine`  | Offline banner, refresh on reconnect                                           |
+| Client                                                 | Source                        | Used for                                                                       |
+| ------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------ |
+| `loadAirQuality` (`air/airQuality.ts`)                 | Open-Meteo current            | Summary AQI, pollutants; 8 s timeout, last-known cache, explicit demo fallback |
+| `loadAirHistory` (`air/history.ts`)                    | Open-Meteo hourly             | Trends (24 h + 7 day), highlights, derived air score; cached on failure        |
+| `loadAirMonitors` (`air/monitors.ts`)                  | `/api/air-monitors`           | Observed monitor markers on the route map                                      |
+| `loadRoutes` (`routes/loader.ts`)                      | `/api/routes`                 | Routes screen and watch hand-off                                               |
+| `searchPlaceHits`, `reverseLocality` (`geo/places.ts`) | `/api/places`, `/api/reverse` | Routes place search; "My location" name                                        |
+| `useOnlineStatus` (`air/connectivity.ts`)              | `navigator.onLine`            | Offline banner, refresh on reconnect                                           |
 
 Fallback order for current air is **live → cached (marked stale) → demo (marked
 demo)**. History falls back to its cache and then to an error state; it never
@@ -213,17 +213,17 @@ invents samples.
 
 ## Local storage keys
 
-| Key                     | Content                                 |
-| ----------------------- | --------------------------------------- |
-| `vayu.language`         | `hindi` or `kannada` secondary language |
-| `vayu.savedPlaces`      | Saved places with coordinates           |
-| `vayu.activePlace`      | Selected place id                       |
-| `vayu.prefs`            | Display preferences                     |
-| `vayu.watchHandoff`     | Last route sent to the watch            |
-| `vayu.air.last-known.*` | Cached current air per location         |
-| `vayu.air.history.*`    | Cached 7-day history per location       |
+| Key                     | Content                                  |
+| ----------------------- | ---------------------------------------- |
+| `vayu.language`         | `hindi` or `kannada` secondary language  |
+| `vayu.savedPlaces`      | Saved places with coordinates            |
+| `vayu.activePlace`      | Selected place id                        |
+| `vayu.prefs`            | Display preferences                      |
+| `vayu.watchHandoff`     | Last route sent to the watch             |
+| `vayu.air.last-known.*` | Cached current air per location          |
+| `vayu.air.history.*`    | Cached 7-day history per location        |
 | `vayu.placePicks`       | Routes search picks (max 60) for ranking |
-| `vayu.lastFix`          | Last GPS fix, 2 decimals, with time     |
+| `vayu.lastFix`          | Last GPS fix, 2 decimals, with time      |
 
 No key contains credentials. See [DATA_AND_PRIVACY.md](../DATA_AND_PRIVACY.md).
 

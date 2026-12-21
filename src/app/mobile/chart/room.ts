@@ -33,4 +33,5 @@ export const rememberHold = () => {
 export const HINT_SPACE = 30;
 
 /** What the chart occupies once it has data and no stats strip: plot, axis labels and, until the first hold, the hint. */
-export const chartRoom = (plotH: number = DEFAULT_PLOT_H): number => plotHeight(plotH) + (holdHintSeen() ? 0 : HINT_SPACE);
+export const chartRoom = (plotH: number = DEFAULT_PLOT_H): number =>
+  plotHeight(plotH) + (holdHintSeen() ? 0 : HINT_SPACE);

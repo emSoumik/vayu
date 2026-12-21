@@ -3,7 +3,13 @@ import type { CSSProperties } from 'react';
 import { COLORS } from '../theme';
 
 /** Pure white on the paper is the only cue: no hairline border, no shadow, no blur. Spread after a Card's style to flatten it. */
-export const FLAT: CSSProperties = { background: COLORS.white, border: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', boxShadow: 'none' };
+export const FLAT: CSSProperties = {
+  background: COLORS.white,
+  border: 'none',
+  backdropFilter: 'none',
+  WebkitBackdropFilter: 'none',
+  boxShadow: 'none',
+};
 
 /**
  * The status bar and the island belong to the system: tab content must never scroll beneath them. The scroller starts EDGE px above where the title rests
@@ -14,5 +20,11 @@ export const FLAT: CSSProperties = { background: COLORS.white, border: 'none', b
 const EDGE = 8;
 const FADE = 8;
 const EDGE_MASK = `linear-gradient(to bottom, transparent 0, #000 ${FADE}px)`;
-export const EDGE_SCROLL: CSSProperties = { top: `calc(var(--vw-top) - ${EDGE}px)`, WebkitMaskImage: EDGE_MASK, maskImage: EDGE_MASK };
-export const EDGE_INNER = { ['--vw-top' as string]: `${EDGE}px` } as CSSProperties;
+export const EDGE_SCROLL: CSSProperties = {
+  top: `calc(var(--vw-top) - ${EDGE}px)`,
+  WebkitMaskImage: EDGE_MASK,
+  maskImage: EDGE_MASK,
+};
+export const EDGE_INNER = {
+  ['--vw-top' as string]: `${EDGE}px`,
+} as CSSProperties;

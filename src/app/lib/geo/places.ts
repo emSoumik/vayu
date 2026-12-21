@@ -9,12 +9,18 @@ export const PLACES_URL = '/api/places';
 export const REVERSE_URL = '/api/reverse';
 const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 const PHOTON_LANGS = new Set(['en', 'de', 'fr', 'it']);
-const directPhotonLang = (lang: Lang) => (PHOTON_LANGS.has(lang) ? lang : 'default');
+const directPhotonLang = (lang: Lang) =>
+  PHOTON_LANGS.has(lang) ? lang : 'default';
 
 /** Searches any kind of place. `near` only ranks nearby places first. Throws when the service is unavailable. */
 export async function searchPlaceHits(
   query: string,
-  opts: { signal?: AbortSignal; lang?: Lang; near?: { latitude: number; longitude: number } | null; fetch?: typeof fetch } = {},
+  opts: {
+    signal?: AbortSignal;
+    lang?: Lang;
+    near?: { latitude: number; longitude: number } | null;
+    fetch?: typeof fetch;
+  } = {},
 ): Promise<GeoPlace[]> {
   const q = query.trim();
   if (!meetsMinQuery(q)) return [];
@@ -29,7 +35,17 @@ export async function searchPlaceHits(
   const res = await (opts.fetch ?? fetch)(url, { signal: opts.signal });
   if (!res.ok) throw new Error('Place search is unavailable.');
   const body = (await res.json()) as { results?: PlaceHit[] };
-  return (body.results ?? []).map((h) => ({ id: h.id, name: h.name, area: h.area, latitude: h.latitude, longitude: h.longitude, kind: h.category, category: h.category, country: h.country, countryCode: h.countryCode }));
+  return (body.results ?? []).map((h) => ({
+    id: h.id,
+    name: h.name,
+    area: h.area,
+    latitude: h.latitude,
+    longitude: h.longitude,
+    kind: h.category,
+    category: h.category,
+    country: h.country,
+    countryCode: h.countryCode,
+  }));
 }
 
 const MAX_RESOLVED_CACHE = 128;
@@ -43,11 +59,16 @@ function cacheResolved(k: string, value: Locality | null): void {
   resolved.set(k, value);
 }
 const inflight = new Map<string, Promise<Locality | null>>();
-const key = (lat: number, lng: number, lang: Lang) => `${lang}|${lat.toFixed(4)},${lng.toFixed(4)}`;
+const key = (lat: number, lng: number, lang: Lang) =>
+  `${lang}|${lat.toFixed(4)},${lng.toFixed(4)}`;
 /** Bumped when the naming rules change, so day-long HTTP caches don't keep serving the old names. */
 const NAMING_VERSION = '3';
 
-async function fetchJsonWithTimeout(url: URL, timeoutMs: number, fetchFn: typeof fetch): Promise<{ ok: true; data: unknown } | { ok: false }> {
+async function fetchJsonWithTimeout(
+  url: URL,
+  timeoutMs: number,
+  fetchFn: typeof fetch,
+): Promise<{ ok: true; data: unknown } | { ok: false }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -77,7 +98,10 @@ async function fallbackPhotonLocality(
   const res = await fetchJsonWithTimeout(url, timeoutMs, fetchFn);
   if (!res.ok) return null;
   const { localityFromPhoton } = await import('./photon');
-  return localityFromPhoton(res.data, undefined, { lat: latitude, lon: longitude });
+  return localityFromPhoton(res.data, undefined, {
+    lat: latitude,
+    lon: longitude,
+  });
 }
 
 /**
@@ -90,7 +114,8 @@ export function reverseLocality(
   longitude: number,
   opts: { lang?: Lang; timeoutMs?: number; fetch?: typeof fetch } = {},
 ): Promise<Locality | null> {
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return Promise.resolve(null);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
+    return Promise.resolve(null);
   const lang = opts.lang ?? 'en';
   const fetchFn = opts.fetch ?? fetch;
   const k = key(latitude, longitude, lang);
@@ -112,7 +137,13 @@ export function reverseLocality(
           cacheResolved(k, locality);
           return locality;
         }
-        const fallback = await fallbackPhotonLocality(latitude, longitude, lang, Math.max(2000, budget), fetchFn);
+        const fallback = await fallbackPhotonLocality(
+          latitude,
+          longitude,
+          lang,
+          Math.max(2000, budget),
+          fetchFn,
+        );
         if (fallback) cacheResolved(k, fallback);
         return fallback;
       })
@@ -132,9 +163,16 @@ export async function nameCurrentSpot(
   latitude: number,
   longitude: number,
   fallback: { name: string; area: string },
-  opts: { lang?: Lang; timeoutMs?: number; reverse?: typeof reverseLocality } = {},
+  opts: {
+    lang?: Lang;
+    timeoutMs?: number;
+    reverse?: typeof reverseLocality;
+  } = {},
 ): Promise<{ name: string; area: string; named: boolean }> {
-  const here = await (opts.reverse ?? reverseLocality)(latitude, longitude, { lang: opts.lang, timeoutMs: opts.timeoutMs ?? 2500 }).catch(() => null);
+  const here = await (opts.reverse ?? reverseLocality)(latitude, longitude, {
+    lang: opts.lang,
+    timeoutMs: opts.timeoutMs ?? 2500,
+  }).catch(() => null);
   if (!here?.name) return { ...fallback, named: false };
   return { name: here.name, area: here.area || fallback.area, named: true };
 }

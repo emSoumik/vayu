@@ -15,30 +15,84 @@ const SAMPLE_BAND = 2;
 function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
   const hour = useSkyHour();
   return (
-    <span style={{ position: 'absolute', left: 0, right: 0, top: '27%', textAlign: 'center', color: skyText(aqi, 'horizon', hour), fontWeight: 600, fontSize: fluid ? 30 : 22, lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+    <span
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: '27%',
+        textAlign: 'center',
+        color: skyText(aqi, 'horizon', hour),
+        fontWeight: 600,
+        fontSize: fluid ? 30 : 22,
+        lineHeight: 1,
+        fontVariantNumeric: 'tabular-nums',
+        letterSpacing: '-0.02em',
+      }}
+    >
       {Math.round(aqi)}
     </span>
   );
 }
 
 /** Default 56x76. `width`/`height` size it to a column instead (height 'auto' keeps 3:4); `radius` rounds it. */
-export const ThemeThumb = memo(function ThemeThumb({ theme, aqi, width = THUMB_W, height = THUMB_H, radius = 14 }: { theme: HomeTheme; aqi: number | null; width?: number | string; height?: number | string; radius?: number }) {
+export const ThemeThumb = memo(function ThemeThumb({
+  theme,
+  aqi,
+  width = THUMB_W,
+  height = THUMB_H,
+  radius = 14,
+}: {
+  theme: HomeTheme;
+  aqi: number | null;
+  width?: number | string;
+  height?: number | string;
+  radius?: number;
+}) {
   const fluid = height === 'auto';
   return (
     <span
       aria-hidden="true"
-      style={{ position: 'relative', flexShrink: 0, display: 'block', width, height, aspectRatio: fluid ? '3 / 4' : undefined, borderRadius: radius, overflow: 'hidden', background: COLORS.ground, boxShadow: 'inset 0 0 0 0.5px rgba(16,22,43,0.14)' }}
+      style={{
+        position: 'relative',
+        flexShrink: 0,
+        display: 'block',
+        width,
+        height,
+        aspectRatio: fluid ? '3 / 4' : undefined,
+        borderRadius: radius,
+        overflow: 'hidden',
+        background: COLORS.ground,
+        boxShadow: 'inset 0 0 0 0.5px rgba(16,22,43,0.14)',
+      }}
     >
-      <SkyBackdrop theme={theme} band={aqi == null ? SAMPLE_BAND : bandIndex(aqi)} still />
-      {aqi != null && (
-        theme === 'horizon'
-          ? <HorizonThumbNumber aqi={aqi} fluid={fluid} />
-          : (
-            <span style={{ position: 'absolute', left: 0, right: 0, top: '27%', textAlign: 'center', color: skyText(aqi, theme), fontWeight: 600, fontSize: fluid ? 30 : 22, lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-              {Math.round(aqi)}
-            </span>
-          )
-      )}
+      <SkyBackdrop
+        theme={theme}
+        band={aqi == null ? SAMPLE_BAND : bandIndex(aqi)}
+        still
+      />
+      {aqi != null &&
+        (theme === 'horizon' ? (
+          <HorizonThumbNumber aqi={aqi} fluid={fluid} />
+        ) : (
+          <span
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: '27%',
+              textAlign: 'center',
+              color: skyText(aqi, theme),
+              fontWeight: 600,
+              fontSize: fluid ? 30 : 22,
+              lineHeight: 1,
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {Math.round(aqi)}
+          </span>
+        ))}
     </span>
   );
 });

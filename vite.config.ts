@@ -19,12 +19,16 @@ export default defineConfig({
           proxy.on('error', (_err, _req, res) => {
             if (!warned) {
               warned = true;
-              console.warn('[vayu] /api proxy: nothing on :8788. Start it with "npm run dev" (runs wrangler + vite) or "npx wrangler pages dev --port 8788".');
+              console.warn(
+                '[vayu] /api proxy: nothing on :8788. Start it with "npm run dev" (runs wrangler + vite) or "npx wrangler pages dev --port 8788".',
+              );
             }
             const r = res as import('node:http').ServerResponse;
             if (r.writeHead && !r.headersSent) {
               r.writeHead(503, { 'content-type': 'application/json' });
-              r.end(JSON.stringify({ error: 'API server not running on :8788' }));
+              r.end(
+                JSON.stringify({ error: 'API server not running on :8788' }),
+              );
             }
           });
         },
@@ -56,9 +60,27 @@ export default defineConfig({
         launch_handler: { client_mode: ['navigate-existing', 'auto'] },
         // Android shows these in its install sheet (narrow on phones, wide on desktop).
         screenshots: [
-          { src: '/screenshots/today-narrow.webp', sizes: '1170x2532', type: 'image/webp', form_factor: 'narrow', label: 'Today: the air right now and the hours ahead' },
-          { src: '/screenshots/trends-narrow.webp', sizes: '1170x2532', type: 'image/webp', form_factor: 'narrow', label: 'Trends: the next three days and the best time to go out' },
-          { src: '/screenshots/today-wide.webp', sizes: '1920x1200', type: 'image/webp', form_factor: 'wide', label: 'Vayu on a desktop' },
+          {
+            src: '/screenshots/today-narrow.webp',
+            sizes: '1170x2532',
+            type: 'image/webp',
+            form_factor: 'narrow',
+            label: 'Today: the air right now and the hours ahead',
+          },
+          {
+            src: '/screenshots/trends-narrow.webp',
+            sizes: '1170x2532',
+            type: 'image/webp',
+            form_factor: 'narrow',
+            label: 'Trends: the next three days and the best time to go out',
+          },
+          {
+            src: '/screenshots/today-wide.webp',
+            sizes: '1920x1200',
+            type: 'image/webp',
+            form_factor: 'wide',
+            label: 'Vayu on a desktop',
+          },
         ],
         start_url: '/',
         shortcuts: [
@@ -130,9 +152,16 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('/node_modules/')) return undefined;
           if (id.includes('/node_modules/maplibre-gl/')) return 'map-vendor';
-          if (/\/node_modules\/(recharts|d3-[^/]+)\//.test(id)) return 'chart-vendor';
-          if (/\/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id)) return 'motion-vendor';
-          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor';
+          if (/\/node_modules\/(recharts|d3-[^/]+)\//.test(id))
+            return 'chart-vendor';
+          if (
+            /\/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(
+              id,
+            )
+          )
+            return 'motion-vendor';
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id))
+            return 'vendor';
           return undefined;
         },
       },

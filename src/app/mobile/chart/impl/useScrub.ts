@@ -1,5 +1,12 @@
 /** Hold-to-read gesture. Touch needs a short hold so the page still scrolls; mouse and pen drag at once; arrow keys move one hour. */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useMotionValue } from 'motion/react';
 import { clamp, nearestIndex } from './geometry';
 
@@ -40,7 +47,20 @@ export function useScrub({
   const onChangeRef = useRef(onIdxChange);
   onChangeRef.current = onIdxChange;
   const activeIdx = idx != null && idx < xs.length ? idx : null;
-  const g = useRef<Gesture>({ pid: -1, x: 0, y: 0, lastX: 0, timer: 0, active: false, idx: null, xs, nowIdx, left: 0, scale: 1, measured: false });
+  const g = useRef<Gesture>({
+    pid: -1,
+    x: 0,
+    y: 0,
+    lastX: 0,
+    timer: 0,
+    active: false,
+    idx: null,
+    xs,
+    nowIdx,
+    left: 0,
+    scale: 1,
+    measured: false,
+  });
   g.current.xs = xs;
   g.current.nowIdx = nowIdx;
   g.current.idx = activeIdx;
@@ -132,7 +152,10 @@ export function useScrub({
     g.current.lastX = e.clientX;
     if (e.pointerType === 'touch') {
       window.clearTimeout(g.current.timer);
-      g.current.timer = window.setTimeout(() => activate(g.current.lastX), HOLD_MS);
+      g.current.timer = window.setTimeout(
+        () => activate(g.current.lastX),
+        HOLD_MS,
+      );
     } else {
       activate(e.clientX);
     }

@@ -49,7 +49,9 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     // The app scrolls inside its own panes; the document itself never moves (no rubber band, no panned page, no pull-to-refresh).
     root.classList.add('vy-locked');
 
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    let meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
     let createdMeta = false;
     const prevMetaContent = meta?.content ?? '';
     if (!meta) {
@@ -86,8 +88,14 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
         gate: skyGate.get(),
         grain,
       });
-      const top = fade.t < 1 && HEX.test(fade.fromTop) && HEX.test(target.top) ? blendSrgb(fade.fromTop, target.top, fade.t) : target.top;
-      const bottom = fade.t < 1 && HEX.test(fade.fromBottom) && HEX.test(target.bottom) ? blendSrgb(fade.fromBottom, target.bottom, fade.t) : target.bottom;
+      const top =
+        fade.t < 1 && HEX.test(fade.fromTop) && HEX.test(target.top)
+          ? blendSrgb(fade.fromTop, target.top, fade.t)
+          : target.top;
+      const bottom =
+        fade.t < 1 && HEX.test(fade.fromBottom) && HEX.test(target.bottom)
+          ? blendSrgb(fade.fromBottom, target.bottom, fade.t)
+          : target.bottom;
       if (top !== lastTop) {
         lastTop = top;
         topRef.current?.style.setProperty('--edge-top-background', top);
@@ -146,7 +154,9 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     readStrip();
     apply();
 
-    const offs = [todayScrollY, todayHeroH, skyLift, skyGate].map((v) => v.on('change', schedule));
+    const offs = [todayScrollY, todayHeroH, skyLift, skyGate].map((v) =>
+      v.on('change', schedule),
+    );
     const vv = window.visualViewport;
     window.addEventListener('resize', resized, { passive: true });
     window.addEventListener('orientationchange', resized, { passive: true });
@@ -209,4 +219,3 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     document.body,
   );
 }
-

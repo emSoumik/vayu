@@ -45,7 +45,9 @@ const smooth = (t: number): number => t * t * (3 - 2 * t);
 /** Curvature (1 / R) interpolates linearly so the row bends evenly into the circular wheel. */
 export const radiusAt = (focus: number): number => {
   const f = clamp(focus, 0, 1);
-  return 1 / (1 / FACE.radiusRest + f * (1 / FACE.radiusHeld - 1 / FACE.radiusRest));
+  return (
+    1 / (1 / FACE.radiusRest + f * (1 / FACE.radiusHeld - 1 / FACE.radiusRest))
+  );
 };
 
 export interface Pose {
@@ -59,13 +61,18 @@ export interface Pose {
 export function rimPose(d: number, focus: number, width: number): Pose {
   const R = radiusAt(focus);
   const th = (d * FACE.pitch) / R;
-  return { x: width / 2 + R * Math.sin(th), y: FACE.rimY - R * (1 - Math.cos(th)), deg: (-th * 180) / Math.PI };
+  return {
+    x: width / 2 + R * Math.sin(th),
+    y: FACE.rimY - R * (1 - Math.cos(th)),
+    deg: (-th * 180) / Math.PI,
+  };
 }
 
 /** Smoothstep proximity to the needle: 1 at `a = 0`, 0 at `|a| >= 1`. */
 export const near = (a: number): number => smooth(clamp(1 - Math.abs(a), 0, 1));
 
-export const ramp = (f: number, from: number, to: number): number => clamp((f - from) / (to - from), 0, 1);
+export const ramp = (f: number, from: number, to: number): number =>
+  clamp((f - from) / (to - from), 0, 1);
 
 /** Hour label scale relative to rest size: an even row at rest, slightly larger neighbours on the wheel (the selected hour lives in the pill). */
 export const labelScale = (a: number, focus: number): number => {
@@ -76,26 +83,48 @@ export const labelScale = (a: number, focus: number): number => {
 
 /** Radial distance outside the rim: on the row at rest, a step further out on the wheel so the ticks above never touch it. */
 export const labelOffset = (a: number, focus: number): number =>
-  mix(FACE.labelRest, lerp(Math.abs(a), [0, 1, 2, 3, 4], [FACE.heldMid, 22, 21, 21, 21]), clamp(focus, 0, 1));
+  mix(
+    FACE.labelRest,
+    lerp(Math.abs(a), [0, 1, 2, 3, 4], [FACE.heldMid, 22, 21, 21, 21]),
+    clamp(focus, 0, 1),
+  );
 
 export const labelOpacity = (a: number, focus: number): number => {
-  const rest = lerp(Math.abs(a), [0, 1, 2, 3, 3.6, 4.2], [1, 0.92, 0.8, 0.42, 0.18, 0]);
-  const held = lerp(Math.abs(a), [0, 1, 1.8, 2.6, 3.4], [1, 0.78, 0.5, 0.22, 0]);
+  const rest = lerp(
+    Math.abs(a),
+    [0, 1, 2, 3, 3.6, 4.2],
+    [1, 0.92, 0.8, 0.42, 0.18, 0],
+  );
+  const held = lerp(
+    Math.abs(a),
+    [0, 1, 1.8, 2.6, 3.4],
+    [1, 0.78, 0.5, 0.22, 0],
+  );
   return mix(rest, held, clamp(focus, 0, 1));
 };
 
 /** AQI number under each hour: crisp at rest, yields smoothly in the first half of the swipe bend. */
-export const valueScale = (a: number): number => lerp(Math.abs(a), [0, 1, 2, 3, 4], [1, 0.68, 0.58, 0.5, 0.44]);
+export const valueScale = (a: number): number =>
+  lerp(Math.abs(a), [0, 1, 2, 3, 4], [1, 0.68, 0.58, 0.5, 0.44]);
 export const valueOpacity = (a: number, focus: number): number =>
-  (1 - ramp(focus, 0.2, 0.6)) * lerp(Math.abs(a), [0, 1, 2, 3, 3.6, 4.2], [1, 0.92, 0.8, 0.38, 0.16, 0]);
+  (1 - ramp(focus, 0.2, 0.6)) *
+  lerp(Math.abs(a), [0, 1, 2, 3, 3.6, 4.2], [1, 0.92, 0.8, 0.38, 0.16, 0]);
 
 /** The card's band bar leaves a little sooner than its number, so the body is never empty while it shortens. */
-export const barOpacity = (focus: number): number => 1 - ramp(focus, 0.05, 0.35);
+export const barOpacity = (focus: number): number =>
+  1 - ramp(focus, 0.05, 0.35);
 
 /** Hours hand over to the pill as they near the needle. At rest the card is wide, so an hour is gone inside 0.72 of an hour and whole again by 1; held, the pill is slimmer: an hour is gone inside 0.58 of an hour and whole again by 0.8, so the pill's own hour is never repeated beside it and its neighbours clear it (`pushOut`). */
 export const centreGap = (a: number, focus = 0): number => {
   const f = clamp(focus, 0, 1);
-  return smooth(clamp((Math.abs(a) - mix(0.72, 0.58, f)) / (mix(1, 0.8, f) - mix(0.72, 0.58, f)), 0, 1));
+  return smooth(
+    clamp(
+      (Math.abs(a) - mix(0.72, 0.58, f)) /
+        (mix(1, 0.8, f) - mix(0.72, 0.58, f)),
+      0,
+      1,
+    ),
+  );
 };
 
 /** Held, the hours beside the needle sit a little further out than their true offset so the one just ahead (and behind) stays readable beside the pill; whole offsets from one hour on are exact. */
@@ -113,7 +142,8 @@ export const rimInk = (focus: number): number => ramp(focus, 0.05, 0.7);
 
 /** The lens's own `active`: the ruler's 70% at rest, full while swiping. */
 export const REST_LENS = 0.7;
-export const lensActive = (focus: number): number => mix(REST_LENS, 1, clamp(focus, 0, 1));
+export const lensActive = (focus: number): number =>
+  mix(REST_LENS, 1, clamp(focus, 0, 1));
 
 /** Continuous hairline circular arc running off both sides of the dial box. */
 export function rimPath(focus: number, width: number): string {
@@ -138,7 +168,11 @@ export function tickLength(s: number, hour: boolean, focus: number): number {
  * are the ruler's lens around the needle, scaled by the one focus spring (70% at rest), so the lens rises as the dial is held.
  * An hour tick is left out only where the needle sits (within a few px of it) and grows back at once as its hour leaves. Pure, so testable.
  */
-export function tickPaths(pos: number, focus: number, width: number): { minor: string; major: string } {
+export function tickPaths(
+  pos: number,
+  focus: number,
+  width: number,
+): { minor: string; major: string } {
   const n = FACE.ticks;
   const reach = (width / 2 + 24) / FACE.pitch;
   const q0 = Math.max(0, Math.ceil((pos - reach) * n));
@@ -194,32 +228,52 @@ export function hourAtX(x: number, pos: number): number {
 
 /** Which glyph an hour of the day wears: sunrise, sun, sunset or moon. */
 export type Phase = 'sunrise' | 'sun' | 'sunset' | 'moon';
-export const phaseOf = (hour: number): Phase => (hour >= 5 && hour < 9 ? 'sunrise' : hour >= 9 && hour < 16 ? 'sun' : hour >= 16 && hour < 19 ? 'sunset' : 'moon');
+export const phaseOf = (hour: number): Phase =>
+  hour >= 5 && hour < 9
+    ? 'sunrise'
+    : hour >= 9 && hour < 16
+      ? 'sun'
+      : hour >= 16 && hour < 19
+        ? 'sunset'
+        : 'moon';
 
 /** Does this hour open a new part of the day (the first hour, dawn, day, dusk, night)? Its icon stays visible along the row. */
-export const isPhaseStart = (hour: number): boolean => hour === 0 || phaseOf(hour) !== phaseOf(hour - 1);
+export const isPhaseStart = (hour: number): boolean =>
+  hour === 0 || phaseOf(hour) !== phaseOf(hour - 1);
 
 /** The selected hour's own icon in the card: bold at rest, gone before the card's bottom edge passes it. */
-export const selectedGlyphOpacity = (focus: number): number => 0.82 * (1 - ramp(focus, 0, 0.18));
+export const selectedGlyphOpacity = (focus: number): number =>
+  0.82 * (1 - ramp(focus, 0, 0.18));
 
 /** The day-part hint, as the old dial wore it: only while swiping, only the hours near the needle (a moon at night, a sunrise in the morning), small and quiet. It travels with its hour so it never pops, and fades back after the swipe. */
-export const glyphOpacity = (a: number, _start: boolean, focus: number): number => {
+export const glyphOpacity = (
+  a: number,
+  _start: boolean,
+  focus: number,
+): number => {
   const f = clamp(focus, 0, 1);
   return wheelOpacity(f) * 0.62 * near(a / 1.7) * centreGap(a, f);
 };
 
 /** Radial distance of a row icon outside the rim: under the number at rest, under the label on the wheel. */
 export const glyphOffset = (a: number, focus: number): number => {
-  const rest = lerp(Math.abs(a), [0, 1, 2, 3, 4], [FACE.glyphRest, 54, 52, 50, 48]);
+  const rest = lerp(
+    Math.abs(a),
+    [0, 1, 2, 3, 4],
+    [FACE.glyphRest, 54, 52, 50, 48],
+  );
   const held = lerp(Math.abs(a), [0, 1, 2, 3, 4], [42, 40, 38, 38, 38]);
   return mix(rest, held, clamp(focus, 0, 1));
 };
 
 /** Icon size relative to its 18px drawing: neighbours smaller than the selected one, all a little smaller at rest. */
-export const glyphScale = (a: number, focus: number): number => lerp(Math.abs(a), [0, 1, 2], [1.05, 0.92, 0.82]) * mix(1, 0.95, clamp(focus, 0, 1));
+export const glyphScale = (a: number, focus: number): number =>
+  lerp(Math.abs(a), [0, 1, 2], [1.05, 0.92, 0.82]) *
+  mix(1, 0.95, clamp(focus, 0, 1));
 
 /** How far a sparkle has twinkled: a slow sine on the dial's position, so it only moves when the dial does. */
-export const twinkle = (pos: number, i: number): number => 0.5 + 0.5 * Math.sin(pos * 0.8 + i * 2.1);
+export const twinkle = (pos: number, i: number): number =>
+  0.5 + 0.5 * Math.sin(pos * 0.8 + i * 2.1);
 
 // ---- The selected hour's silhouette: the old white card at rest folding into the ruler's pill, neck and needle while held.
 
@@ -243,9 +297,17 @@ const NEEDLE_W = 3;
 export function shapeAt(focus: number, restW: number, heldW: number): Shape {
   const t = clamp(focus, 0, 1);
   const top = mix(FACE.pillTop - FACE.rimY, FACE.heldMid - FACE.heldH / 2, t);
-  const bottom = mix(FACE.pillTop + FACE.pillH - FACE.rimY, FACE.heldMid + FACE.heldH / 2, t);
+  const bottom = mix(
+    FACE.pillTop + FACE.pillH - FACE.rimY,
+    FACE.heldMid + FACE.heldH / 2,
+    t,
+  );
   const w = mix(restW, heldW, t);
-  const r = Math.min(mix(FACE.pillR, FACE.heldH / 2, t), w / 2, (bottom - top) / 2);
+  const r = Math.min(
+    mix(FACE.pillR, FACE.heldH / 2, t),
+    w / 2,
+    (bottom - top) / 2,
+  );
   const neck = smooth(ramp(t, 0.3, 1));
   return { w, top, bottom, r, neck, tip: mix(top, FACE.tip, neck) };
 }
@@ -288,5 +350,7 @@ export function shapePath(s: Shape, grow = 0): string {
 }
 
 /** The label inside the body: at the card's top line at rest, centred in the pill while held; 13 → 20 px. */
-export const pillLabelY = (focus: number): number => mix(FACE.labelRest, FACE.heldMid, smooth(ramp(focus, 0, 1)));
-export const pillLabelSize = (focus: number): number => mix(LABEL_REST, LABEL_HELD, clamp(focus, 0, 1));
+export const pillLabelY = (focus: number): number =>
+  mix(FACE.labelRest, FACE.heldMid, smooth(ramp(focus, 0, 1)));
+export const pillLabelSize = (focus: number): number =>
+  mix(LABEL_REST, LABEL_HELD, clamp(focus, 0, 1));

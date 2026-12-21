@@ -13,11 +13,23 @@ const NEAREST_LIMIT = '20';
 const NEXT_CITY_LIMIT = '8';
 const NEXT_CITY_RADIUS_KM = '15';
 
-export const json = (body: unknown, status = 200, cache = 'no-store'): Response =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': cache } });
+export const json = (
+  body: unknown,
+  status = 200,
+  cache = 'no-store',
+): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': cache },
+  });
 
 /** One Photon request. A list value repeats the parameter (`osm_tag` filters are OR-ed). */
-export async function photon(path: string, params: Record<string, string | readonly string[]>, signal: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+export async function photon(
+  path: string,
+  params: Record<string, string | readonly string[]>,
+  signal: AbortSignal,
+  timeoutMs = TIMEOUT_MS,
+): Promise<unknown> {
   const url = new URL(path, PHOTON_URL);
   for (const [k, v] of Object.entries(params)) {
     if (typeof v === 'string') url.searchParams.set(k, v);
@@ -29,7 +41,13 @@ export async function photon(path: string, params: Record<string, string | reado
   if (signal.aborted) onAbort();
   else signal.addEventListener('abort', onAbort, { once: true });
   try {
-    const res = await fetch(url, { signal: timeout.signal, headers: { 'user-agent': 'Vayu/0.1 (air-aware routes)', accept: 'application/json' } });
+    const res = await fetch(url, {
+      signal: timeout.signal,
+      headers: {
+        'user-agent': 'Vayu/0.1 (air-aware routes)',
+        accept: 'application/json',
+      },
+    });
     if (!res.ok) throw new Error(`photon ${res.status}`);
     return await res.json();
   } finally {
@@ -45,9 +63,12 @@ export const coord = (v: string | null, max: number): number | null => {
 };
 const PHOTON_LANGS = new Set(['en', 'de', 'fr', 'it']);
 /** Photon natively serves en, de, fr, it; all other languages (ja, zh, hi, kn, ta, etc.) get 'default' (local native script). */
-export const photonLang = (lang: string | null) => (lang && PHOTON_LANGS.has(lang) ? lang : 'default');
+export const photonLang = (lang: string | null) =>
+  lang && PHOTON_LANGS.has(lang) ? lang : 'default';
 
-interface Ctx { request: Request }
+interface Ctx {
+  request: Request;
+}
 
 /**
  * GET /api/places?q=indiranagar metro&lat=12.97&lng=77.59&lang=en -> { results: PlaceHit[] } (lat/lng only rank).
@@ -66,30 +87,79 @@ export const onRequestGet = async ({ request }: Ctx): Promise<Response> => {
   const lng = coord(params.get('lng'), 180);
   const lang = photonLang(params.get('lang'));
   // About 100 m, so rows come back in true nearest-first order; only about 1 km (two decimals) is passed on to Photon.
-  const here = lat != null && lng != null ? { latitude: Number(lat.toFixed(3)), longitude: Number(lng.toFixed(3)) } : null;
-  const bias: Record<string, string> = here ? { lat: here.latitude.toFixed(2), lon: here.longitude.toFixed(2), location_bias_scale: '0.3' } : {};
+  const here =
+    lat != null && lng != null
+      ? { latitude: Number(lat.toFixed(3)), longitude: Number(lng.toFixed(3)) }
+      : null;
+  const bias: Record<string, string> = here
+    ? {
+        lat: here.latitude.toFixed(2),
+        lon: here.longitude.toFixed(2),
+        location_bias_scale: '0.3',
+      }
+    : {};
   const signal = request.signal;
   const { intent, rest } = parseQuery(q);
   const calls: Promise<unknown>[] = [];
   if (intent && here && !rest.length) {
-    const nearest = (p: { latitude: number; longitude: number }, limit: string, radius: string, timeout?: number) =>
-      photon('/reverse', { lat: p.latitude.toFixed(2), lon: p.longitude.toFixed(2), limit, radius, osm_tag: intent.tags, lang }, signal, timeout);
+    const nearest = (
+      p: { latitude: number; longitude: number },
+      limit: string,
+      radius: string,
+      timeout?: number,
+    ) =>
+      photon(
+        '/reverse',
+        {
+          lat: p.latitude.toFixed(2),
+          lon: p.longitude.toFixed(2),
+          limit,
+          radius,
+          osm_tag: intent.tags,
+          lang,
+        },
+        signal,
+        timeout,
+      );
     calls.push(nearest(here, NEAREST_LIMIT, String(intent.radiusKm)));
     const next = intent.nextCity ? nextMetroCity(here) : null;
-    calls.push(next ? nearest(next, NEXT_CITY_LIMIT, NEXT_CITY_RADIUS_KM, EXTRA_TIMEOUT_MS) : photon('/api/', { q: intent.text, limit: '25', lang, ...bias }, signal, EXTRA_TIMEOUT_MS));
+    calls.push(
+      next
+        ? nearest(next, NEXT_CITY_LIMIT, NEXT_CITY_RADIUS_KM, EXTRA_TIMEOUT_MS)
+        : photon(
+            '/api/',
+            { q: intent.text, limit: '25', lang, ...bias },
+            signal,
+            EXTRA_TIMEOUT_MS,
+          ),
+    );
   } else {
     calls.push(photon('/api/', { q, limit: '25', lang, ...bias }, signal));
     // A one- or two-letter name ("metro i" while typing) is not worth a second request.
     if (intent && rest.join('').length >= 3) {
       // OSM often maps a metro station twice: the station node and its building.
-      const tags = intent.categories.includes('station') ? [...intent.tags, 'building:train_station'] : intent.tags;
-      calls.push(photon('/api/', { q: rest.join(' '), limit: '10', lang, ...bias, osm_tag: tags }, signal, EXTRA_TIMEOUT_MS));
+      const tags = intent.categories.includes('station')
+        ? [...intent.tags, 'building:train_station']
+        : intent.tags;
+      calls.push(
+        photon(
+          '/api/',
+          { q: rest.join(' '), limit: '10', lang, ...bias, osm_tag: tags },
+          signal,
+          EXTRA_TIMEOUT_MS,
+        ),
+      );
     }
   }
   const settled = await Promise.allSettled(calls);
-  if (settled.every((s) => s.status === 'rejected')) return json({ error: 'Place search is temporarily unavailable.' }, 502);
-  const rows = settled.flatMap((s) => (s.status === 'fulfilled' ? parsePhoton(s.value) : []));
+  if (settled.every((s) => s.status === 'rejected'))
+    return json({ error: 'Place search is temporarily unavailable.' }, 502);
+  const rows = settled.flatMap((s) =>
+    s.status === 'fulfilled' ? parsePhoton(s.value) : [],
+  );
   // A partial answer is only cached briefly, so the full one replaces it soon.
-  const cache = settled.some((s) => s.status === 'rejected') ? 'public, max-age=60' : 'public, max-age=300';
+  const cache = settled.some((s) => s.status === 'rejected')
+    ? 'public, max-age=60'
+    : 'public, max-age=300';
   return json({ results: rankPlaceHits(rows, q, here, 8) }, 200, cache);
 };

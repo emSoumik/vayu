@@ -6,7 +6,12 @@ import { PullRefresh } from './PullRefresh';
 function mount(onRefresh = vi.fn(), loading = false) {
   const view = render(
     <div className="app-scroll" data-testid="scroller">
-      <PullRefresh onRefresh={onRefresh} loading={loading} color="#FFFFFF" label="Refresh">
+      <PullRefresh
+        onRefresh={onRefresh}
+        loading={loading}
+        color="#FFFFFF"
+        label="Refresh"
+      >
         <p>content</p>
       </PullRefresh>
     </div>,
@@ -15,9 +20,18 @@ function mount(onRefresh = vi.fn(), loading = false) {
 }
 
 /** jsdom has no Touch constructor: a plain event that carries the fields the handlers read. */
-function touch(host: HTMLElement, type: 'touchstart' | 'touchmove' | 'touchend', x: number, y: number, timeStamp = 0) {
+function touch(
+  host: HTMLElement,
+  type: 'touchstart' | 'touchmove' | 'touchend',
+  x: number,
+  y: number,
+  timeStamp = 0,
+) {
   const e = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ identifier: 1, clientX: x, clientY: y }] });
+  Object.defineProperty(e, 'touches', {
+    value:
+      type === 'touchend' ? [] : [{ identifier: 1, clientX: x, clientY: y }],
+  });
   Object.defineProperty(e, 'timeStamp', { value: timeStamp });
   act(() => {
     host.dispatchEvent(e);
@@ -26,7 +40,13 @@ function touch(host: HTMLElement, type: 'touchstart' | 'touchmove' | 'touchend',
 }
 
 /** The same for a mouse: jsdom has no PointerEvent either. */
-function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointerup', x: number, y: number, timeStamp: number) {
+function pointer(
+  target: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  x: number,
+  y: number,
+  timeStamp: number,
+) {
   const e = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(e, {
     pointerType: { value: 'mouse' },
@@ -86,7 +106,12 @@ describe('PullRefresh', () => {
     const onRefresh = vi.fn();
     render(
       <div className="app-scroll" data-testid="scroller">
-        <PullRefresh onRefresh={onRefresh} loading={false} color="#FFFFFF" label="Refresh">
+        <PullRefresh
+          onRefresh={onRefresh}
+          loading={false}
+          color="#FFFFFF"
+          label="Refresh"
+        >
           <div role="slider" aria-valuenow={1} data-testid="dial">
             dial
           </div>
@@ -117,7 +142,10 @@ describe('PullRefresh', () => {
 
   it('marks itself busy while it is refreshing', () => {
     const { host } = mount(vi.fn(), true);
-    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
     expect(host).toBeTruthy();
   });
 });

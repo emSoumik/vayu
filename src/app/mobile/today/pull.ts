@@ -13,7 +13,8 @@ const FOLLOW = 0.7;
 /** The refresh shows for at least this long, so a request that answers at once still reads as done. */
 export const MIN_HOLD_MS = 700;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, v));
 
 /** How far the page stretches for a finger that has travelled `dy` px past the slop: close to 0.7:1 at first, giving up more and more, never past REACH. */
 export function stretch(dy: number): number {

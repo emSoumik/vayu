@@ -11,7 +11,9 @@ const localeRegion = (): string | undefined => {
   if (lang === cachedLang) return cachedRegion;
   cachedLang = lang;
   try {
-    cachedRegion = lang ? new Intl.Locale(lang).region?.toUpperCase() : undefined;
+    cachedRegion = lang
+      ? new Intl.Locale(lang).region?.toUpperCase()
+      : undefined;
   } catch {
     cachedRegion = undefined;
   }

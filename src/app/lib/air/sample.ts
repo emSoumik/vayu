@@ -23,7 +23,10 @@ const DAYS_AHEAD = 2;
 
 /** A stable 0..1 value for (seed, n). No randomness: the same place and hour always give the same number. */
 function hash01(seed: number, n: number): number {
-  let h = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(n + 1, 0xc2b2ae35)) >>> 0;
+  let h =
+    (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^
+      Math.imul(n + 1, 0xc2b2ae35)) >>>
+    0;
   h ^= h >>> 15;
   h = Math.imul(h, 0x2c1b3c6d) >>> 0;
   h ^= h >>> 12;
@@ -62,7 +65,10 @@ const PM10_BP: Breakpoints = [
 
 function subIndex(value: number, table: Breakpoints): number {
   for (const [cLo, cHi, iLo, iHi] of table) {
-    if (value <= cHi) return Math.round(iLo + ((Math.max(value, cLo) - cLo) / (cHi - cLo)) * (iHi - iLo));
+    if (value <= cHi)
+      return Math.round(
+        iLo + ((Math.max(value, cLo) - cLo) / (cHi - cLo)) * (iHi - iLo),
+      );
   }
   return 500;
 }
@@ -78,7 +84,10 @@ function computeSampleValues(
   index: number,
 ) {
   // Slow weather: a few days better, a few worse.
-  const drift = 1 + 0.3 * Math.sin(dayIndex * 0.9 + phaseA) + 0.14 * Math.sin(dayIndex * 2.3 + phaseB);
+  const drift =
+    1 +
+    0.3 * Math.sin(dayIndex * 0.9 + phaseA) +
+    0.14 * Math.sin(dayIndex * 2.3 + phaseB);
   const rush =
     1 +
     0.62 * bump(hour, 8.5, 1.6) +
@@ -88,9 +97,17 @@ function computeSampleValues(
     0.1 * bump(hour, 23, 2);
   const texture = 0.94 + hash01(seed, index) * 0.12;
   const pm25 = 24 * drift * rush * texture;
-  const pm10 = pm25 * (1.75 + 0.15 * hash01(seed, index + 5000)) + 6 * bump(hour, 14, 3);
-  const no2 = 12 * drift * (1 + 0.8 * bump(hour, 8.5, 1.6) + 1.0 * bump(hour, 19.5, 1.8)) * texture;
-  const o3 = (26 + 56 * bump(hour, 14.5, 3.2)) * (0.9 + 0.2 * Math.sin(dayIndex * 1.3 + phaseB)) * texture;
+  const pm10 =
+    pm25 * (1.75 + 0.15 * hash01(seed, index + 5000)) + 6 * bump(hour, 14, 3);
+  const no2 =
+    12 *
+    drift *
+    (1 + 0.8 * bump(hour, 8.5, 1.6) + 1.0 * bump(hour, 19.5, 1.8)) *
+    texture;
+  const o3 =
+    (26 + 56 * bump(hour, 14.5, 3.2)) *
+    (0.9 + 0.2 * Math.sin(dayIndex * 1.3 + phaseB)) *
+    texture;
   const pm25r = Math.round(pm25);
   const pm10r = Math.round(pm10);
   return {
@@ -112,13 +129,18 @@ export function buildSampleHistory(
   location: AirLocation,
   now: Date = new Date(),
 ): AirHistory {
-  const timeZone = isValidTimeZone(location.timeZone) ? location.timeZone : DEFAULT_TIME_ZONE;
+  const timeZone = isValidTimeZone(location.timeZone)
+    ? location.timeZone
+    : DEFAULT_TIME_ZONE;
   const seed = seedFor(location);
   const phaseA = hash01(seed, 9001) * Math.PI * 2;
   const phaseB = hash01(seed, 9002) * Math.PI * 2;
   const todayKey = localDateKey(now.getTime(), timeZone);
   const first = startOfLocalDay(shiftDateKey(todayKey, -DAYS_BACK), timeZone)!;
-  const end = startOfLocalDay(shiftDateKey(todayKey, DAYS_AHEAD + 1), timeZone)!;
+  const end = startOfLocalDay(
+    shiftDateKey(todayKey, DAYS_AHEAD + 1),
+    timeZone,
+  )!;
   const todayStart = startOfLocalDay(todayKey, timeZone)!;
   const fixedOffset = constantZoneOffsetMs(first, end, timeZone);
   const scratch = new Date(0);
@@ -137,7 +159,9 @@ export function buildSampleHistory(
       hour = p.hour + p.minute / 60;
       time = localHourString(t, timeZone);
     }
-    const dayIndex = Math.round((t - todayStart) / (24 * HOUR_MS) - 0.5 + hour / 24);
+    const dayIndex = Math.round(
+      (t - todayStart) / (24 * HOUR_MS) - 0.5 + hour / 24,
+    );
     hourly.push({
       time,
       ...computeSampleValues(seed, phaseA, phaseB, hour, dayIndex, i),
@@ -146,7 +170,9 @@ export function buildSampleHistory(
 
   return buildHistory(hourly, location, now.toISOString(), 'sample', {
     timeZone,
-    utcOffsetSeconds: Math.round((fixedOffset ?? zoneOffsetMs(now.getTime(), timeZone)) / 1000),
+    utcOffsetSeconds: Math.round(
+      (fixedOffset ?? zoneOffsetMs(now.getTime(), timeZone)) / 1000,
+    ),
     now,
   });
 }
@@ -160,7 +186,9 @@ export function createSampleAir(
   now: Date = new Date(),
 ): AirQualityResult {
   const demo = createDemoAir(location, now.toISOString());
-  const timeZone = isValidTimeZone(location.timeZone) ? location.timeZone : DEFAULT_TIME_ZONE;
+  const timeZone = isValidTimeZone(location.timeZone)
+    ? location.timeZone
+    : DEFAULT_TIME_ZONE;
   const seed = seedFor(location);
   const phaseA = hash01(seed, 9001) * Math.PI * 2;
   const phaseB = hash01(seed, 9002) * Math.PI * 2;
@@ -168,22 +196,37 @@ export function createSampleAir(
   const todayKey = localDateKey(nowMs, timeZone);
   const first = startOfLocalDay(shiftDateKey(todayKey, -DAYS_BACK), timeZone)!;
   const todayStart = startOfLocalDay(todayKey, timeZone)!;
-  const end = startOfLocalDay(shiftDateKey(todayKey, DAYS_AHEAD + 1), timeZone)!;
+  const end = startOfLocalDay(
+    shiftDateKey(todayKey, DAYS_AHEAD + 1),
+    timeZone,
+  )!;
   const offset = constantZoneOffsetMs(first, end, timeZone);
-  const nowHour = offset != null
-    ? new Date(nowMs + offset).getUTCHours()
-    : zoneParts(nowMs, timeZone).hour;
+  const nowHour =
+    offset != null
+      ? new Date(nowMs + offset).getUTCHours()
+      : zoneParts(nowMs, timeZone).hour;
   const values = (() => {
     if (offset != null) {
       const slotMs = todayStart + nowHour * HOUR_MS;
       const index = Math.floor((slotMs - first) / HOUR_MS);
       const localDate = new Date(slotMs + offset);
       const hour = localDate.getUTCHours() + localDate.getUTCMinutes() / 60;
-      const dayIndex = Math.round((slotMs - todayStart) / (24 * HOUR_MS) - 0.5 + hour / 24);
-      return computeSampleValues(seed, phaseA, phaseB, hour, dayIndex, Math.max(0, index));
+      const dayIndex = Math.round(
+        (slotMs - todayStart) / (24 * HOUR_MS) - 0.5 + hour / 24,
+      );
+      return computeSampleValues(
+        seed,
+        phaseA,
+        phaseB,
+        hour,
+        dayIndex,
+        Math.max(0, index),
+      );
     }
     const history = buildSampleHistory(location, now);
-    const point = history.today.find((p) => Number(p.time.slice(11, 13)) === nowHour);
+    const point = history.today.find(
+      (p) => Number(p.time.slice(11, 13)) === nowHour,
+    );
     return point
       ? {
           usAqi: point.usAqi ?? demo.usAqi ?? 0,

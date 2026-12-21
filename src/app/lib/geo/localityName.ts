@@ -59,25 +59,41 @@ interface Candidate {
   town: boolean;
 }
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ') : undefined);
-const norm = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const str = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ') : undefined;
+const norm = (v: string) =>
+  v
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 /** The key two spellings of one area share: "Rajarajeshwari Nagara" and "Rajarajeshwari Nagar". */
 const keyOf = (v: string) => norm(v).replace(/nagara\b/g, 'nagar');
 
 const ORDINAL = String.raw`(?:\d+\s*(?:st|nd|rd|th)?|[ivx]+|first|second|third|fourth|fifth)`;
 const UNIT = String.raw`(?:stage|phase|block|sector|pocket)`;
 /** A trailing "1st Stage", "4th Block", "Phase 2", "Sector 1A": the part of a big area, not the area. */
-const SUBDIVISION = new RegExp(String.raw`[\s,-]*\b(?:${ORDINAL}\s+${UNIT}|${UNIT}\s*-?\s*(?:\d+[a-z]?|[ivx]+|[a-z]))\s*$`, 'i');
+const SUBDIVISION = new RegExp(
+  String.raw`[\s,-]*\b(?:${ORDINAL}\s+${UNIT}|${UNIT}\s*-?\s*(?:\d+[a-z]?|[ivx]+|[a-z]))\s*$`,
+  'i',
+);
 /** Admin units, street-like and plot-like words: names people rarely use to say where they are. */
-const ADMIN = /\d|\b(?:stage|phase|block|sector|pocket|cross|main|ward|badavane|corporation|municipal|municipality|zone|division|taluka?|taluku|tehsil|mandal)\b/i;
+const ADMIN =
+  /\d|\b(?:stage|phase|block|sector|pocket|cross|main|ward|badavane|corporation|municipal|municipality|zone|division|taluka?|taluku|tehsil|mandal)\b/i;
 const PLOT = /\b(?:layout|extension|colony|enclave|nagara|quarters)\b/i;
 const DIRECTIONAL = /\s(?:north|south|east|west|central)$/i;
 /** "Yelahanka taluku": a subdivision named after its main town. */
 const TALUK = /\s+(?:taluka?|taluku|tehsil|mandal)$/i;
 /** "Bangalore South", "Mumbai Suburban District": a district of a metro, named after it. */
-const METRO_PART = /(?:\s+(?:north|south|east|west|central|urban|rural|suburban|city|district))+$/i;
+const METRO_PART =
+  /(?:\s+(?:north|south|east|west|central|urban|rural|suburban|city|district))+$/i;
 
-const WEIGHT: Record<Evidence, number> = { stem: 1.2, district: 1, locality: 0.8 };
+const WEIGHT: Record<Evidence, number> = {
+  stem: 1.2,
+  district: 1,
+  locality: 0.8,
+};
 const RANK: Record<Evidence, number> = { stem: 3, district: 2, locality: 1 };
 /** What a mapped suburb or town no nearby street votes for counts as, so it can still win on nearness and mentions. */
 const BASE = 0.4;
@@ -135,7 +151,11 @@ function mentions(p: Props): { name: string; evidence: Evidence }[] {
   add(str(p.locality), 'locality');
   if (p.osm_key === 'place' || p.osm_key === 'boundary') {
     const value = p.osm_value ?? '';
-    if (AREA_PLACES.has(value) || (p.osm_key === 'boundary' && p.type === 'district')) add(str(p.name), 'district');
+    if (
+      AREA_PLACES.has(value) ||
+      (p.osm_key === 'boundary' && p.type === 'district')
+    )
+      add(str(p.name), 'district');
     else if (SUB_PLACES.has(value)) add(str(p.name), 'locality');
   }
   return out;
@@ -145,20 +165,29 @@ function features(payload: unknown): Feature[] {
   const list = (payload as { features?: unknown } | null)?.features;
   if (!Array.isArray(list)) return [];
   const out: Feature[] = [];
-  for (const f of list as { properties?: Props; geometry?: { coordinates?: unknown } }[]) {
+  for (const f of list as {
+    properties?: Props;
+    geometry?: { coordinates?: unknown };
+  }[]) {
     const p = f?.properties;
     if (!p || typeof p !== 'object') continue;
     const c = f.geometry?.coordinates;
     const lon = Array.isArray(c) ? Number(c[0]) : NaN;
     const lat = Array.isArray(c) ? Number(c[1]) : NaN;
-    out.push(Number.isFinite(lon) && Number.isFinite(lat) ? { p, lon, lat } : { p });
+    out.push(
+      Number.isFinite(lon) && Number.isFinite(lat) ? { p, lon, lat } : { p },
+    );
   }
   return out;
 }
 
 const km = (a: LatLon, lat: number, lon: number) => {
   const rad = Math.PI / 180;
-  const h = Math.sin(((lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(lat * rad) * Math.sin(((lon - a.lon) * rad) / 2) ** 2;
+  const h =
+    Math.sin(((lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) *
+      Math.cos(lat * rad) *
+      Math.sin(((lon - a.lon) * rad) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 };
 
@@ -167,15 +196,25 @@ function kmTo(at: LatLon, f: Feature): number | undefined {
   const e = f.p.extent;
   if (Array.isArray(e) && e.length === 4 && e.every(Number.isFinite)) {
     const [minLon, maxLat, maxLon, minLat] = e;
-    const lat = Math.min(Math.max(at.lat, Math.min(minLat, maxLat)), Math.max(minLat, maxLat));
-    const lon = Math.min(Math.max(at.lon, Math.min(minLon, maxLon)), Math.max(minLon, maxLon));
+    const lat = Math.min(
+      Math.max(at.lat, Math.min(minLat, maxLat)),
+      Math.max(minLat, maxLat),
+    );
+    const lon = Math.min(
+      Math.max(at.lon, Math.min(minLon, maxLon)),
+      Math.max(minLon, maxLon),
+    );
     return km(at, lat, lon);
   }
   return f.lat != null && f.lon != null ? km(at, f.lat, f.lon) : undefined;
 }
 
 /** Most-voted value of one field across features, weighted by nearness. */
-function topValue(list: Props[], weights: number[], pick: (p: Props) => string | undefined): string | undefined {
+function topValue(
+  list: Props[],
+  weights: number[],
+  pick: (p: Props) => string | undefined,
+): string | undefined {
   const tally = new Map<string, { name: string; votes: number }>();
   list.forEach((p, i) => {
     const v = pick(p);
@@ -190,36 +229,53 @@ function topValue(list: Props[], weights: number[], pick: (p: Props) => string |
   return best?.name;
 }
 
-const cityOf = (p: Props) => str(p.city) ?? (p.osm_key === 'place' && CITY_PLACES.has(p.osm_value ?? '') ? str(p.name) : undefined);
+const cityOf = (p: Props) =>
+  str(p.city) ??
+  (p.osm_key === 'place' && CITY_PLACES.has(p.osm_value ?? '')
+    ? str(p.name)
+    : undefined);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The metro a district is named after ("Bangalore South" -> "Bengaluru"), for well-known Indian cities only. */
 function metroOf(county: string | undefined): string | undefined {
-  return county ? knownIndianCity(county) ?? knownIndianCity(county.replace(METRO_PART, '')) : undefined;
+  return county
+    ? (knownIndianCity(county) ??
+        knownIndianCity(county.replace(METRO_PART, '')))
+    : undefined;
 }
 
 /** Scored candidates, best first: exported for tests and tuning. */
-export function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon) {
+export function scoreCandidates(
+  payload: unknown,
+  context?: unknown,
+  at?: LatLon,
+) {
   const near = features(payload);
   const list = near.map((f) => f.p);
   // Photon sorts by distance: nearer features count a little more.
   const weights = list.map((_, i) => 1 / (1 + 0.15 * i));
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const around = features(context);
-  const origin = at ?? (near[0]?.lat != null ? { lat: near[0].lat, lon: near[0].lon! } : undefined);
+  const origin =
+    at ??
+    (near[0]?.lat != null
+      ? { lat: near[0].lat, lon: near[0].lon! }
+      : undefined);
 
   const candidates = new Map<string, Candidate>();
   const get = (name: string) => {
     const k = keyOf(name);
     let c = candidates.get(k);
-    if (!c) candidates.set(k, (c = { name, votes: 0, features: 0, town: false }));
+    if (!c)
+      candidates.set(k, (c = { name, votes: 0, features: 0, town: false }));
     return c;
   };
   list.forEach((p, i) => {
     const seen = new Set<string>();
     for (const m of mentions(p)) {
       const c = get(m.name);
-      if (!c.evidence || RANK[m.evidence] > RANK[c.evidence]) c.evidence = m.evidence;
+      if (!c.evidence || RANK[m.evidence] > RANK[c.evidence])
+        c.evidence = m.evidence;
       const k = keyOf(m.name);
       if (!seen.has(k)) {
         seen.add(k);
@@ -234,7 +290,11 @@ export function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon
   for (const f of around) {
     const value = f.p.osm_value ?? '';
     const isTown = f.p.osm_key === 'place' && TOWN_PLACES.has(value);
-    if (!((f.p.osm_key === 'place' || f.p.osm_key === 'boundary') && (CONTEXT_AREAS.has(value) || isTown))) continue;
+    if (!(
+      (f.p.osm_key === 'place' || f.p.osm_key === 'boundary') &&
+      (CONTEXT_AREAS.has(value) || isTown)
+    ))
+      continue;
     const raw = str(f.p.name);
     const name = raw && stripSubdivision(raw);
     if (!name || !origin) continue;
@@ -252,12 +312,16 @@ export function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon
   const labels = new Set<string>();
   for (const f of [...around, ...near]) {
     if (f.p.osm_key === 'place' || f.p.osm_key === 'boundary') continue;
-    for (const v of [str(f.p.name), str(f.p.street)]) if (v) labels.add(keyOf(v));
+    for (const v of [str(f.p.name), str(f.p.street)])
+      if (v) labels.add(keyOf(v));
   }
   const mentionsOf = (name: string) => {
     const core = keyOf(name).replace(DIRECTIONAL, '').trim();
     if (core.length < 3) return 0;
-    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escape(core)}(?:$|[^\\p{L}\\p{N}])`, 'u');
+    const re = new RegExp(
+      `(?:^|[^\\p{L}\\p{N}])${escape(core)}(?:$|[^\\p{L}\\p{N}])`,
+      'u',
+    );
     let n = 0;
     for (const l of labels) if (re.test(l)) n++;
     return n;
@@ -267,14 +331,22 @@ export function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon
   return [...candidates.values()]
     .flatMap((c) => {
       // A plain sub-locality ("Allalasandra", "MIMS doctors quarters") only stands for the area when nothing broader is mapped.
-      const votesCount = !(c.evidence === 'locality' && (hasDistrict || townNear));
+      const votesCount = !(
+        c.evidence === 'locality' &&
+        (hasDistrict || townNear)
+      );
       const share = votesCount ? c.votes / total : 0;
       if (!share && c.km == null) return [];
       const weight = c.evidence && votesCount ? WEIGHT[c.evidence] : 1;
       const d = share ? 0 : c.km!;
       const m = mentionsOf(c.name);
-      let score = nameQuality(c.name) * (1 / (1 + d / HALF_KM)) * (share ? share * weight : BASE) * (1 + 0.5 * Math.min(m, MAX_MENTIONS));
-      if (share && list.length >= 3 && c.features < 2 && c.km == null) score *= 0.5;
+      let score =
+        nameQuality(c.name) *
+        (1 / (1 + d / HALF_KM)) *
+        (share ? share * weight : BASE) *
+        (1 + 0.5 * Math.min(m, MAX_MENTIONS));
+      if (share && list.length >= 3 && c.features < 2 && c.km == null)
+        score *= 0.5;
       if (c.town) score *= TOWN_FACTOR;
       return [{ name: c.name, score, share, km: d, mentions: m, town: c.town }];
     })
@@ -286,7 +358,11 @@ export function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon
  * `context` an optional second one with the suburbs, towns and stations around, `at` the point itself.
  * Null when nothing nearby is named (open water, empty response).
  */
-export function popularLocality(payload: unknown, context?: unknown, at?: LatLon): Locality | null {
+export function popularLocality(
+  payload: unknown,
+  context?: unknown,
+  at?: LatLon,
+): Locality | null {
   const list = features(payload).map((f) => f.p);
   if (!list.length) return null;
   const weights = list.map((_, i) => 1 / (1 + 0.15 * i));
@@ -297,7 +373,14 @@ export function popularLocality(payload: unknown, context?: unknown, at?: LatLon
   if (best) {
     const top = best;
     const swap = scored
-      .filter((c) => c !== top && !c.town && nameQuality(c.name) >= 0.5 && c.mentions >= SWAP_MENTIONS + c.km && c.mentions > SWAP_RATIO * top.mentions)
+      .filter(
+        (c) =>
+          c !== top &&
+          !c.town &&
+          nameQuality(c.name) >= 0.5 &&
+          c.mentions >= SWAP_MENTIONS + c.km &&
+          c.mentions > SWAP_RATIO * top.mentions,
+      )
       .sort((a, b) => b.mentions - a.mentions || b.score - a.score)[0];
     if (swap) best = swap;
   }
@@ -305,16 +388,27 @@ export function popularLocality(payload: unknown, context?: unknown, at?: LatLon
   const metro = metroOf(topValue(list, weights, (p) => str(p.county)));
   const rawCity = topValue(list, weights, cityOf);
   // A village or satellite-town "city" (Doddabele) inside a metro's district reads as the metro.
-  const city = metro && (!rawCity || !knownIndianCity(rawCity)) ? metro : rawCity;
+  const city =
+    metro && (!rawCity || !knownIndianCity(rawCity)) ? metro : rawCity;
   const county = topValue(list, weights, (p) => str(p.county));
   const state = topValue(list, weights, (p) => str(p.state));
   const country = topValue(list, weights, (p) => str(p.country));
 
-  const countyTown = county && TALUK.test(county) ? county.replace(TALUK, '').trim() : undefined;
+  const countyTown =
+    county && TALUK.test(county) ? county.replace(TALUK, '').trim() : undefined;
   const first = list[0];
-  const isArea = first.type === 'locality' || first.type === 'district' || first.type === 'city';
+  const isArea =
+    first.type === 'locality' ||
+    first.type === 'district' ||
+    first.type === 'city';
   const fallbackSub = best ? undefined : scored.find((c) => !c.town)?.name;
-  const name = best?.name ?? city ?? countyTown ?? county ?? fallbackSub ?? (isArea ? str(first.name) : undefined);
+  const name =
+    best?.name ??
+    city ??
+    countyTown ??
+    county ??
+    fallbackSub ??
+    (isArea ? str(first.name) : undefined);
   if (!name) return null;
 
   const seen = new Set([norm(name)]);
@@ -324,9 +418,11 @@ export function popularLocality(payload: unknown, context?: unknown, at?: LatLon
     seen.add(norm(v));
     parts.push(v);
   };
-  add(city ?? (countyTown ?? county));
+  add(city ?? countyTown ?? county);
   add(state);
   if (parts.length < 2 && !state) add(country);
-  const street = str(first.street) ?? (first.type === 'street' ? str(first.name) : undefined);
+  const street =
+    str(first.street) ??
+    (first.type === 'street' ? str(first.name) : undefined);
   return { name, area: parts.join(', '), ...(street ? { street } : {}) };
 }

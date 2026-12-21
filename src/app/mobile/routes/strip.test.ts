@@ -20,11 +20,26 @@ describe('route chooser layout', () => {
   });
   it('splits a bar by distance share and keeps one honest segment without stretches', () => {
     const l = stripLayout([
-      { id: 'a', minutes: 20, band: 'yellow', stretches: [{ id: 's0', km: 1, band: 'green' }, { id: 's1', km: 3, band: 'orange' }] },
-      { id: 'b', minutes: 20, band: 'yellow', stretches: [{ id: 's0', km: 4, band: 'yellow' }] },
+      {
+        id: 'a',
+        minutes: 20,
+        band: 'yellow',
+        stretches: [
+          { id: 's0', km: 1, band: 'green' },
+          { id: 's1', km: 3, band: 'orange' },
+        ],
+      },
+      {
+        id: 'b',
+        minutes: 20,
+        band: 'yellow',
+        stretches: [{ id: 's0', km: 4, band: 'yellow' }],
+      },
     ]);
     expect(l.rows[0].segments.map((s) => s.share)).toEqual([0.25, 0.75]);
-    expect(l.rows[1].segments).toEqual([{ id: 'b-whole', band: 'yellow', share: 1 }]);
+    expect(l.rows[1].segments).toEqual([
+      { id: 'b-whole', band: 'yellow', share: 1 },
+    ]);
     expect(l.rows[1].extraMin).toBe(0);
   });
   it('handles no routes', () => {

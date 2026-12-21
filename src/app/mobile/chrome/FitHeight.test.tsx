@@ -7,17 +7,43 @@ let notify: (() => void) | null = null;
 
 beforeAll(() => {
   // The shared setup defines these as writable, not configurable: assign, don't stub.
-  window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('reduce'),
+    media: query,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
   globalThis.ResizeObserver = class {
     constructor(cb: ResizeObserverCallback) {
-      notify = () => cb([{ borderBoxSize: [{ blockSize: 0, inlineSize: 0 }], contentRect: { height: 0 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      notify = () =>
+        cb(
+          [
+            {
+              borderBoxSize: [{ blockSize: 0, inlineSize: 0 }],
+              contentRect: { height: 0 },
+            } as unknown as ResizeObserverEntry,
+          ],
+          this as unknown as ResizeObserver,
+        );
     }
     observe() {}
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => width });
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.children.length * 30; } });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get: () => width,
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.children.length * 30;
+    },
+  });
 });
 
 afterEach(() => {
@@ -34,7 +60,9 @@ describe('FitHeight', () => {
         <p>Another</p>
       </FitHeight>,
     );
-    await waitFor(() => expect((container.firstChild as HTMLElement).style.height).toBe('60px'));
+    await waitFor(() =>
+      expect((container.firstChild as HTMLElement).style.height).toBe('60px'),
+    );
   });
 
   it('closes to nothing when its content goes, instead of keeping the room it had', async () => {
@@ -44,10 +72,14 @@ describe('FitHeight', () => {
         <p>Hint</p>
       </FitHeight>,
     );
-    await waitFor(() => expect((container.firstChild as HTMLElement).style.height).toBe('30px'));
+    await waitFor(() =>
+      expect((container.firstChild as HTMLElement).style.height).toBe('30px'),
+    );
     rerender(<FitHeight>{null}</FitHeight>);
     act(() => notify?.());
-    await waitFor(() => expect((container.firstChild as HTMLElement).style.height).toBe('0px'));
+    await waitFor(() =>
+      expect((container.firstChild as HTMLElement).style.height).toBe('0px'),
+    );
   });
 
   it('stays auto while nothing is laid out (hidden, or not measured yet)', async () => {

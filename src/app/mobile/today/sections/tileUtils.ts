@@ -32,5 +32,7 @@ export const FLAT_SURFACE: CSSProperties = {
   boxShadow: 'none',
 };
 
-export const textLine = (lang: Lang, size: number) => size * (lang === 'en' ? 1.5 : 1.65);
-export const displayLine = (lang: Lang, size: number) => size * (lang === 'en' ? 1.2 : 1.4);
+export const textLine = (lang: Lang, size: number) =>
+  size * (lang === 'en' ? 1.5 : 1.65);
+export const displayLine = (lang: Lang, size: number) =>
+  size * (lang === 'en' ? 1.2 : 1.4);

@@ -10,14 +10,22 @@ import type { Tab } from '../chrome/dockConfig';
 import { resetTodayScroll } from '../chrome/skyScroll';
 import type { ToastSpec } from '../chrome/Toast';
 import { THEME_COPY, THEME_KEYS } from './copy';
-import { getThemePreview, setThemePreview, useThemePreview, type HomeTheme } from './store';
+import {
+  getThemePreview,
+  setThemePreview,
+  useThemePreview,
+  type HomeTheme,
+} from './store';
 
 /** What the You tab needs from the shell: today's AQI (so the thumbnails show the air you have now) and the way into the preview. */
 export interface ThemePicker {
   aqi: number | null;
   start: (theme: HomeTheme) => void;
 }
-export const ThemePickerCtx = createContext<ThemePicker>({ aqi: null, start: () => undefined });
+export const ThemePickerCtx = createContext<ThemePicker>({
+  aqi: null,
+  start: () => undefined,
+});
 
 interface Session {
   from: Tab;
@@ -27,7 +35,9 @@ interface Session {
 }
 
 /** Focus an element that may not be focusable yet: a tab that was hidden stays `visibility: hidden` until the next frame or two, and focus() on it fails silently. Retries for about 200 ms. */
-function focusWhenReady(find: () => HTMLElement | null | undefined): () => void {
+function focusWhenReady(
+  find: () => HTMLElement | null | undefined,
+): () => void {
   let raf = 0;
   let cancelled = false;
   const attempt = (left: number) => {
@@ -45,7 +55,13 @@ function focusWhenReady(find: () => HTMLElement | null | undefined): () => void 
   };
 }
 
-export function useThemePicker({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+export function useThemePicker({
+  tab,
+  setTab,
+}: {
+  tab: Tab;
+  setTab: (t: Tab) => void;
+}) {
   const { prefs, update } = usePrefs();
   const { s } = useI18n();
   const t = useCopy(THEME_COPY);
@@ -71,7 +87,11 @@ export function useThemePicker({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => 
   const start = useCallback(
     (theme: HomeTheme) => {
       const active = document.activeElement;
-      session.current = { from: tab, saved: saved.current, opener: active instanceof HTMLElement ? active : null };
+      session.current = {
+        from: tab,
+        saved: saved.current,
+        opener: active instanceof HTMLElement ? active : null,
+      };
       setToast(null);
       resetTodayScroll();
       setThemePreview(theme);
@@ -98,7 +118,9 @@ export function useThemePicker({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => 
     });
     // The bar the focus was on is gone: land on the current tab in the dock.
     cancelFocusRef.current?.();
-    cancelFocusRef.current = focusWhenReady(() => document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'));
+    cancelFocusRef.current = focusWhenReady(() =>
+      document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'),
+    );
   }, [update, t, s]);
 
   const cancel = useCallback(() => {
@@ -110,7 +132,10 @@ export function useThemePicker({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => 
     cancelFocusRef.current = focusWhenReady(() => current?.opener);
   }, [setTab]);
 
-  const dismissToast = useCallback((id: number) => setToast((cur) => (cur?.id === id ? null : cur)), []);
+  const dismissToast = useCallback(
+    (id: number) => setToast((cur) => (cur?.id === id ? null : cur)),
+    [],
+  );
 
   return { preview, start, pick, choose, cancel, toast, dismissToast };
 }

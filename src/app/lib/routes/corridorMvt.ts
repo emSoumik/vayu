@@ -76,7 +76,8 @@ export function lngLatToTileFrac(
   const clampedLat = Math.max(-85.0511, Math.min(85.0511, latitude));
   const rad = (clampedLat * Math.PI) / 180;
   const x = ((longitude + 180) / 360) * n;
-  const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
+  const y =
+    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
   return [x, y];
 }
 
@@ -100,7 +101,9 @@ export function approxMeters(a: RouteCoordinate, b: RouteCoordinate): number {
 }
 
 function approxKm(a: RoutePoint, b: RoutePoint): number {
-  return approxMeters([a.longitude, a.latitude], [b.longitude, b.latitude]) / 1000;
+  return (
+    approxMeters([a.longitude, a.latitude], [b.longitude, b.latitude]) / 1000
+  );
 }
 
 /** Picks 1–4 OpenMapTiles covering the trip corridor at the sharpest zoom that fits. */
@@ -175,7 +178,11 @@ function skipWireField(buf: Uint8Array, pos: number, wire: number): number {
 
 const zigzag = (n: number): number => (n >>> 1) ^ -(n & 1);
 
-function readStringRange(buf: Uint8Array, start: number, end: number): [number, number] | null {
+function readStringRange(
+  buf: Uint8Array,
+  start: number,
+  end: number,
+): [number, number] | null {
   let pos = start;
   while (pos < end) {
     const tag = readVarintFast(buf, pos);
@@ -202,7 +209,11 @@ function bitForFeature(
   if (layer === 'landcover') {
     if (cls === 'wood' || sub === 'forest' || sub === 'wood')
       return ENV_WOOD | ENV_PARK;
-    if (cls === 'grass' || cls === 'wetland' || (sub && GREEN_SUBCLASSES.has(sub)))
+    if (
+      cls === 'grass' ||
+      cls === 'wetland' ||
+      (sub && GREEN_SUBCLASSES.has(sub))
+    )
       return ENV_PARK;
     return 0;
   }
@@ -255,7 +266,12 @@ function drawGridLine(
     const t = s / steps;
     const gx = Math.floor(gx0 + (gx1 - gx0) * t);
     const gy = Math.floor(gy0 + (gy1 - gy0) * t);
-    if (gx >= 0 && gx < CORRIDOR_GRID_SIZE && gy >= 0 && gy < CORRIDOR_GRID_SIZE) {
+    if (
+      gx >= 0 &&
+      gx < CORRIDOR_GRID_SIZE &&
+      gy >= 0 &&
+      gy < CORRIDOR_GRID_SIZE
+    ) {
       grid[gy * CORRIDOR_GRID_SIZE + gx] |= bit;
     }
   }
@@ -284,7 +300,8 @@ function fillGridPolygon(
   const gy1 = Math.min(CORRIDOR_GRID_SIZE - 1, Math.floor(maxY * scale));
   if (gy0 === gy1 && Math.floor(minX * scale) === Math.floor(maxX * scale)) {
     const gx = Math.floor(minX * scale);
-    if (gx >= 0 && gx < CORRIDOR_GRID_SIZE) grid[gy0 * CORRIDOR_GRID_SIZE + gx] |= bit;
+    if (gx >= 0 && gx < CORRIDOR_GRID_SIZE)
+      grid[gy0 * CORRIDOR_GRID_SIZE + gx] |= bit;
     return { minX, maxX, minY, maxY };
   }
   const intersections: number[] = [];
@@ -303,7 +320,10 @@ function fillGridPolygon(
     intersections.sort((a, b) => a - b);
     for (let i = 0; i + 1 < intersections.length; i += 2) {
       const gx0 = Math.max(0, Math.floor(intersections[i] * scale));
-      const gx1 = Math.min(CORRIDOR_GRID_SIZE - 1, Math.floor(intersections[i + 1] * scale));
+      const gx1 = Math.min(
+        CORRIDOR_GRID_SIZE - 1,
+        Math.floor(intersections[i + 1] * scale),
+      );
       const rowOffset = gy * CORRIDOR_GRID_SIZE;
       for (let gx = gx0; gx <= gx1; gx += 1) grid[rowOffset + gx] |= bit;
     }
@@ -377,7 +397,7 @@ function rasterizeFeatureGeometry(
 
   if (isPolygon && rings!.length > 0) {
     const box = fillGridPolygon(target.grid, scale, rings!, geom.bit);
-    if (box && (geom.bit & (ENV_PARK | ENV_WOOD))) {
+    if (box && geom.bit & (ENV_PARK | ENV_WOOD)) {
       const area = (box.maxX - box.minX) * (box.maxY - box.minY);
       if (area >= 140 * 140) {
         const [longitude, latitude] = tileFracToLngLat(
@@ -443,7 +463,9 @@ function parseLayer(
     const hit = valCache.get(idx);
     if (hit !== undefined) return hit;
     const range = valRanges[idx];
-    const decoded = range ? DECODER.decode(buf.subarray(range[0], range[1])) : null;
+    const decoded = range
+      ? DECODER.decode(buf.subarray(range[0], range[1]))
+      : null;
     valCache.set(idx, decoded);
     return decoded;
   };
@@ -537,7 +559,11 @@ export function rasterizeCorridorTile(
   return { z, x, y, grid: target.grid, parks: target.parks.slice(0, 12) };
 }
 
-function readNeighborhood(grid: Uint8Array, gx: number, gy: number): {
+function readNeighborhood(
+  grid: Uint8Array,
+  gx: number,
+  gy: number,
+): {
   exact: number;
   near: number;
 } {

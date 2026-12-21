@@ -92,5 +92,9 @@ export function useProfileName() {
     writeStorage(PROFILE_NAME_KEY, normaliseProfileName(next));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
-  return { name, setName, initials: name === lastName ? lastInitials : initials(name) };
+  return {
+    name,
+    setName,
+    initials: name === lastName ? lastInitials : initials(name),
+  };
 }

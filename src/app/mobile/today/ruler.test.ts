@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LAST, LENS_REACH, PITCH, QUARTER, REST_SCALE, TICKS, TICK_MAX, TICK_MIN,
-  glyphs, hourAtX, lensAt, onInk, posAtX, readoutText, rollDir, tickAlpha, tickHeight, tickX, visibleTicks,
+  LAST,
+  LENS_REACH,
+  PITCH,
+  QUARTER,
+  REST_SCALE,
+  TICKS,
+  TICK_MAX,
+  TICK_MIN,
+  glyphs,
+  hourAtX,
+  lensAt,
+  onInk,
+  posAtX,
+  readoutText,
+  rollDir,
+  tickAlpha,
+  tickHeight,
+  tickX,
+  visibleTicks,
 } from './ruler';
 
 describe('lens', () => {

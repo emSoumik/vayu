@@ -2,7 +2,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { COLORS } from '../theme';
 
-export class Safe extends Component<{ name: string; children: ReactNode }, { error: Error | null }> {
+export class Safe extends Component<
+  { name: string; children: ReactNode },
+  { error: Error | null }
+> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
@@ -31,12 +34,30 @@ export class Safe extends Component<{ name: string; children: ReactNode }, { err
           boxShadow: '0 8px 24px -12px rgba(16,22,43,0.18)',
         }}
       >
-        <div style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.3 }}>Something went wrong</div>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: COLORS.ink2 }}>
+        <div style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.3 }}>
+          Something went wrong
+        </div>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 14,
+            lineHeight: 1.45,
+            color: COLORS.ink2,
+          }}
+        >
           This view couldn&apos;t load right now. Try again to reload it.
         </p>
         {import.meta.env.DEV && (
-          <pre style={{ margin: 0, width: '100%', overflowX: 'auto', font: '12px/1.4 ui-monospace, monospace', color: '#8a1c1c', whiteSpace: 'pre-wrap' }}>
+          <pre
+            style={{
+              margin: 0,
+              width: '100%',
+              overflowX: 'auto',
+              font: '12px/1.4 ui-monospace, monospace',
+              color: '#8a1c1c',
+              whiteSpace: 'pre-wrap',
+            }}
+          >
             {this.props.name}: {String(this.state.error.message).slice(0, 400)}
           </pre>
         )}

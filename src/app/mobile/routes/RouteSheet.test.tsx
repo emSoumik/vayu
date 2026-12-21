@@ -12,7 +12,9 @@ function makeTouchEvent(
 ): Event {
   const evt = new Event(type, { bubbles: true, cancelable: true });
   const touch = { identifier, clientY, target };
-  Object.defineProperty(evt, 'touches', { value: type === 'touchend' || type === 'touchcancel' ? [] : [touch] });
+  Object.defineProperty(evt, 'touches', {
+    value: type === 'touchend' || type === 'touchcancel' ? [] : [touch],
+  });
   Object.defineProperty(evt, 'changedTouches', { value: [touch] });
   Object.defineProperty(evt, 'timeStamp', { value: performance.now() });
   return evt;

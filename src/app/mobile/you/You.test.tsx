@@ -3,16 +3,27 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../hooks/useAirQuality', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../hooks/useAirQuality')>();
-  const { getSampleAirReading } = await import('../../components/now/airReading');
-  const state = { result: null, reading: getSampleAirReading('fresh'), loading: false, online: true, refresh: () => undefined };
+  const actual =
+    await importOriginal<typeof import('../../hooks/useAirQuality')>();
+  const { getSampleAirReading } =
+    await import('../../components/now/airReading');
+  const state = {
+    result: null,
+    reading: getSampleAirReading('fresh'),
+    loading: false,
+    online: true,
+    refresh: () => undefined,
+  };
   return { ...actual, useAirQuality: () => state };
 });
 vi.mock('../../hooks/useAirHistory', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../hooks/useAirHistory')>();
+  const actual =
+    await importOriginal<typeof import('../../hooks/useAirHistory')>();
   return { ...actual, useAirHistory: () => ({ status: 'loading' }) };
 });
-vi.mock('../routes/Routes', () => ({ RoutesTab: () => <h1>Routes screen</h1> }));
+vi.mock('../routes/Routes', () => ({
+  RoutesTab: () => <h1>Routes screen</h1>,
+}));
 
 import App from '../../App';
 import { ONBOARDED_KEY } from '../onboardingKey';
@@ -38,7 +49,10 @@ async function openYou() {
 describe('You tab', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline'))),
+    );
     window.localStorage.clear();
     window.localStorage.setItem(ONBOARDED_KEY, '1');
   });
@@ -69,10 +83,15 @@ describe('You tab', () => {
     const chips = within(group).getAllByRole('radio');
     expect(chips).toHaveLength(3);
     expect(chips[0]).toHaveAttribute('aria-checked', 'true');
-    expect(within(group).getByRole('button', { name: '+ Add place' })).toBeInTheDocument();
+    expect(
+      within(group).getByRole('button', { name: '+ Add place' }),
+    ).toBeInTheDocument();
     chips[0].focus();
     await user.keyboard('{ArrowRight}');
-    expect(within(group).getAllByRole('radio')[1]).toHaveAttribute('aria-checked', 'true');
+    expect(within(group).getAllByRole('radio')[1]).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('edits places: x opens the confirm sheet, tapping a chip does nothing, removing keeps the rest', async () => {
@@ -80,22 +99,41 @@ describe('You tab', () => {
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     const list = screen.getByRole('list', { name: 'Places' });
     expect(within(list).queryAllByRole('radio')).toHaveLength(0);
-    await user.click(within(list).getByRole('button', { name: /Remove College/ }));
+    await user.click(
+      within(list).getByRole('button', { name: /Remove College/ }),
+    );
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
-    await vi.waitFor(() => expect(within(screen.getByRole('list', { name: 'Places' })).getAllByRole('button', { name: /^Remove/ })).toHaveLength(2));
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Places' })).getAllByRole(
+          'button',
+          { name: /^Remove/ },
+        ),
+      ).toHaveLength(2),
+    );
     expect(screen.queryByRole('button', { name: /Remove College/ })).toBeNull();
   });
 
   it('shows the alert threshold only while alerts are on', async () => {
     const user = await openYou();
-    expect(screen.getByRole('radiogroup', { name: 'Alert when AQI reaches' })).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: /Air alerts|alerts/i }));
-    await vi.waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Alert when AQI reaches' })).toBeNull());
+    expect(
+      screen.getByRole('radiogroup', { name: 'Alert when AQI reaches' }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('switch', { name: /Air alerts|alerts/i }),
+    );
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole('radiogroup', { name: 'Alert when AQI reaches' }),
+      ).toBeNull(),
+    );
   });
 
   it('marks the saved home theme', async () => {
     await openYou();
-    expect(screen.getByRole('button', { name: 'Calm, Current' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Calm, Current' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bloom' })).toBeInTheDocument();
   });
 
@@ -103,7 +141,9 @@ describe('You tab', () => {
     const user = await openYou();
     await user.click(screen.getByRole('button', { name: /Privacy policy/i }));
     expect(await screen.findByText(/vayu\.lastFix/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open full page/i })).toHaveAttribute('href', '/privacy');
+    expect(
+      screen.getByRole('link', { name: /Open full page/i }),
+    ).toHaveAttribute('href', '/privacy');
   });
 
   it('shows app version v3.0 in the footer', async () => {

@@ -1,14 +1,53 @@
 /** A real bottom sheet with three detents (peek, half, full). Tracks the pointer 1:1 from where it was grabbed, projects the release velocity (Apple's project()) to pick a detent, settles on a critically damped spring (a little bounce only after a flick), rubber-bands past the ends, and lets the content scroll only at full. Interruptible: a touch mid-flight catches it. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { animate, motion, useReducedMotion, type AnimationPlaybackControls, type MotionValue } from 'motion/react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+  type PointerEvent as RPointerEvent,
+  type ReactNode,
+} from 'react';
+import {
+  animate,
+  motion,
+  useReducedMotion,
+  type AnimationPlaybackControls,
+  type MotionValue,
+} from 'motion/react';
 import { COLORS } from '../theme';
 import { elementScale } from '../measure';
-import { FLICK, cycleDetent, pickDetent, rubber, stepDetent, velocityOf, type Detent, type Sample } from './sheetMath';
+import {
+  FLICK,
+  cycleDetent,
+  pickDetent,
+  rubber,
+  stepDetent,
+  velocityOf,
+  type Detent,
+  type Sample,
+} from './sheetMath';
 
 const SLOP = 4;
 /** Critically damped (damping = 2 * sqrt(stiffness)); the flick variant keeps a whisper of overshoot. */
-const SETTLE = { type: 'spring', stiffness: 420, damping: 41, mass: 1, restDelta: 0.5, restSpeed: 2 } as const;
-const FLICK_SETTLE = { type: 'spring', stiffness: 420, damping: 33, mass: 1, restDelta: 0.5, restSpeed: 2 } as const;
+const SETTLE = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 41,
+  mass: 1,
+  restDelta: 0.5,
+  restSpeed: 2,
+} as const;
+const FLICK_SETTLE = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 33,
+  mass: 1,
+  restDelta: 0.5,
+  restSpeed: 2,
+} as const;
 
 export interface SheetProps {
   /** translateY of the sheet: 0 = full; larger = lower. Owned by the parent so the map and floating controls can follow it. */
@@ -30,10 +69,31 @@ export interface SheetProps {
   scrollRef: RefObject<HTMLDivElement>;
 }
 
-export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, grabberLabel, above, header, children, scrollRef }: SheetProps) {
+export function RouteSheet({
+  y,
+  ys,
+  height,
+  top,
+  detent,
+  onDetent,
+  onSettle,
+  grabberLabel,
+  above,
+  header,
+  children,
+  scrollRef,
+}: SheetProps) {
   const reduce = useReducedMotion();
   const anim = useRef<AnimationPlaybackControls | null>(null);
-  const drag = useRef<{ id: number; startY: number; startClient: number; k: number; dragging: boolean; inScroll: boolean; samples: Sample[] } | null>(null);
+  const drag = useRef<{
+    id: number;
+    startY: number;
+    startClient: number;
+    k: number;
+    dragging: boolean;
+    inScroll: boolean;
+    samples: Sample[];
+  } | null>(null);
   const suppressClick = useRef(false);
   const sheet = useRef<HTMLDivElement>(null);
   const ysRef = useRef(ys);
@@ -44,22 +104,28 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
   /** Content is scrolled under the header: a hairline marks the edge (opacity only). */
   const [scrolled, setScrolled] = useState(false);
 
-  const settle = useCallback((d: Detent, velocity = 0) => {
-    anim.current?.stop();
-    const target = ysRef.current[d];
-    if (reduce) {
-      y.set(target);
-      onSettle(d);
-      return;
-    }
-    const c = animate(y, target, { ...(Math.abs(velocity) > FLICK ? FLICK_SETTLE : SETTLE), velocity });
-    anim.current = c;
-    c.then(() => {
-      if (anim.current !== c || drag.current?.dragging) return;
-      anim.current = null;
-      onSettle(d);
-    });
-  }, [reduce, y, onSettle]);
+  const settle = useCallback(
+    (d: Detent, velocity = 0) => {
+      anim.current?.stop();
+      const target = ysRef.current[d];
+      if (reduce) {
+        y.set(target);
+        onSettle(d);
+        return;
+      }
+      const c = animate(y, target, {
+        ...(Math.abs(velocity) > FLICK ? FLICK_SETTLE : SETTLE),
+        velocity,
+      });
+      anim.current = c;
+      c.then(() => {
+        if (anim.current !== c || drag.current?.dragging) return;
+        anim.current = null;
+        onSettle(d);
+      });
+    },
+    [reduce, y, onSettle],
+  );
 
   // A new detent (from a tap, a key, or the parent) or new detent positions (content measured, screen resized): go there.
   const placed = useRef(false);
@@ -86,19 +152,23 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && !scrollable) el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    if (el && !scrollable)
+      el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }, [scrollable, scrollRef, reduce]);
 
-  const finishDrag = useCallback((samples: Sample[], cancelled: boolean) => {
-    suppressClick.current = true;
-    const v = cancelled ? 0 : velocityOf(samples);
-    const next = pickDetent(y.get(), v, ysRef.current);
-    if (next === detentRef.current) settle(next, v);
-    else {
-      releaseV.current = v;
-      onDetent(next);
-    }
-  }, [y, settle, onDetent]);
+  const finishDrag = useCallback(
+    (samples: Sample[], cancelled: boolean) => {
+      suppressClick.current = true;
+      const v = cancelled ? 0 : velocityOf(samples);
+      const next = pickDetent(y.get(), v, ysRef.current);
+      if (next === detentRef.current) settle(next, v);
+      else {
+        releaseV.current = v;
+        onDetent(next);
+      }
+    },
+    [y, settle, onDetent],
+  );
 
   // Dedicated touch path avoids Android Chrome cancelling pointermove under touch-action: pan-y.
   useEffect(() => {
@@ -150,7 +220,10 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
       const dy = (t.clientY - active.startClient) / active.k;
       if (active.owner === null) {
         if (Math.abs(dy) < SLOP) return;
-        const canNative = active.inScroll && scrollableRef.current && !(active.startTop <= 1 && dy > 0);
+        const canNative =
+          active.inScroll &&
+          scrollableRef.current &&
+          !(active.startTop <= 1 && dy > 0);
         active.owner = canNative ? 'native' : 'sheet';
         if (active.owner === 'sheet') anim.current?.stop();
       }
@@ -191,7 +264,15 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
     anim.current?.stop();
     const inScroll = !!scrollRef.current?.contains(e.target as Node);
     const k = elementScale(sheet.current);
-    drag.current = { id: e.pointerId, startY: y.get(), startClient: e.clientY, k, dragging: false, inScroll, samples: [{ t: e.timeStamp, y: e.clientY / k }] };
+    drag.current = {
+      id: e.pointerId,
+      startY: y.get(),
+      startClient: e.clientY,
+      k,
+      dragging: false,
+      inScroll,
+      samples: [{ t: e.timeStamp, y: e.clientY / k }],
+    };
     // Until the sheet captures the pointer, a fast first move can leave its edge: follow the gesture on the window.
     const move = (ev: PointerEvent) => handlers.current.move(ev);
     const up = (ev: PointerEvent) => handlers.current.end(ev);
@@ -218,7 +299,12 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
       if (Math.abs(dy) < SLOP) return;
       const el = scrollRef.current;
       // When scrollable, content gestures scroll natively except a pull down from scrollTop 0.
-      if (scrollableRef.current && g.inScroll && el && (el.scrollTop > 1 || dy < 0)) {
+      if (
+        scrollableRef.current &&
+        g.inScroll &&
+        el &&
+        (el.scrollTop > 1 || dy < 0)
+      ) {
         drag.current = null;
         unlisten.current();
         return;
@@ -244,10 +330,13 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
 
   const handlers = useRef({ move: onPointerMove, end });
   handlers.current = { move: onPointerMove, end };
-  useEffect(() => () => {
-    unlisten.current();
-    anim.current?.stop();
-  }, []);
+  useEffect(
+    () => () => {
+      unlisten.current();
+      anim.current?.stop();
+    },
+    [],
+  );
 
   const onGrabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -270,11 +359,39 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
         e.stopPropagation();
         e.preventDefault();
       }}
-      style={{ position: 'absolute', left: 0, right: 0, top, height, maxWidth: 560, marginInline: 'auto', y, zIndex: 30, display: 'flex', flexDirection: 'column', background: COLORS.white, color: COLORS.ink, borderRadius: 'var(--vw-r-sheet, 28px) var(--vw-r-sheet, 28px) 0 0', boxShadow: '0 -6px 28px -14px rgba(16,22,43,0.28)', touchAction: 'none' }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top,
+        height,
+        maxWidth: 560,
+        marginInline: 'auto',
+        y,
+        zIndex: 30,
+        display: 'flex',
+        flexDirection: 'column',
+        background: COLORS.white,
+        color: COLORS.ink,
+        borderRadius: 'var(--vw-r-sheet, 28px) var(--vw-r-sheet, 28px) 0 0',
+        boxShadow: '0 -6px 28px -14px rgba(16,22,43,0.28)',
+        touchAction: 'none',
+      }}
     >
       {above}
       {/* Pulled past full, the sheet keeps going: white continues below its bottom edge, so the map never shows under the dock. */}
-      <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: 480, background: COLORS.white, pointerEvents: 'none' }} />
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '100%',
+          height: 480,
+          background: COLORS.white,
+          pointerEvents: 'none',
+        }}
+      />
       <button
         type="button"
         aria-label={grabberLabel}
@@ -282,14 +399,72 @@ export function RouteSheet({ y, ys, height, top, detent, onDetent, onSettle, gra
         onClick={() => onDetent(cycleDetent(detent))}
         onKeyDown={onGrabKey}
         className="app-focus"
-        style={{ position: 'relative', zIndex: 2, flex: 'none', height: 22, width: '100%', border: 'none', background: 'transparent', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: 7, cursor: 'grab', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', borderRadius: '28px 28px 0 0' }}
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          flex: 'none',
+          height: 22,
+          width: '100%',
+          border: 'none',
+          background: 'transparent',
+          padding: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          paddingTop: 7,
+          cursor: 'grab',
+          touchAction: 'none',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          borderRadius: '28px 28px 0 0',
+        }}
       >
-        <span aria-hidden="true" style={{ width: 36, height: 5, borderRadius: 5, background: 'rgba(16,22,43,0.16)' }} />
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, left: '50%', width: 112, height: 28, marginLeft: -56 }} />
+        <span
+          aria-hidden="true"
+          style={{
+            width: 36,
+            height: 5,
+            borderRadius: 5,
+            background: 'rgba(16,22,43,0.16)',
+          }}
+        />
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            width: 112,
+            height: 28,
+            marginLeft: -56,
+          }}
+        />
       </button>
       {header}
-      <span aria-hidden="true" style={{ flex: 'none', height: 0, position: 'relative', zIndex: 1, pointerEvents: 'none' }}>
-        <span style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'var(--border-hairline, 1px)', background: COLORS.hairline, opacity: scrolled ? 1 : 0, transition: reduce ? 'none' : 'opacity 160ms cubic-bezier(0.23,1,0.32,1)' }} />
+      <span
+        aria-hidden="true"
+        style={{
+          flex: 'none',
+          height: 0,
+          position: 'relative',
+          zIndex: 1,
+          pointerEvents: 'none',
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 'var(--border-hairline, 1px)',
+            background: COLORS.hairline,
+            opacity: scrolled ? 1 : 0,
+            transition: reduce
+              ? 'none'
+              : 'opacity 160ms cubic-bezier(0.23,1,0.32,1)',
+          }}
+        />
       </span>
       <div
         ref={scrollRef}

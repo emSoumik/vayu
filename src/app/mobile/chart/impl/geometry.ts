@@ -41,7 +41,9 @@ export function monotoneTangents(xs: number[], ys: number[]): number[] {
   const t: number[] = new Array(n).fill(0);
   for (let k = 1; k < n - 1; k++) {
     const p = (s[k - 1] * h[k] + s[k] * h[k - 1]) / (h[k - 1] + h[k]);
-    t[k] = (sign(s[k - 1]) + sign(s[k])) * Math.min(Math.abs(s[k - 1]), Math.abs(s[k]), 0.5 * Math.abs(p)) || 0;
+    t[k] =
+      (sign(s[k - 1]) + sign(s[k])) *
+        Math.min(Math.abs(s[k - 1]), Math.abs(s[k]), 0.5 * Math.abs(p)) || 0;
   }
   if (n === 2) {
     t[0] = s[0];
@@ -96,7 +98,8 @@ export function monotoneSegments(xs: number[], ys: (number | null)[]): Seg[] {
 }
 
 const f = (v: number) => (Math.round(v * 100) / 100).toString();
-const cubic = (s: Seg) => `C ${f(s.c1x)} ${f(s.c1y)} ${f(s.c2x)} ${f(s.c2y)} ${f(s.x1)} ${f(s.y1)}`;
+const cubic = (s: Seg) =>
+  `C ${f(s.c1x)} ${f(s.c1y)} ${f(s.c2x)} ${f(s.c2y)} ${f(s.x1)} ${f(s.y1)}`;
 
 /** Groups segments that connect end to start (same run) so each group is one subpath. */
 export function chains(segs: Seg[]): Seg[][] {
@@ -126,7 +129,12 @@ export function curveYAt(segs: Seg[], x: number): number | null {
   const h = s.x1 - s.x0;
   const t = h > 0 ? (x - s.x0) / h : 0;
   const u = 1 - t;
-  return u * u * u * s.y0 + 3 * u * u * t * s.c1y + 3 * u * t * t * s.c2y + t * t * t * s.y1;
+  return (
+    u * u * u * s.y0 +
+    3 * u * u * t * s.c1y +
+    3 * u * t * t * s.c2y +
+    t * t * t * s.y1
+  );
 }
 
 export function linePath(segs: Seg[]): string {
@@ -159,8 +167,14 @@ export function areaPath(segs: Seg[], baseY: number): string {
 }
 
 /** Past part of the curve (segments that end at or before `nowIdx`) and forecast part (start at or after it). The now point belongs to both, so the line never breaks. */
-export function splitAt(segs: Seg[], nowIdx: number): { past: Seg[]; forecast: Seg[] } {
-  return { past: segs.filter((s) => s.j <= nowIdx), forecast: segs.filter((s) => s.i >= nowIdx) };
+export function splitAt(
+  segs: Seg[],
+  nowIdx: number,
+): { past: Seg[]; forecast: Seg[] } {
+  return {
+    past: segs.filter((s) => s.j <= nowIdx),
+    forecast: segs.filter((s) => s.i >= nowIdx),
+  };
 }
 
 /** y axis top: at least 100, and the next multiple of 50 above the peak so the peak never touches the top edge. */
@@ -180,7 +194,8 @@ export function axisMax(peak: number | null | undefined): number {
 
 /** AQI band edges that get a hairline. */
 export const BAND_EDGES = [50, 100, 150, 200, 300] as const;
-export const thresholdsFor = (yMax: number): number[] => BAND_EDGES.filter((e) => e <= yMax);
+export const thresholdsFor = (yMax: number): number[] =>
+  BAND_EDGES.filter((e) => e <= yMax);
 
 /** Index of the entry in `xs` (sorted ascending) closest to `x`. */
 export function nearestIndex(xs: number[], x: number): number {
@@ -198,7 +213,8 @@ export function nearestIndex(xs: number[], x: number): number {
   return x - xs[lo] <= xs[hi] - x ? lo : hi;
 }
 
-export const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+export const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(Math.max(v, lo), Math.max(lo, hi));
 
 /* ---------- colour along time ---------- */
 
@@ -228,14 +244,21 @@ const rgbToHsl = ([r, g, b]: Rgb): [number, number, number] => {
   if (mx === mn) return [0, 0, l];
   const d = mx - mn;
   const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-  const h = mx === R ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  const h =
+    mx === R
+      ? (G - B) / d + (G < B ? 6 : 0)
+      : mx === G
+        ? (B - R) / d + 2
+        : (R - G) / d + 4;
   return [h * 60, s, l];
 };
 const hslToRgb = (h: number, s: number, l: number): Rgb => {
   const a = s * Math.min(l, 1 - l);
   const f = (n: number) => {
     const k = (n + h / 30) % 12;
-    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)))));
+    return Math.round(
+      255 * (l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)))),
+    );
   };
   return [f(0), f(8), f(4)];
 };
@@ -288,7 +311,8 @@ export function compactStops(stops: Stop[]): Stop[] {
   const out: Stop[] = [stops[0]];
   for (let i = 1; i < n - 1; i += 1) {
     const cur = stops[i];
-    if (cur.color === stops[i - 1].color && cur.color === stops[i + 1].color) continue;
+    if (cur.color === stops[i - 1].color && cur.color === stops[i + 1].color)
+      continue;
     out.push(cur);
   }
   out.push(stops[n - 1]);
@@ -299,7 +323,12 @@ export function compactStops(stops: Stop[]): Stop[] {
  * Gradient stops along x for the line: each hour contributes its band colour, mixed 1:2:1 with the hours either side so a
  * change of band blends over a couple of hours instead of cutting. `xs` are plot x, `aqis` the values (null = no data).
  */
-export function colourStops(xs: number[], aqis: (number | null)[], x0: number, w: number): Stop[] {
+export function colourStops(
+  xs: number[],
+  aqis: (number | null)[],
+  x0: number,
+  w: number,
+): Stop[] {
   const n = xs.length;
   const rgb: (Rgb | null)[] = new Array(n);
   for (let k = 0; k < n; k += 1) {
@@ -330,7 +359,10 @@ export function colourStops(xs: number[], aqis: (number | null)[], x0: number, w
       wt += 1;
     }
     const offset = clamp((xs[k] - x0) / denom, 0, 1);
-    stops.push({ offset, color: `rgb(${Math.round(r / wt)},${Math.round(g / wt)},${Math.round(b / wt)})` });
+    stops.push({
+      offset,
+      color: `rgb(${Math.round(r / wt)},${Math.round(g / wt)},${Math.round(b / wt)})`,
+    });
   }
   return stops;
 }
@@ -347,7 +379,13 @@ export interface Cell {
  * Ribbon cells in x. The series' runs are hour-aligned ([from, to) starting at the hour), but the line's point for an hour is
  * drawn AT the hour, so each cell is shifted back half an hour to centre on its point, then clipped to the plot.
  */
-export function ribbonCells(runs: { from: number; to: number; band: number }[], xOf: (t: number) => number, x0: number, x1: number, halfHour: number): Cell[] {
+export function ribbonCells(
+  runs: { from: number; to: number; band: number }[],
+  xOf: (t: number) => number,
+  x0: number,
+  x1: number,
+  halfHour: number,
+): Cell[] {
   const out: Cell[] = [];
   for (const r of runs) {
     const a = clamp(xOf(r.from) - halfHour, x0, x1);
@@ -367,7 +405,10 @@ export interface Box {
 }
 
 export const intersects = (a: Box, b: Box, pad = 0): boolean =>
-  a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+  a.x < b.x + b.w + pad &&
+  a.x + a.w + pad > b.x &&
+  a.y < b.y + b.h + pad &&
+  a.y + a.h + pad > b.y;
 
 function hasOverlap(box: Box, list: Box[], pad: number): boolean {
   for (let i = 0; i < list.length; i += 1) {
@@ -389,14 +430,30 @@ export interface LabelSpec {
  * fully inside vertically and touches no obstacle or earlier label wins. A label with no free spot comes back null (the caller
  * omits it). y is never clamped: a label pushed off the top or bottom would land on the dot it describes.
  */
-export function placeLabels(specs: LabelSpec[], bounds: Box, obstacles: Box[] = [], pad = 3): Record<string, { x: number; y: number } | null> {
+export function placeLabels(
+  specs: LabelSpec[],
+  bounds: Box,
+  obstacles: Box[] = [],
+  pad = 3,
+): Record<string, { x: number; y: number } | null> {
   const taken: Box[] = [...obstacles];
   const out: Record<string, { x: number; y: number } | null> = {};
   for (const spec of specs) {
     out[spec.id] = null;
     for (const c of spec.candidates) {
-      const box: Box = { x: clamp(c.x, bounds.x, bounds.x + bounds.w - spec.w), y: c.y, w: spec.w, h: spec.h };
-      if (box.w > bounds.w || box.y < bounds.y || box.y + box.h > bounds.y + bounds.h || hasOverlap(box, taken, pad)) continue;
+      const box: Box = {
+        x: clamp(c.x, bounds.x, bounds.x + bounds.w - spec.w),
+        y: c.y,
+        w: spec.w,
+        h: spec.h,
+      };
+      if (
+        box.w > bounds.w ||
+        box.y < bounds.y ||
+        box.y + box.h > bounds.y + bounds.h ||
+        hasOverlap(box, taken, pad)
+      )
+        continue;
       out[spec.id] = { x: box.x, y: box.y };
       taken.push(box);
       break;
@@ -424,7 +481,12 @@ export interface LabelChoice {
  * fall back to a spot that crosses one, and one marked `ignoreSoft` never minds them (its spots are tied to something else, a column). Hard boxes and earlier labels are never overlapped. No fit: null.
  */
 export function placeBest(
-  specs: { id: string; options: LabelOption[]; crossSoft?: boolean; ignoreSoft?: boolean }[],
+  specs: {
+    id: string;
+    options: LabelOption[];
+    crossSoft?: boolean;
+    ignoreSoft?: boolean;
+  }[],
   bounds: Box,
   hard: Box[] = [],
   soft: Box[] = [],
@@ -434,14 +496,29 @@ export function placeBest(
   const out: Record<string, LabelChoice | null> = {};
   for (const spec of specs) {
     out[spec.id] = null;
-    const passes = spec.ignoreSoft ? [[]] : spec.crossSoft ? [soft, []] : [soft];
+    const passes = spec.ignoreSoft
+      ? [[]]
+      : spec.crossSoft
+        ? [soft, []]
+        : [soft];
     search: for (const avoid of passes) {
       for (let o = 0; o < spec.options.length; o++) {
         const opt = spec.options[o];
         for (const c of opt.candidates) {
-          const box: Box = { x: clamp(c.x, bounds.x, bounds.x + bounds.w - opt.w), y: c.y, w: opt.w, h: opt.h };
-          if (box.w > bounds.w || box.y < bounds.y || box.y + box.h > bounds.y + bounds.h) continue;
-          if (hasOverlap(box, taken, pad) || hasOverlap(box, avoid, pad)) continue;
+          const box: Box = {
+            x: clamp(c.x, bounds.x, bounds.x + bounds.w - opt.w),
+            y: c.y,
+            w: opt.w,
+            h: opt.h,
+          };
+          if (
+            box.w > bounds.w ||
+            box.y < bounds.y ||
+            box.y + box.h > bounds.y + bounds.h
+          )
+            continue;
+          if (hasOverlap(box, taken, pad) || hasOverlap(box, avoid, pad))
+            continue;
           out[spec.id] = { x: box.x, y: box.y, option: o };
           taken.push(box);
           break search;
@@ -459,13 +536,24 @@ export function placeBest(
 export function curveBoxes(segs: Seg[], r = 3, step = 5): Box[] {
   const out: Box[] = [];
   for (const s of segs) {
-    const len = Math.hypot(s.c1x - s.x0, s.c1y - s.y0) + Math.hypot(s.c2x - s.c1x, s.c2y - s.c1y) + Math.hypot(s.x1 - s.c2x, s.y1 - s.c2y);
+    const len =
+      Math.hypot(s.c1x - s.x0, s.c1y - s.y0) +
+      Math.hypot(s.c2x - s.c1x, s.c2y - s.c1y) +
+      Math.hypot(s.x1 - s.c2x, s.y1 - s.c2y);
     const n = Math.max(1, Math.ceil(len / step));
     for (let k = 0; k <= n; k++) {
       const t = k / n;
       const u = 1 - t;
-      const x = u * u * u * s.x0 + 3 * u * u * t * s.c1x + 3 * u * t * t * s.c2x + t * t * t * s.x1;
-      const y = u * u * u * s.y0 + 3 * u * u * t * s.c1y + 3 * u * t * t * s.c2y + t * t * t * s.y1;
+      const x =
+        u * u * u * s.x0 +
+        3 * u * u * t * s.c1x +
+        3 * u * t * t * s.c2x +
+        t * t * t * s.x1;
+      const y =
+        u * u * u * s.y0 +
+        3 * u * u * t * s.c1y +
+        3 * u * t * t * s.c2y +
+        t * t * t * s.y1;
       out.push({ x: x - r, y: y - r, w: 2 * r, h: 2 * r });
     }
   }
@@ -476,7 +564,16 @@ export function curveBoxes(segs: Seg[], r = 3, step = 5): Box[] {
  * Candidate corners for a label next to a dot, best first: centred on the dot, then slid left and right in small steps (the dot
  * always stays under the label's span), on the preferred side; with `both` the other side follows.
  */
-export function aroundDot(cx: number, cy: number, w: number, h: number, gap: number, prefer: 'above' | 'below', both = true, step = 8): { x: number; y: number }[] {
+export function aroundDot(
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  gap: number,
+  prefer: 'above' | 'below',
+  both = true,
+  step = 8,
+): { x: number; y: number }[] {
   const above = cy - gap - h;
   const below = cy + gap;
   const rows = prefer === 'above' ? [above, below] : [below, above];
@@ -485,7 +582,8 @@ export function aroundDot(cx: number, cy: number, w: number, h: number, gap: num
   for (let d = step; d < reach; d += step) shifts.push(d, -d);
   if (reach > 0) shifts.push(reach, -reach);
   const out: { x: number; y: number }[] = [];
-  for (const y of both ? rows : rows.slice(0, 1)) for (const dx of shifts) out.push({ x: cx - w / 2 + dx, y });
+  for (const y of both ? rows : rows.slice(0, 1))
+    for (const dx of shifts) out.push({ x: cx - w / 2 + dx, y });
   return out;
 }
 
@@ -496,13 +594,21 @@ const MAX_WIDTH_CACHE = 512;
 const widths = new Map<string, number>();
 
 /** Rendered width of a label in px. Uses a canvas when there is one, else a per-script estimate (tests, SSR). */
-export function textWidth(text: string, size: number, weight = 500, family = 'Geist, system-ui, sans-serif'): number {
+export function textWidth(
+  text: string,
+  size: number,
+  weight = 500,
+  family = 'Geist, system-ui, sans-serif',
+): number {
   const key = `${weight}|${size}|${text}`;
   const hit = widths.get(key);
   if (hit != null) return hit;
   if (ctx === undefined) {
     try {
-      ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+      ctx =
+        typeof document !== 'undefined'
+          ? document.createElement('canvas').getContext('2d')
+          : null;
     } catch {
       ctx = null;
     }
@@ -515,7 +621,16 @@ export function textWidth(text: string, size: number, weight = 500, family = 'Ge
     w = 0;
     for (const ch of text) {
       const c = ch.codePointAt(0) ?? 0;
-      w += (c >= 0x0c80 && c <= 0x0cff ? 0.66 : c >= 0x0900 && c <= 0x097f ? 0.62 : /[0-9]/.test(ch) ? 0.58 : ch === ' ' ? 0.3 : 0.56) * size;
+      w +=
+        (c >= 0x0c80 && c <= 0x0cff
+          ? 0.66
+          : c >= 0x0900 && c <= 0x097f
+            ? 0.62
+            : /[0-9]/.test(ch)
+              ? 0.58
+              : ch === ' '
+                ? 0.3
+                : 0.56) * size;
     }
   }
   w = Math.ceil(w);

@@ -173,7 +173,9 @@ describe('route loader', () => {
     const bad = await loadRoutes(request, {
       fetch: async () =>
         Response.json({
-          routes: [{ ...route, environment: { ...validEnv, greenCoverRatio: 1.5 } }],
+          routes: [
+            { ...route, environment: { ...validEnv, greenCoverRatio: 1.5 } },
+          ],
           fetchedAt: '2026-08-13T10:00:00.000Z',
           attribution: 'openrouteservice',
         }),

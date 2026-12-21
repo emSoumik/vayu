@@ -13,7 +13,8 @@ export function startPwa() {
     onRegisteredSW(_url, reg) {
       if (!reg) return;
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && navigator.onLine) void reg.update().catch(() => {});
+        if (document.visibilityState === 'visible' && navigator.onLine)
+          void reg.update().catch(() => {});
       });
     },
   });

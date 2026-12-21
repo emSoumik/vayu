@@ -3,11 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteLoadResult } from '../lib/routes';
 import { clearClientRouteCache, useRoutes } from './useRoutes';
 
-const loadRoutesMock = vi.fn<(...args: unknown[]) => Promise<RouteLoadResult>>();
+const loadRoutesMock =
+  vi.fn<(...args: unknown[]) => Promise<RouteLoadResult>>();
 
 vi.mock('../lib/routes', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/routes')>();
-  return { ...actual, loadRoutes: (...args: unknown[]) => loadRoutesMock(...args) };
+  return {
+    ...actual,
+    loadRoutes: (...args: unknown[]) => loadRoutesMock(...args),
+  };
 });
 
 function makeResult(pm25: number): RouteLoadResult {
@@ -20,8 +24,19 @@ function makeResult(pm25: number): RouteLoadResult {
         id: 'r1',
         distanceKm: 4,
         durationMinutes: 12,
-        geometry: { type: 'LineString', coordinates: [[77.5, 12.9], [77.6, 12.95]] },
-        pollution: { pm25, sourceMix: 'modelled', confidence: 'medium', sampleCount: 4 },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [77.5, 12.9],
+            [77.6, 12.95],
+          ],
+        },
+        pollution: {
+          pm25,
+          sourceMix: 'modelled',
+          confidence: 'medium',
+          sampleCount: 4,
+        },
         flags: { cleanest: true, fastest: true, direct: true },
         visualRole: 'cleanest',
       },
@@ -45,7 +60,8 @@ describe('useRoutes client cache', () => {
 
     loadRoutesMock.mockResolvedValueOnce(makeResult(28));
     const { result, rerender } = renderHook(
-      ({ dest, nonce }: { dest: typeof b; nonce: number }) => useRoutes(a, dest, 'walk', true, nonce),
+      ({ dest, nonce }: { dest: typeof b; nonce: number }) =>
+        useRoutes(a, dest, 'walk', true, nonce),
       { initialProps: { dest: b, nonce: 0 } },
     );
 

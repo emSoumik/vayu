@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { readUnder } from './under';
 
 export const SHEET_DISMISS_DISTANCE = 110;
@@ -19,7 +27,11 @@ function subscribeModal(notify: () => void): () => void {
 }
 
 export function useModalOpen(): boolean {
-  return useSyncExternalStore(subscribeModal, () => openDialogCount > 0, () => false);
+  return useSyncExternalStore(
+    subscribeModal,
+    () => openDialogCount > 0,
+    () => false,
+  );
 }
 
 function syncBackgroundInert(): void {
@@ -55,9 +67,19 @@ export function resetDialogInertForTest(): void {
   notifyModalListeners();
 }
 
-export function shouldDismissSheet(offsetY: number, velocityY: number, height?: number): boolean {
-  const distanceThreshold = Math.min(SHEET_DISMISS_DISTANCE, (height ?? 400) * 0.35);
-  return offsetY > distanceThreshold || (velocityY > SHEET_DISMISS_VELOCITY && offsetY > 12);
+export function shouldDismissSheet(
+  offsetY: number,
+  velocityY: number,
+  height?: number,
+): boolean {
+  const distanceThreshold = Math.min(
+    SHEET_DISMISS_DISTANCE,
+    (height ?? 400) * 0.35,
+  );
+  return (
+    offsetY > distanceThreshold ||
+    (velocityY > SHEET_DISMISS_VELOCITY && offsetY > 12)
+  );
 }
 
 const FOCUSABLE_SELECTOR =
@@ -74,13 +96,16 @@ export function handleSheetKeyDown(
     return;
   }
   if (e.key !== 'Tab' || !panel) return;
-  const focusables = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (el) => !el.closest('[inert]') && el.offsetParent !== null,
-  );
+  const focusables = [
+    ...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  ].filter((el) => !el.closest('[inert]') && el.offsetParent !== null);
   if (!focusables.length) return;
   const first = focusables[0];
   const last = focusables[focusables.length - 1];
-  if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+  if (
+    e.shiftKey &&
+    (document.activeElement === first || document.activeElement === panel)
+  ) {
     e.preventDefault();
     last.focus();
   } else if (!e.shiftKey && document.activeElement === last) {
@@ -140,7 +165,10 @@ export function useSheetModal(
 }
 
 /** Pixels the soft keyboard covers at the bottom of a sheet container; ignores pinch-zoom. */
-export function useCoveredBottom(open: boolean, panel: { current: HTMLElement | null }): number {
+export function useCoveredBottom(
+  open: boolean,
+  panel: { current: HTMLElement | null },
+): number {
   const [covered, setCovered] = useState(0);
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
@@ -153,7 +181,16 @@ export function useCoveredBottom(open: boolean, panel: { current: HTMLElement | 
       const box = panel.current?.parentElement;
       if (!box) return;
       // The layer reaches under Safari's toolbar on purpose (chrome/under.ts); only what covers more than that (the keyboard) counts.
-      setCovered(Math.max(0, Math.round(box.getBoundingClientRect().bottom - readUnder(box) - (vv.offsetTop + vv.height))));
+      setCovered(
+        Math.max(
+          0,
+          Math.round(
+            box.getBoundingClientRect().bottom -
+              readUnder(box) -
+              (vv.offsetTop + vv.height),
+          ),
+        ),
+      );
     };
     measure();
     vv.addEventListener('resize', measure);

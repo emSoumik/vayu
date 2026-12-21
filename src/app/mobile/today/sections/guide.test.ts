@@ -10,7 +10,8 @@ describe('guide cut-offs', () => {
 
 describe('guideLevel', () => {
   it('is null without a usable number', () => {
-    for (const v of [null, undefined, NaN, Infinity, -Infinity]) expect(guideLevel(v)).toBeNull();
+    for (const v of [null, undefined, NaN, Infinity, -Infinity])
+      expect(guideLevel(v)).toBeNull();
   });
 
   it('switches exactly at 100/101 and 150/151', () => {
@@ -39,19 +40,37 @@ describe('guideFor', () => {
 
   it('fine up to AQI 100: walk good, windows open, no mask, sensitive groups fine', () => {
     for (const aqi of [0, 40, 90, 100]) {
-      expect(guideFor(aqi)).toEqual({ level: 'ok', walk: 'good', windows: 'open', mask: 'none', sensitive: 'fine' });
+      expect(guideFor(aqi)).toEqual({
+        level: 'ok',
+        walk: 'good',
+        windows: 'open',
+        mask: 'none',
+        sensitive: 'fine',
+      });
     }
   });
 
   it('101 to 150: go easy, windows shut, mask optional, sensitive groups take care', () => {
     for (const aqi of [101, 130, 150]) {
-      expect(guideFor(aqi)).toEqual({ level: 'caution', walk: 'easy', windows: 'shut', mask: 'optional', sensitive: 'care' });
+      expect(guideFor(aqi)).toEqual({
+        level: 'caution',
+        walk: 'easy',
+        windows: 'shut',
+        mask: 'optional',
+        sensitive: 'care',
+      });
     }
   });
 
   it('above 150: avoid, windows shut, N95 advised, sensitive groups stay in', () => {
     for (const aqi of [151, 170, 250, 350, 500]) {
-      expect(guideFor(aqi)).toEqual({ level: 'avoid', walk: 'avoid', windows: 'shut', mask: 'n95', sensitive: 'stayIn' });
+      expect(guideFor(aqi)).toEqual({
+        level: 'avoid',
+        walk: 'avoid',
+        windows: 'shut',
+        mask: 'n95',
+        sensitive: 'stayIn',
+      });
     }
   });
 

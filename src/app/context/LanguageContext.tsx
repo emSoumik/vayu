@@ -34,12 +34,16 @@ interface LanguageContextType {
   installedPacks: readonly InstalledPackMeta[];
   packRevision: number;
   catalogVersion: string;
-  downloadLanguage: (code: Lang, opts?: DownloadOptions) => Promise<DownloadResult>;
+  downloadLanguage: (
+    code: Lang,
+    opts?: DownloadOptions,
+  ) => Promise<DownloadResult>;
   syncLanguageDetails: (code: Lang) => Promise<void>;
   removeLanguage: (code: Lang) => void;
 }
 
-const noopDownload = () => Promise.reject(new Error('LanguageProvider missing'));
+const noopDownload = () =>
+  Promise.reject(new Error('LanguageProvider missing'));
 const noopSync = () => Promise.resolve();
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -54,7 +58,8 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 const EMPTY_SYNC: Readonly<Record<Lang, BackgroundSyncState>> = {};
-const LanguageSyncContext = createContext<Readonly<Record<Lang, BackgroundSyncState>>>(EMPTY_SYNC);
+const LanguageSyncContext =
+  createContext<Readonly<Record<Lang, BackgroundSyncState>>>(EMPTY_SYNC);
 
 const loadedFonts = new Set<string>();
 
@@ -76,9 +81,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() =>
     readStorage<Lang>(STORAGE_KEYS.language, 'en', normalizeLang),
   );
-  const [installedPacks, setInstalledPacks] = useState<readonly InstalledPackMeta[]>(() =>
-    listInstalledPacks(),
-  );
+  const [installedPacks, setInstalledPacks] = useState<
+    readonly InstalledPackMeta[]
+  >(() => listInstalledPacks());
   const [packRevision, setPackRevision] = useState(0);
   const [catalogVersion, setCatalogVersion] = useState('');
   const [bgSync, setBgSync] = useState<Record<Lang, BackgroundSyncState>>({});
@@ -122,7 +127,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (!info?.staticPack) return;
     const ctrl = new AbortController();
     void import('../i18n/downloader')
-      .then(({ downloadLanguagePack }) => downloadLanguagePack(lang, { signal: ctrl.signal }))
+      .then(({ downloadLanguagePack }) =>
+        downloadLanguagePack(lang, { signal: ctrl.signal }),
+      )
       .then(() => {
         if (ctrl.signal.aborted) return;
         setInstalledPacks(listInstalledPacks());
@@ -142,7 +149,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const syncLanguageDetails = useCallback(async (code: Lang): Promise<void> => {
     const normalized = normalizeLang(code);
-    if (isBuiltInLang(normalized) || controllers.current.has(normalized)) return;
+    if (isBuiltInLang(normalized) || controllers.current.has(normalized))
+      return;
     const ctrl = new AbortController();
     controllers.current.set(normalized, ctrl);
     setBgSync((prev) => ({ ...prev, [normalized]: { pct: 5 } }));
@@ -172,11 +180,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       if (!ctrl.signal.aborted) {
-        const msg = err instanceof Error ? err.message : 'Background download paused';
-        setBgSync((prev) => ({ ...prev, [normalized]: { pct: 0, error: msg } }));
+        const msg =
+          err instanceof Error ? err.message : 'Background download paused';
+        setBgSync((prev) => ({
+          ...prev,
+          [normalized]: { pct: 0, error: msg },
+        }));
       }
     } finally {
-      if (controllers.current.get(normalized) === ctrl) controllers.current.delete(normalized);
+      if (controllers.current.get(normalized) === ctrl)
+        controllers.current.delete(normalized);
     }
   }, []);
 
@@ -222,7 +235,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       syncLanguageDetails,
       removeLanguage,
     }),
-    [lang, setLang, installedPacks, packRevision, catalogVersion, downloadLanguage, syncLanguageDetails, removeLanguage],
+    [
+      lang,
+      setLang,
+      installedPacks,
+      packRevision,
+      catalogVersion,
+      downloadLanguage,
+      syncLanguageDetails,
+      removeLanguage,
+    ],
   );
 
   return (

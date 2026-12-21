@@ -4,7 +4,10 @@ import { describeGeolocationError } from '../../mobile/lib/newPlace';
 import { isGeolocationInsecure, useGeolocation } from './useGeolocation';
 
 describe('useGeolocation', () => {
-  const originalSecureContext = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+  const originalSecureContext = Object.getOwnPropertyDescriptor(
+    window,
+    'isSecureContext',
+  );
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -25,7 +28,10 @@ describe('useGeolocation', () => {
   it('reports insecure immediately without calling getCurrentPosition on plain HTTP LAN origins', async () => {
     setSecureContext(false);
     const getCurrentPosition = vi.fn();
-    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition },
+    });
 
     const { result } = renderHook(() => useGeolocation());
     let coords = null;
@@ -41,10 +47,19 @@ describe('useGeolocation', () => {
 
   it('classifies "Only secure origins are allowed" error message as insecure instead of denied', async () => {
     setSecureContext(true);
-    const getCurrentPosition = vi.fn((_ok: PositionCallback, err: PositionErrorCallback) => {
-      err({ code: 1, message: 'Only secure origins are allowed (see: https://goo.gl/Y0ZkNV).' } as GeolocationPositionError);
+    const getCurrentPosition = vi.fn(
+      (_ok: PositionCallback, err: PositionErrorCallback) => {
+        err({
+          code: 1,
+          message:
+            'Only secure origins are allowed (see: https://goo.gl/Y0ZkNV).',
+        } as GeolocationPositionError);
+      },
+    );
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition },
     });
-    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
 
     const { result } = renderHook(() => useGeolocation());
     await act(async () => {
@@ -53,17 +68,33 @@ describe('useGeolocation', () => {
 
     expect(result.current.status).toBe('insecure');
     expect(
-      isGeolocationInsecure({ code: 1, message: 'Only secure origins are allowed' }),
+      isGeolocationInsecure({
+        code: 1,
+        message: 'Only secure origins are allowed',
+      }),
     ).toBe(true);
-    expect(describeGeolocationError({ code: 1, message: 'Only secure origins are allowed' })).toMatch(/HTTPS/i);
+    expect(
+      describeGeolocationError({
+        code: 1,
+        message: 'Only secure origins are allowed',
+      }),
+    ).toMatch(/HTTPS/i);
   });
 
   it('still reports denied when the user actually blocks permission on a secure origin', async () => {
     setSecureContext(true);
-    const getCurrentPosition = vi.fn((_ok: PositionCallback, err: PositionErrorCallback) => {
-      err({ code: 1, message: 'User denied Geolocation' } as GeolocationPositionError);
+    const getCurrentPosition = vi.fn(
+      (_ok: PositionCallback, err: PositionErrorCallback) => {
+        err({
+          code: 1,
+          message: 'User denied Geolocation',
+        } as GeolocationPositionError);
+      },
+    );
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition },
     });
-    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
 
     const { result } = renderHook(() => useGeolocation());
     await act(async () => {
@@ -71,15 +102,22 @@ describe('useGeolocation', () => {
     });
 
     expect(result.current.status).toBe('denied');
-    expect(describeGeolocationError({ code: 1, message: 'User denied Geolocation' })).toMatch(/denied/i);
+    expect(
+      describeGeolocationError({ code: 1, message: 'User denied Geolocation' }),
+    ).toMatch(/denied/i);
   });
 
   it('returns coords and status ok when permission is granted on HTTPS/localhost', async () => {
     setSecureContext(true);
     const getCurrentPosition = vi.fn((ok: PositionCallback) => {
-      ok({ coords: { latitude: 28.6139, longitude: 77.209 } } as GeolocationPosition);
+      ok({
+        coords: { latitude: 28.6139, longitude: 77.209 },
+      } as GeolocationPosition);
     });
-    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition },
+    });
 
     const { result } = renderHook(() => useGeolocation());
     let coords: { latitude: number; longitude: number } | null = null;

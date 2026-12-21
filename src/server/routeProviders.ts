@@ -88,11 +88,15 @@ export function normaliseOrsFeatures(
   const candidates: RouteCandidate[] = [];
   for (let index = 0; index < payload.features.length; index += 1) {
     const feature = payload.features[index];
-    if (!feature || typeof feature !== 'object' || Array.isArray(feature)) continue;
+    if (!feature || typeof feature !== 'object' || Array.isArray(feature))
+      continue;
     const candidate = feature as OrsFeature;
     const geometry = candidate.geometry;
     const summary = candidate.properties?.summary;
-    if (geometry?.type !== 'LineString' || !Array.isArray(geometry.coordinates)) {
+    if (
+      geometry?.type !== 'LineString' ||
+      !Array.isArray(geometry.coordinates)
+    ) {
       continue;
     }
     const parsed = geometry.coordinates.map(parseCoordinate);

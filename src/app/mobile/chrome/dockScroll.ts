@@ -66,7 +66,11 @@ function subscribe(notify: () => void): () => void {
 }
 
 export function useDockCondensed(enabled: boolean): boolean {
-  const raw = useSyncExternalStore(subscribe, () => condensed, () => false);
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => condensed,
+    () => false,
+  );
   return enabled && raw;
 }
 

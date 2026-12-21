@@ -4,7 +4,16 @@ import { type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useI18n } from '../../i18n/useI18n';
 import { matchRange } from '../../lib/geo/match';
-import { AQI_STRIP, EASE, INNER_FILL, SP, TYPE, COLORS, bandIndex, bodyStyle } from '../theme';
+import {
+  AQI_STRIP,
+  EASE,
+  INNER_FILL,
+  SP,
+  TYPE,
+  COLORS,
+  bandIndex,
+  bodyStyle,
+} from '../theme';
 import { srOnly } from '../chrome/srOnly';
 
 /** Name with the part the user typed in heavier weight (weight, not colour). */
@@ -25,8 +34,27 @@ export function Highlighted({ text, query }: { text: string; query: string }) {
 export function AqiBadge({ aqi, label }: { aqi: number; label: string }) {
   const { lang } = useI18n();
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, ...bodyStyle(lang, TYPE.body), fontWeight: 500, lineHeight: 1.2 }}>
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 8, background: AQI_STRIP[bandIndex(aqi)], flexShrink: 0 }} />
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        flexShrink: 0,
+        ...bodyStyle(lang, TYPE.body),
+        fontWeight: 500,
+        lineHeight: 1.2,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 8,
+          background: AQI_STRIP[bandIndex(aqi)],
+          flexShrink: 0,
+        }}
+      />
       <span aria-hidden="true">{aqi}</span>
       <span style={srOnly}>{label}</span>
     </span>
@@ -35,7 +63,19 @@ export function AqiBadge({ aqi, label }: { aqi: number; label: string }) {
 
 /** A small placeholder where an AQI is about to land (keeps the row from shifting). */
 export function AqiPending() {
-  return <span aria-hidden="true" className="place-search-pulse" style={{ width: 34, height: 14, borderRadius: 7, background: INNER_FILL, flexShrink: 0 }} />;
+  return (
+    <span
+      aria-hidden="true"
+      className="place-search-pulse"
+      style={{
+        width: 34,
+        height: 14,
+        borderRadius: 7,
+        background: INNER_FILL,
+        flexShrink: 0,
+      }}
+    />
+  );
 }
 
 export interface RowProps {
@@ -61,9 +101,32 @@ export interface RowProps {
 }
 
 /** One selectable row of a listbox. Uses CSS :active so iOS pointercancel mid-scroll always clears the highlight. */
-export function PlaceRow({ id, leading, title, sub, trailing, active, current, currentLabel, stale, first, enter, reduce, onPick }: RowProps) {
+export function PlaceRow({
+  id,
+  leading,
+  title,
+  sub,
+  trailing,
+  active,
+  current,
+  currentLabel,
+  stale,
+  first,
+  enter,
+  reduce,
+  onPick,
+}: RowProps) {
   const { lang } = useI18n();
-  const fill: CSSProperties = { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, borderRadius: 14, background: INNER_FILL, pointerEvents: 'none' };
+  const fill: CSSProperties = {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 0,
+    right: 0,
+    borderRadius: 14,
+    background: INNER_FILL,
+    pointerEvents: 'none',
+  };
   return (
     <motion.div
       id={id}
@@ -74,42 +137,195 @@ export function PlaceRow({ id, leading, title, sub, trailing, active, current, c
       onMouseDown={(e) => e.preventDefault()}
       onClick={onPick}
       initial={enter && !reduce ? { opacity: 0, y: 6 } : false}
-      animate={{ opacity: stale ? 0.5 : 1, y: 0, transition: { duration: 0.22, ease: EASE, delay: enter ? Math.min(enter.index, 4) * 0.03 : 0 } }}
-      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: SP.md, minHeight: 60, boxSizing: 'border-box', padding: `${SP.sm + 2}px 12px`, cursor: 'pointer', touchAction: 'pan-y', WebkitTapHighlightColor: 'transparent', color: COLORS.ink, ...bodyStyle(lang, TYPE.bodyL) }}
+      animate={{
+        opacity: stale ? 0.5 : 1,
+        y: 0,
+        transition: {
+          duration: 0.22,
+          ease: EASE,
+          delay: enter ? Math.min(enter.index, 4) * 0.03 : 0,
+        },
+      }}
+      style={{
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        gap: SP.md,
+        minHeight: 60,
+        boxSizing: 'border-box',
+        padding: `${SP.sm + 2}px 12px`,
+        cursor: 'pointer',
+        touchAction: 'pan-y',
+        WebkitTapHighlightColor: 'transparent',
+        color: COLORS.ink,
+        ...bodyStyle(lang, TYPE.bodyL),
+      }}
     >
-      {!first && !current && <span aria-hidden="true" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 'var(--border-hairline, 1px)', background: COLORS.hairline, pointerEvents: 'none' }} />}
-      {current && <span aria-hidden="true" style={{ ...fill, background: 'rgba(47,111,219,0.08)' }} />}
-      <span aria-hidden="true" className="place-search-hover" style={{ ...fill, opacity: active && !current ? 1 : 0 }} />
+      {!first && !current && (
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 12,
+            right: 12,
+            height: 'var(--border-hairline, 1px)',
+            background: COLORS.hairline,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {current && (
+        <span
+          aria-hidden="true"
+          style={{ ...fill, background: 'rgba(47,111,219,0.08)' }}
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className="place-search-hover"
+        style={{ ...fill, opacity: active && !current ? 1 : 0 }}
+      />
       <span aria-hidden="true" className="place-search-press" style={fill} />
-      {leading && <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>{leading}</span>}
-      <span className="place-search-body" style={{ position: 'relative', flex: 1, minWidth: 0, display: 'block' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: current ? 600 : undefined }}>{title}</span>
+      {leading && (
+        <span
+          style={{
+            position: 'relative',
+            display: 'inline-flex',
+            flexShrink: 0,
+          }}
+        >
+          {leading}
+        </span>
+      )}
+      <span
+        className="place-search-body"
+        style={{ position: 'relative', flex: 1, minWidth: 0, display: 'block' }}
+      >
+        <span
+          style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}
+        >
+          <span
+            style={{
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              fontWeight: current ? 600 : undefined,
+            }}
+          >
+            {title}
+          </span>
           {current && (
             <>
-              <Check size={16} strokeWidth={2.25} color={COLORS.accent} aria-hidden="true" style={{ flexShrink: 0 }} />
-              {currentLabel && <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{currentLabel}</span>}
+              <Check
+                size={16}
+                strokeWidth={2.25}
+                color={COLORS.accent}
+                aria-hidden="true"
+                style={{ flexShrink: 0 }}
+              />
+              {currentLabel && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    width: 1,
+                    height: 1,
+                    overflow: 'hidden',
+                    clip: 'rect(0 0 0 0)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {currentLabel}
+                </span>
+              )}
             </>
           )}
         </span>
-        {sub != null && sub !== '' && <span style={{ display: 'flex', gap: SP.sm, ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>{sub}</span>}
+        {sub != null && sub !== '' && (
+          <span
+            style={{
+              display: 'flex',
+              gap: SP.sm,
+              ...bodyStyle(lang, TYPE.caption),
+              color: COLORS.ink2,
+            }}
+          >
+            {sub}
+          </span>
+        )}
       </span>
-      {trailing && <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: SP.md, flexShrink: 0 }}>{trailing}</span>}
+      {trailing && (
+        <span
+          style={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: SP.md,
+            flexShrink: 0,
+          }}
+        >
+          {trailing}
+        </span>
+      )}
     </motion.div>
   );
 }
 
 /** Same geometry as PlaceRow, so nothing moves when real rows arrive. */
-export function SkeletonRows({ count, label }: { count: number; label: string }) {
+export function SkeletonRows({
+  count,
+  label,
+}: {
+  count: number;
+  label: string;
+}) {
   return (
     <div role="status" aria-busy="true" aria-label={label}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} aria-hidden="true" className="place-search-pulse" style={{ display: 'flex', alignItems: 'center', gap: SP.md, minHeight: 60, boxSizing: 'border-box', padding: `${SP.sm + 2}px 12px`, borderTop: i ? `var(--border-hairline, 1px) solid ${COLORS.hairline}` : undefined, animationDelay: `${i * 120}ms` }}>
+        <div
+          key={i}
+          aria-hidden="true"
+          className="place-search-pulse"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: SP.md,
+            minHeight: 60,
+            boxSizing: 'border-box',
+            padding: `${SP.sm + 2}px 12px`,
+            borderTop: i
+              ? `var(--border-hairline, 1px) solid ${COLORS.hairline}`
+              : undefined,
+            animationDelay: `${i * 120}ms`,
+          }}
+        >
           <div style={{ flex: 1, display: 'grid', gap: 8 }}>
-            <div style={{ height: 16, width: `${58 - i * 12}%`, borderRadius: 8, background: INNER_FILL }} />
-            <div style={{ height: 12, width: `${38 + i * 6}%`, borderRadius: 6, background: INNER_FILL }} />
+            <div
+              style={{
+                height: 16,
+                width: `${58 - i * 12}%`,
+                borderRadius: 8,
+                background: INNER_FILL,
+              }}
+            />
+            <div
+              style={{
+                height: 12,
+                width: `${38 + i * 6}%`,
+                borderRadius: 6,
+                background: INNER_FILL,
+              }}
+            />
           </div>
-          <div style={{ height: 14, width: 34, borderRadius: 7, background: INNER_FILL }} />
+          <div
+            style={{
+              height: 14,
+              width: 34,
+              borderRadius: 7,
+              background: INNER_FILL,
+            }}
+          />
         </div>
       ))}
     </div>
@@ -117,11 +333,39 @@ export function SkeletonRows({ count, label }: { count: number; label: string })
 }
 
 /** Small section title above a list (13/600 ink2) with an optional text action at the end. */
-export function SectionHead({ id, children, action }: { id: string; children: ReactNode; action?: ReactNode }) {
+export function SectionHead({
+  id,
+  children,
+  action,
+}: {
+  id: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   const { lang } = useI18n();
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP.md, minHeight: 20, margin: `${SP.lg}px 0 4px`, padding: '0 12px' }}>
-      <h3 id={id} style={{ margin: 0, ...bodyStyle(lang, TYPE.caption), fontWeight: 600, color: COLORS.ink2 }}>{children}</h3>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: SP.md,
+        minHeight: 20,
+        margin: `${SP.lg}px 0 4px`,
+        padding: '0 12px',
+      }}
+    >
+      <h3
+        id={id}
+        style={{
+          margin: 0,
+          ...bodyStyle(lang, TYPE.caption),
+          fontWeight: 600,
+          color: COLORS.ink2,
+        }}
+      >
+        {children}
+      </h3>
       {action}
     </div>
   );

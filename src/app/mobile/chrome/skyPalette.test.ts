@@ -31,8 +31,12 @@ describe('skyPalette', () => {
   });
 
   it('samples calm, bloom, and horizon day/night colors down to ground', () => {
-    expect(sampleSkyColorAt('bloom', 0, 12, 0)).toBe(BLOOM[0].field.toLowerCase());
-    expect(sampleSkyColorAt('bloom', 0, 12, 100)).toBe(COLORS.ground.toLowerCase());
+    expect(sampleSkyColorAt('bloom', 0, 12, 0)).toBe(
+      BLOOM[0].field.toLowerCase(),
+    );
+    expect(sampleSkyColorAt('bloom', 0, 12, 100)).toBe(
+      COLORS.ground.toLowerCase(),
+    );
 
     const calmTop = sampleSkyColorAt('calm', 0, 12, 0);
     const calmBottom = sampleSkyColorAt('calm', 0, 12, 100);
@@ -41,11 +45,17 @@ describe('skyPalette', () => {
 
     const nightTop = sampleSkyColorAt('horizon', 0, 2, 0);
     expect(nightTop).toBe(HORIZON[0].night.toLowerCase());
-    expect(sampleSkyColorAt('horizon', 0, 2, 50, true)).toBe(COLORS.ground.toLowerCase());
+    expect(sampleSkyColorAt('horizon', 0, 2, 50, true)).toBe(
+      COLORS.ground.toLowerCase(),
+    );
   });
 
   it('resolves routes, onboarding, today scroll, trends/you, and modal scrim palettes', () => {
-    const onboarding = resolveEdgePalette({ ...BASE, onboarding: true, scrollY: 500 });
+    const onboarding = resolveEdgePalette({
+      ...BASE,
+      onboarding: true,
+      scrollY: 500,
+    });
     expect(onboarding.top).toBe(sampleSkyColorAt('calm', 0, 12, 0));
     expect(onboarding.bottom).toBe(COLORS.ground.toLowerCase());
 
@@ -57,11 +67,20 @@ describe('skyPalette', () => {
     expect(scrolledToday.top).toBe(COLORS.ground.toLowerCase());
     expect(scrolledToday.bottom).toBe(COLORS.ground.toLowerCase());
 
-    const trends = resolveEdgePalette({ ...BASE, tab: 'trends', theme: 'horizon', hour: 2 });
+    const trends = resolveEdgePalette({
+      ...BASE,
+      tab: 'trends',
+      theme: 'horizon',
+      hour: 2,
+    });
     expect(trends.top).toBe(sampleSkyColorAt('horizon', 0, 2, 0.42 * 74, true));
     expect(trends.top).not.toBe(HORIZON[0].night.toLowerCase());
 
-    const modal = resolveEdgePalette({ ...BASE, tab: 'routes', modalOpen: true });
+    const modal = resolveEdgePalette({
+      ...BASE,
+      tab: 'routes',
+      modalOpen: true,
+    });
     expect(modal.top).toBe(blendSrgb(MAP_GROUND, COLORS.ink, 0.2));
     expect(modal.bottom).toBe(SHEET.surface.background.toLowerCase());
   });

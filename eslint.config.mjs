@@ -58,10 +58,7 @@ export default [
     },
   },
   {
-    files: [
-      'src/app/context/**/*.tsx',
-      'src/app/watch/**/*.{ts,tsx}',
-    ],
+    files: ['src/app/context/**/*.tsx', 'src/app/watch/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

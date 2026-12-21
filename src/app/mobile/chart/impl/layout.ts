@@ -1,7 +1,21 @@
 /** Everything the plot needs, derived once from a view and a size. Pure: no React, no DOM. */
 import type { SeriesView } from '../../../lib/air/airSeries';
-import { HOUR_MS, localDateKey, shiftDateKey, startOfLocalDay } from '../../../lib/air/time';
-import { axisMax, colourStops, compactStops, deepenStops, monotoneSegments, splitAt, type Seg, type Stop } from './geometry';
+import {
+  HOUR_MS,
+  localDateKey,
+  shiftDateKey,
+  startOfLocalDay,
+} from '../../../lib/air/time';
+import {
+  axisMax,
+  colourStops,
+  compactStops,
+  deepenStops,
+  monotoneSegments,
+  splitAt,
+  type Seg,
+  type Stop,
+} from './geometry';
 import { AXIS_GAP, AXIS_H, plotHeight } from '../room';
 
 export { AXIS_GAP, AXIS_H, plotHeight };
@@ -54,7 +68,11 @@ export interface PlotLayout {
   yOf: (v: number) => number;
 }
 
-export function computeLayout(view: SeriesView, W: number, H: number): PlotLayout {
+export function computeLayout(
+  view: SeriesView,
+  W: number,
+  H: number,
+): PlotLayout {
   const pts = view.points;
   const n = pts.length;
   const x0 = EDGE;
@@ -75,7 +93,8 @@ export function computeLayout(view: SeriesView, W: number, H: number): PlotLayou
   }
   // Zero stays the floor: the shape is the honest size of the day, not a stretched wobble.
   const yMax = axisMax(peakAqi);
-  const yOf = (v: number) => top + (1 - Math.min(Math.max(v, 0), yMax) / yMax) * (baseY - top);
+  const yOf = (v: number) =>
+    top + (1 - Math.min(Math.max(v, 0), yMax) / yMax) * (baseY - top);
 
   const xs = new Array<number>(n);
   const ys = new Array<number | null>(n);
@@ -100,7 +119,11 @@ export function computeLayout(view: SeriesView, W: number, H: number): PlotLayou
   const dots: Dot[] = [];
   for (let i = 0; i < n; i += 1) {
     const y = ys[i];
-    if (y != null && (i === 0 || ys[i - 1] == null) && (i === n - 1 || ys[i + 1] == null)) {
+    if (
+      y != null &&
+      (i === 0 || ys[i - 1] == null) &&
+      (i === n - 1 || ys[i + 1] == null)
+    ) {
       dots.push({ idx: i, x: xs[i], y, forecast: i > nowIdx });
     }
   }
@@ -113,13 +136,20 @@ export function computeLayout(view: SeriesView, W: number, H: number): PlotLayou
   const mark = (s: { t: number } | null) => {
     if (!s) return null;
     const idx = idxOfT(s.t);
-    return idx < 0 || ys[idx] == null ? null : { idx, x: xs[idx], y: ys[idx] as number };
+    return idx < 0 || ys[idx] == null
+      ? null
+      : { idx, x: xs[idx], y: ys[idx] as number };
   };
 
   // Each hour-aligned window is centred on its points: shift half an hour back.
   const half = (HOUR_MS / 2 / span) * w;
   const bw = view.bestWindow;
-  const best = bw ? { a: Math.max(x0, xOf(bw.from) - half), b: Math.min(x1, xOf(bw.to) - half) } : null;
+  const best = bw
+    ? {
+        a: Math.max(x0, xOf(bw.from) - half),
+        b: Math.min(x1, xOf(bw.to) - half),
+      }
+    : null;
 
   const stops = compactStops(colourStops(xs, aqis, x0, w));
   let todayStart: number | null = null;
@@ -162,11 +192,15 @@ export function computeLayout(view: SeriesView, W: number, H: number): PlotLayou
     todayEnd,
     best: best && best.b - best.a > 2 ? best : null,
     peak: mark(view.peak),
-    low: view.low && view.peak && view.low.t === view.peak.t ? null : mark(view.low),
+    low:
+      view.low && view.peak && view.low.t === view.peak.t
+        ? null
+        : mark(view.low),
     xOf,
     yOf,
   };
 }
 
 /** Valid (non-null) points in a view. */
-export const validCount = (view: SeriesView) => view.points.reduce((n, p) => n + (p.aqi == null ? 0 : 1), 0);
+export const validCount = (view: SeriesView) =>
+  view.points.reduce((n, p) => n + (p.aqi == null ? 0 : 1), 0);

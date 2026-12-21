@@ -18,26 +18,48 @@ const MIN_ROOM = 96;
 /** Padding the fit actually uses for a map `height` px tall. */
 export function fitPadding(pad: Pad, height: number): Pad {
   const room = height - pad.top - pad.bottom;
-  return room < MIN_ROOM ? { ...pad, bottom: Math.max(24, height - pad.top - MIN_ROOM) } : pad;
+  return room < MIN_ROOM
+    ? { ...pad, bottom: Math.max(24, height - pad.top - MIN_ROOM) }
+    : pad;
 }
 
 /** Longitude/latitude to the unit Web Mercator square (0..1, y down). */
 export function mercator([lng, lat]: LngLat): [number, number] {
   const phi = (Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI) / 180;
-  return [(lng + 180) / 360, (1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2];
+  return [
+    (lng + 180) / 360,
+    (1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2,
+  ];
 }
 
-export function boundsOf(points: readonly LngLat[]): [[number, number], [number, number]] | null {
+export function boundsOf(
+  points: readonly LngLat[],
+): [[number, number], [number, number]] | null {
   if (!points.length) return null;
-  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  let w = Infinity,
+    s = Infinity,
+    e = -Infinity,
+    n = -Infinity;
   for (const [x, y] of points) {
-    w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
+    w = Math.min(w, x);
+    e = Math.max(e, x);
+    s = Math.min(s, y);
+    n = Math.max(n, y);
   }
-  return [[w, s], [e, n]];
+  return [
+    [w, s],
+    [e, n],
+  ];
 }
 
 /** A projector from lng/lat to screen px for a `w`×`h` map framed on `points`, or null with nothing to frame. */
-export function fitProjector(points: readonly LngLat[], w: number, h: number, pad: Pad, maxZoom = FIT_MAX_ZOOM): ((p: LngLat) => [number, number]) | null {
+export function fitProjector(
+  points: readonly LngLat[],
+  w: number,
+  h: number,
+  pad: Pad,
+  maxZoom = FIT_MAX_ZOOM,
+): ((p: LngLat) => [number, number]) | null {
   const b = boundsOf(points);
   if (!b || w <= 0 || h <= 0) return null;
   const p = fitPadding(pad, h);

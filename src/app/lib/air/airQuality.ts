@@ -113,7 +113,8 @@ export function seedLiveAir(
     if (oldest !== undefined) liveAirCache.delete(oldest);
   }
   liveAirCache.set(key, { reading, settledAt: nowMs });
-  if (reading.usAqi != null) seedPlaceAqi(reading.location, reading.usAqi, nowMs);
+  if (reading.usAqi != null)
+    seedPlaceAqi(reading.location, reading.usAqi, nowMs);
 }
 
 /** Returns a fresh (<60 s) in-memory live reading for these coordinates, or null. */
@@ -274,7 +275,10 @@ export function normaliseOpenMeteoAir(
       zoneMeta.timeZone,
       zoneMeta.utcOffsetSeconds,
     );
-    modelledAt = epoch != null ? new Date(epoch).toISOString() : isoTimestamp(current.time);
+    modelledAt =
+      epoch != null
+        ? new Date(epoch).toISOString()
+        : isoTimestamp(current.time);
   } else {
     modelledAt = isoTimestamp(current.time);
   }
@@ -301,7 +305,11 @@ function parseCachedAirJson(
   location: AirLocation,
 ): AirQualityReading | null {
   const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed) || parsed.source === 'demo' || !isRecord(parsed.pollutants)) {
+  if (
+    !isRecord(parsed) ||
+    parsed.source === 'demo' ||
+    !isRecord(parsed.pollutants)
+  ) {
     return null;
   }
   const fetchedAt = isoTimestamp(parsed.fetchedAt);
@@ -340,7 +348,9 @@ export function readCachedAir(
     dependencies.storage === undefined,
     (raw) => parseCachedAirJson(raw, location),
   );
-  return cached ? { ...cached, location, source: 'cached', isStale: true } : null;
+  return cached
+    ? { ...cached, location, source: 'cached', isStale: true }
+    : null;
 }
 
 export function cacheAir(
@@ -397,11 +407,22 @@ export async function loadAirQuality(
     if (fresh) return { reading: fresh, status: 'Live air data' };
     const existing = inFlightAir.get(key);
     if (existing) {
-      const shared = await raceSignal(existing, dependencies.signal).catch(() => null);
+      const shared = await raceSignal(existing, dependencies.signal).catch(
+        () => null,
+      );
       if (!shared) {
         const cached = readCachedAir(location, dependencies);
-        if (cached) return { reading: cached, status: 'Last known air data', error: 'Cancelled.' };
-        return { reading: createDemoAir(location, now().toISOString()), status: 'Demo air data', error: 'Cancelled.' };
+        if (cached)
+          return {
+            reading: cached,
+            status: 'Last known air data',
+            error: 'Cancelled.',
+          };
+        return {
+          reading: createDemoAir(location, now().toISOString()),
+          status: 'Demo air data',
+          error: 'Cancelled.',
+        };
       }
       return {
         ...shared,
@@ -410,7 +431,9 @@ export async function loadAirQuality(
     }
   }
 
-  const run = async (signal: AbortSignal | undefined): Promise<AirQualityResult> => {
+  const run = async (
+    signal: AbortSignal | undefined,
+  ): Promise<AirQualityResult> => {
     const deadline = deadlineFor(signal, AIR_QUALITY_TIMEOUT_MS);
     try {
       if (!fetcher) {
@@ -457,7 +480,11 @@ export async function loadAirQuality(
           : 'Air data could not be refreshed.';
       const cached = readCachedAir(location, dependencies);
       if (cached) {
-        return { reading: cached, status: 'Last known air data', error: message };
+        return {
+          reading: cached,
+          status: 'Last known air data',
+          error: message,
+        };
       }
 
       return {
@@ -478,8 +505,17 @@ export async function loadAirQuality(
   inFlightAir.set(key, pending);
   return raceSignal(pending, dependencies.signal).catch(() => {
     const cached = readCachedAir(location, dependencies);
-    if (cached) return { reading: cached, status: 'Last known air data', error: 'Cancelled.' };
-    return { reading: createDemoAir(location, now().toISOString()), status: 'Demo air data', error: 'Cancelled.' };
+    if (cached)
+      return {
+        reading: cached,
+        status: 'Last known air data',
+        error: 'Cancelled.',
+      };
+    return {
+      reading: createDemoAir(location, now().toISOString()),
+      status: 'Demo air data',
+      error: 'Cancelled.',
+    };
   });
 }
 

@@ -49,19 +49,50 @@ const TERMS_SECTIONS = [
 ] as const;
 
 const SOURCES = [
-  { name: 'data.gov.in / CPCB', detail: 'Official real-time air quality monitor records', href: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations' },
-  { name: 'Open-Meteo', detail: 'Modeled PM2.5 and air-quality forecast context', href: 'https://open-meteo.com/en/docs/air-quality-api' },
-  { name: 'OpenRouteService', detail: 'Road geometry, distance, and duration for routes', href: 'https://openrouteservice.org/' },
-  { name: 'Photon (komoot)', detail: 'Place search and nearest-locality names', href: 'https://photon.komoot.io/' },
-  { name: 'MapLibre GL JS & MapCN', detail: 'Interactive map rendering (BSD 3-Clause)', href: 'https://maplibre.org/maplibre-gl-js/docs/' },
-  { name: 'CARTO & OpenStreetMap', detail: 'Basemap styles and map data (ODbL)', href: 'https://www.openstreetmap.org/copyright' },
+  {
+    name: 'data.gov.in / CPCB',
+    detail: 'Official real-time air quality monitor records',
+    href: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations',
+  },
+  {
+    name: 'Open-Meteo',
+    detail: 'Modeled PM2.5 and air-quality forecast context',
+    href: 'https://open-meteo.com/en/docs/air-quality-api',
+  },
+  {
+    name: 'OpenRouteService',
+    detail: 'Road geometry, distance, and duration for routes',
+    href: 'https://openrouteservice.org/',
+  },
+  {
+    name: 'Photon (komoot)',
+    detail: 'Place search and nearest-locality names',
+    href: 'https://photon.komoot.io/',
+  },
+  {
+    name: 'MapLibre GL JS & MapCN',
+    detail: 'Interactive map rendering (BSD 3-Clause)',
+    href: 'https://maplibre.org/maplibre-gl-js/docs/',
+  },
+  {
+    name: 'CARTO & OpenStreetMap',
+    detail: 'Basemap styles and map data (ODbL)',
+    href: 'https://www.openstreetmap.org/copyright',
+  },
 ] as const;
 
 function SectionCopy({ heading, body }: { heading: string; body: string }) {
   const { lang } = useI18n();
   return (
-    <p style={{ margin: `0 0 ${SP.lg}px`, ...bodyStyle(lang, TYPE.body), color: COLORS.ink2 }}>
-      <strong style={{ color: COLORS.ink, fontWeight: 600 }}>{heading}.</strong> {body}
+    <p
+      style={{
+        margin: `0 0 ${SP.lg}px`,
+        ...bodyStyle(lang, TYPE.body),
+        color: COLORS.ink2,
+      }}
+    >
+      <strong style={{ color: COLORS.ink, fontWeight: 600 }}>{heading}.</strong>{' '}
+      {body}
     </p>
   );
 }
@@ -93,18 +124,35 @@ function ExternalRowLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-function LegalSheet({ active, onClose }: { active: LegalSheetKey; onClose: () => void }) {
+function LegalSheet({
+  active,
+  onClose,
+}: {
+  active: LegalSheetKey;
+  onClose: () => void;
+}) {
   const t = useCopy(YOU_COPY);
   const { lang } = useI18n();
   const H = useOverlayHeight();
   const height = Math.min(H - 24, Math.max(440, Math.round(H * 0.72)));
 
   const title =
-    active === 'privacy' ? t('privacyTitle') : active === 'terms' ? t('termsTitle') : active === 'sources' ? t('sourcesTitle') : '';
+    active === 'privacy'
+      ? t('privacyTitle')
+      : active === 'terms'
+        ? t('termsTitle')
+        : active === 'sources'
+          ? t('sourcesTitle')
+          : '';
 
   return (
     <Overlay>
-      <Tray open={active !== null} onClose={onClose} title={title} height={height}>
+      <Tray
+        open={active !== null}
+        onClose={onClose}
+        title={title}
+        height={height}
+      >
         {active === 'privacy' && (
           <>
             {PRIVACY_SECTIONS.map((s) => (
@@ -124,14 +172,36 @@ function LegalSheet({ active, onClose }: { active: LegalSheetKey; onClose: () =>
         {active === 'sources' && (
           <>
             {SOURCES.map((item) => (
-              <p key={item.name} style={{ margin: `0 0 ${SP.md}px`, ...bodyStyle(lang, TYPE.body), color: COLORS.ink2 }}>
-                <a href={item.href} target="_blank" rel="noreferrer" style={{ color: ACCENT_TEXT, fontWeight: 600, textDecoration: 'none' }}>
+              <p
+                key={item.name}
+                style={{
+                  margin: `0 0 ${SP.md}px`,
+                  ...bodyStyle(lang, TYPE.body),
+                  color: COLORS.ink2,
+                }}
+              >
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    color: ACCENT_TEXT,
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
                   {item.name}
                 </a>{' '}
                 {item.detail}.
               </p>
             ))}
-            <p style={{ margin: `${SP.sm}px 0 0`, ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
+            <p
+              style={{
+                margin: `${SP.sm}px 0 0`,
+                ...bodyStyle(lang, TYPE.caption),
+                color: COLORS.ink2,
+              }}
+            >
               These providers do not endorse Vayu.
             </p>
           </>

@@ -33,14 +33,11 @@ export function useDayTimeline(location: AirLocation): DayTimelineState {
   const placeZone = location.timeZone;
   return useMemo<DayTimelineState>(() => {
     if (history.status === 'available') {
-      const timeZone = history.history.timeZone ?? placeZone ?? deviceTimeZone();
+      const timeZone =
+        history.history.timeZone ?? placeZone ?? deviceTimeZone();
       return {
         status: 'available',
-        timeline: buildDayTimeline(
-          history.history.today,
-          new Date(),
-          timeZone,
-        ),
+        timeline: buildDayTimeline(history.history.today, new Date(), timeZone),
         provenance: 'Modelled',
         timeZone,
         source: history.history.source,
@@ -55,6 +52,11 @@ export function useDayTimeline(location: AirLocation): DayTimelineState {
         provenance: 'Modelled',
         timeZone,
       };
-    return { status: 'loading', timeline: null, provenance: 'Modelled', timeZone };
+    return {
+      status: 'loading',
+      timeline: null,
+      provenance: 'Modelled',
+      timeZone,
+    };
   }, [history, placeZone]);
 }

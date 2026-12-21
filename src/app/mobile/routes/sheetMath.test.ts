@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cycleDetent, pickDetent, project, rubber, stepDetent, velocityOf } from './sheetMath';
+import {
+  cycleDetent,
+  pickDetent,
+  project,
+  rubber,
+  stepDetent,
+  velocityOf,
+} from './sheetMath';
 
 const ys = { full: 0, half: 300, peek: 560 };
 
@@ -17,7 +24,14 @@ describe('sheet physics', () => {
     expect(rubber(660, 0, 560, 800)).toBeLessThan(660);
   });
   it('reads velocity from the last 100 ms', () => {
-    expect(velocityOf([{ t: 0, y: 0 }, { t: 200, y: 0 }, { t: 250, y: 25 }, { t: 300, y: 50 }])).toBeCloseTo(500, 0);
+    expect(
+      velocityOf([
+        { t: 0, y: 0 },
+        { t: 200, y: 0 },
+        { t: 250, y: 25 },
+        { t: 300, y: 50 },
+      ]),
+    ).toBeCloseTo(500, 0);
     expect(velocityOf([{ t: 0, y: 0 }])).toBe(0);
   });
   it('picks the nearest detent, or the projected one after a flick', () => {

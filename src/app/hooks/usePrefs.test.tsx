@@ -87,8 +87,8 @@ describe('usePrefs', () => {
       JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? '{}'),
     ).toMatchObject({ homeTheme: 'horizon' });
     // A fresh read from storage (a reload) keeps the choice.
-    expect(
-      parsePrefs(window.localStorage.getItem(PREFS_KEY)).homeTheme,
-    ).toBe('horizon');
+    expect(parsePrefs(window.localStorage.getItem(PREFS_KEY)).homeTheme).toBe(
+      'horizon',
+    );
   });
 });

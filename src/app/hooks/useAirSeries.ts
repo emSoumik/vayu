@@ -15,8 +15,7 @@ export function useAirSeries(location: AirLocation): AirSeriesState {
   return useMemo<AirSeriesState>(() => {
     if (status === 'available' && data)
       return { status: 'available', series: buildAirSeries(data) };
-    if (status === 'error')
-      return { status: 'error', message };
+    if (status === 'error') return { status: 'error', message };
     return { status: 'loading' };
   }, [status, data, message]);
 }

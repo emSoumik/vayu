@@ -14,7 +14,10 @@ export function useSteady(on: boolean, delay = 200, hold = 700): boolean {
       return () => window.clearTimeout(id);
     }
     if (!shown) return;
-    const id = window.setTimeout(() => setShown(false), Math.max(0, hold - (performance.now() - since.current)));
+    const id = window.setTimeout(
+      () => setShown(false),
+      Math.max(0, hold - (performance.now() - since.current)),
+    );
     return () => window.clearTimeout(id);
   }, [on, shown, delay, hold]);
   return shown;

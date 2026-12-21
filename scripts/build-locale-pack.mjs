@@ -18,7 +18,9 @@ function parseArgs(argv) {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) args[a.slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true';
+    if (a.startsWith('--'))
+      args[a.slice(2)] =
+        argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true';
   }
   return args;
 }
@@ -63,7 +65,9 @@ async function loadCatalog() {
     platform: 'node',
   });
   const code = result.outputFiles[0].text;
-  const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  const mod = await import(
+    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+  );
   return mod;
 }
 
@@ -120,7 +124,9 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const lang = (args.lang || '').trim().toLowerCase();
   if (!lang) {
-    console.error('Usage: node scripts/build-locale-pack.mjs --lang <code|kn> [--libre <url>]');
+    console.error(
+      'Usage: node scripts/build-locale-pack.mjs --lang <code|kn> [--libre <url>]',
+    );
     process.exit(1);
   }
   const mod = await loadCatalog();
@@ -134,7 +140,9 @@ async function main() {
   } else if (args.libre) {
     entries = await translateLibre(args.libre, lang, mod.catalog.uniqueTexts);
   } else {
-    console.error('For non-kn languages, pass --libre <libretranslate-url> (or let the app download via Chrome Translator / Cloudflare Workers AI).');
+    console.error(
+      'For non-kn languages, pass --libre <libretranslate-url> (or let the app download via Chrome Translator / Cloudflare Workers AI).',
+    );
     process.exit(1);
   }
 
@@ -147,7 +155,9 @@ async function main() {
     entries,
   };
   fs.writeFileSync(targetFile, `${JSON.stringify(pack, null, 2)}\n`, 'utf8');
-  console.log(`Wrote ${targetFile} (${Object.keys(entries).length} entries, version ${pack.version})`);
+  console.log(
+    `Wrote ${targetFile} (${Object.keys(entries).length} entries, version ${pack.version})`,
+  );
 }
 
 main().catch((err) => {

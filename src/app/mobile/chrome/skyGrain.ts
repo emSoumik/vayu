@@ -2,7 +2,10 @@
 let cachedGrainUrl: string | null | undefined;
 export function getGrainUrl(): string | null {
   if (cachedGrainUrl !== undefined) return cachedGrainUrl;
-  if (typeof document === 'undefined' || (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent))) {
+  if (
+    typeof document === 'undefined' ||
+    (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent))
+  ) {
     cachedGrainUrl = null;
     return null;
   }

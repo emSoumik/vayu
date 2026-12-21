@@ -46,7 +46,10 @@ function readClientCache(key: string): AvailableRouteResult | null {
 }
 
 function writeClientCache(key: string, result: AvailableRouteResult): void {
-  if (clientRouteCache.size >= MAX_CLIENT_CACHE_ENTRIES && !clientRouteCache.has(key)) {
+  if (
+    clientRouteCache.size >= MAX_CLIENT_CACHE_ENTRIES &&
+    !clientRouteCache.has(key)
+  ) {
     const oldest = clientRouteCache.keys().next().value;
     if (oldest !== undefined) clientRouteCache.delete(oldest);
   }
@@ -86,13 +89,15 @@ export function useRoutes(
     refreshNonce !== lastNonceRef.current.nonce &&
     currentKey === lastNonceRef.current.key;
 
-  const [record, setRecord] = useState<{ key: string; state: RoutesState }>(() => {
-    if (!enabled || (oLat === dLat && oLng === dLng) || refreshNonce > 0) {
-      return { key: requestKey, state: { status: 'idle' } };
-    }
-    const cached = readClientCache(currentKey);
-    return { key: requestKey, state: cached ?? { status: 'idle' } };
-  });
+  const [record, setRecord] = useState<{ key: string; state: RoutesState }>(
+    () => {
+      if (!enabled || (oLat === dLat && oLng === dLng) || refreshNonce > 0) {
+        return { key: requestKey, state: { status: 'idle' } };
+      }
+      const cached = readClientCache(currentKey);
+      return { key: requestKey, state: cached ?? { status: 'idle' } };
+    },
+  );
 
   useEffect(() => {
     if (!enabled) return;
@@ -129,13 +134,26 @@ export function useRoutes(
       signal: controller.signal,
     }).then((result) => {
       if (controller.signal.aborted) return;
-      if (result.status === 'available' && result.routes.some((r) => r.pollution.pm25 !== null)) {
+      if (
+        result.status === 'available' &&
+        result.routes.some((r) => r.pollution.pm25 !== null)
+      ) {
         writeClientCache(currentKey, result);
       }
       setRecord({ key: requestKey, state: result });
     });
     return () => controller.abort();
-  }, [oLat, oLng, dLat, dLng, mode, enabled, refreshNonce, currentKey, requestKey]);
+  }, [
+    oLat,
+    oLng,
+    dLat,
+    dLng,
+    mode,
+    enabled,
+    refreshNonce,
+    currentKey,
+    requestKey,
+  ]);
 
   if (!enabled) return record.state;
   if (record.key === requestKey) return record.state;

@@ -23,9 +23,19 @@ let loaded = false;
 /** ~11 m of rounding: the same place picked twice is the same trip. */
 const coord = (n: number) => n.toFixed(4);
 
-export function tripKey(origin: Point | undefined, destination: Point | undefined, mode: RouteTravelMode): string | null {
+export function tripKey(
+  origin: Point | undefined,
+  destination: Point | undefined,
+  mode: RouteTravelMode,
+): string | null {
   if (!origin || !destination) return null;
-  return [mode, coord(origin.latitude), coord(origin.longitude), coord(destination.latitude), coord(destination.longitude)].join('|');
+  return [
+    mode,
+    coord(origin.latitude),
+    coord(origin.longitude),
+    coord(destination.latitude),
+    coord(destination.longitude),
+  ].join('|');
 }
 
 function storage(): Storage | null {
@@ -44,7 +54,14 @@ function load() {
     if (!raw) return;
     const entries = JSON.parse(raw) as [string, TripResult][];
     if (!Array.isArray(entries)) return;
-    for (const [k, v] of entries) if (typeof k === 'string' && v && Array.isArray(v.routes) && v.routes.length) memory.set(k, v);
+    for (const [k, v] of entries)
+      if (
+        typeof k === 'string' &&
+        v &&
+        Array.isArray(v.routes) &&
+        v.routes.length
+      )
+        memory.set(k, v);
   } catch {
     /* unreadable: start empty */
   }
@@ -68,7 +85,10 @@ function persist() {
   }
 }
 
-export function readTrip(key: string | null, now = Date.now()): TripResult | null {
+export function readTrip(
+  key: string | null,
+  now = Date.now(),
+): TripResult | null {
   if (!key) return null;
   load();
   const hit = memory.get(key);
@@ -77,14 +97,20 @@ export function readTrip(key: string | null, now = Date.now()): TripResult | nul
   return hit;
 }
 
-export function saveTrip(key: string | null, routes: readonly RouteOption[], attribution: string | null, now = Date.now()) {
+export function saveTrip(
+  key: string | null,
+  routes: readonly RouteOption[],
+  attribution: string | null,
+  now = Date.now(),
+) {
   if (!key || !routes.length) return;
   load();
   const prev = memory.get(key);
   if (prev && prev.routes === routes) return;
   memory.delete(key);
   memory.set(key, { routes: [...routes], attribution, savedAt: now });
-  while (memory.size > MAX_TRIPS) memory.delete(memory.keys().next().value as string);
+  while (memory.size > MAX_TRIPS)
+    memory.delete(memory.keys().next().value as string);
   persist();
 }
 

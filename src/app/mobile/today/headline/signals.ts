@@ -1,7 +1,17 @@
 import type { AirPollutant } from '../../../components/now/airReading';
-import { POLLUTANT_GUIDES, type AirSeries, type PollutantId, type SeriesPoint } from '../../../lib/air/airSeries';
+import {
+  POLLUTANT_GUIDES,
+  type AirSeries,
+  type PollutantId,
+  type SeriesPoint,
+} from '../../../lib/air/airSeries';
 import type { DaySlot } from '../../../lib/air/dayTimeline';
-import { HOUR_MS, constantZoneOffsetMs, localDateKey, localHour } from '../../../lib/air/time';
+import {
+  HOUR_MS,
+  constantZoneOffsetMs,
+  localDateKey,
+  localHour,
+} from '../../../lib/air/time';
 import { bandIndex } from '../../theme';
 
 export const HORIZON = 18;
@@ -27,7 +37,15 @@ export interface IntraShift {
   tomorrow: boolean;
 }
 
-export type Intensity = 'crisp' | 'clean' | 'light' | 'borderline' | 'elevated' | 'heavy' | 'severe' | 'extreme';
+export type Intensity =
+  | 'crisp'
+  | 'clean'
+  | 'light'
+  | 'borderline'
+  | 'elevated'
+  | 'heavy'
+  | 'severe'
+  | 'extreme';
 export type PartOfDay = 'dawn' | 'morning' | 'afternoon' | 'evening' | 'night';
 export type Temporal = 'past' | 'now' | 'future';
 export type Momentum = 'clearing' | 'building' | 'steady' | 'unknown';
@@ -85,7 +103,11 @@ const seriesIndexCache = new WeakMap<AirSeries, Map<string, SeriesIndex>>();
 
 const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 
-function getSeriesIndex(series: AirSeries, nowMs: number, timeZone: string): SeriesIndex {
+function getSeriesIndex(
+  series: AirSeries,
+  nowMs: number,
+  timeZone: string,
+): SeriesIndex {
   const dateKey = localDateKey(nowMs, timeZone);
   const cacheKey = `${timeZone}|${dateKey}`;
   let byKey = seriesIndexCache.get(series);
@@ -194,12 +216,16 @@ export function aheadOf(
   const out: AheadPoint[] = [];
   for (let i = 0; i < slots.length; i++) {
     const sl = slots[i];
-    if (sl && sl.hour > hour) out.push({ hour: sl.hour, tomorrow: false, aqi: sl.aqi });
+    if (sl && sl.hour > hour)
+      out.push({ hour: sl.hour, tomorrow: false, aqi: sl.aqi });
   }
   return out;
 }
 
-function findIndexedPoint(index: SeriesIndex, hour: number): { idx: number; point: SeriesPoint } | null {
+function findIndexedPoint(
+  index: SeriesIndex,
+  hour: number,
+): { idx: number; point: SeriesPoint } | null {
   const idx = index.todayByHour.get(hour);
   return idx === undefined ? null : { idx, point: index.points[idx] };
 }
@@ -215,13 +241,21 @@ export function outlookOf(aqi: number, ahead: AheadPoint[]): Outlook | null {
     if (b === band) continue;
     const next = pts[i + 1];
     if (next && (next.aqi == null || bandIndex(next.aqi) !== b)) continue;
-    return { kind: b < band ? 'better' : 'worse', hour: p.hour, tomorrow: p.tomorrow, toBand: b };
+    return {
+      kind: b < band ? 'better' : 'worse',
+      hour: p.hour,
+      tomorrow: p.tomorrow,
+      toBand: b,
+    };
   }
   return null;
 }
 
 /** Significant sustained shift within the same AQI band over the next 12 hours. */
-export function intraShiftOf(aqi: number, ahead: AheadPoint[]): IntraShift | null {
+export function intraShiftOf(
+  aqi: number,
+  ahead: AheadPoint[],
+): IntraShift | null {
   const pts = ahead.slice(0, INTRA_HORIZON);
   const minDelta = Math.max(18, Math.round(aqi * 0.22));
   const confirmDelta = Math.max(14, Math.round(aqi * 0.16));
@@ -233,8 +267,16 @@ export function intraShiftOf(aqi: number, ahead: AheadPoint[]): IntraShift | nul
     const next = pts[i + 1];
     if (!next || next.aqi == null) continue;
     const nextDiff = next.aqi - aqi;
-    if (Math.sign(nextDiff) !== Math.sign(diff) || Math.abs(nextDiff) < confirmDelta) continue;
-    return { kind: diff < 0 ? 'better' : 'worse', hour: p.hour, tomorrow: p.tomorrow };
+    if (
+      Math.sign(nextDiff) !== Math.sign(diff) ||
+      Math.abs(nextDiff) < confirmDelta
+    )
+      continue;
+    return {
+      kind: diff < 0 ? 'better' : 'worse',
+      hour: p.hour,
+      tomorrow: p.tomorrow,
+    };
   }
   return null;
 }
@@ -265,7 +307,10 @@ function momentumFromIndex(
   const calmAt = Math.max(6, Math.round(aqi * 0.08));
   if (delta <= -moveAt) return { momentum: 'clearing', recentDelta: delta };
   if (delta >= moveAt) return { momentum: 'building', recentDelta: delta };
-  return { momentum: Math.abs(delta) <= calmAt ? 'steady' : 'unknown', recentDelta: delta };
+  return {
+    momentum: Math.abs(delta) <= calmAt ? 'steady' : 'unknown',
+    recentDelta: delta,
+  };
 }
 
 function recentPastValues(
@@ -376,7 +421,12 @@ function driverSignalFromIndex(
   const elevated = aqi >= 65 && top.ratio >= 0.65;
   const leads = !second || top.ratio >= second.ratio * 1.15;
   const mixed = elevated && top.ratio >= 0.9 && !!second && !leads;
-  return { id: top.id, ratio: top.ratio, dominant: elevated && (leads || top.ratio >= 0.9) && !mixed, mixed };
+  return {
+    id: top.id,
+    ratio: top.ratio,
+    dominant: elevated && (leads || top.ratio >= 0.9) && !mixed,
+    mixed,
+  };
 }
 
 function pollutantRatios(
@@ -387,7 +437,12 @@ function pollutantRatios(
 ): Array<{ id: PollutantId; ratio: number }> {
   if (temporal === 'now' && pollutants && pollutants.length > 0) {
     return pollutants
-      .filter((p): p is AirPollutant & { value: number } => typeof p.value === 'number' && Number.isFinite(p.value) && p.guide > 0)
+      .filter(
+        (p): p is AirPollutant & { value: number } =>
+          typeof p.value === 'number' &&
+          Number.isFinite(p.value) &&
+          p.guide > 0,
+      )
       .map((p) => ({ id: p.id, ratio: p.value / p.guide }));
   }
   const found = index ? findIndexedPoint(index, hour) : null;
@@ -395,7 +450,9 @@ function pollutantRatios(
   const pt = found.point;
   return POLLUTANT_IDS.flatMap((id) => {
     const val = pt[id];
-    return typeof val === 'number' && Number.isFinite(val) ? [{ id, ratio: val / POLLUTANT_GUIDES[id] }] : [];
+    return typeof val === 'number' && Number.isFinite(val)
+      ? [{ id, ratio: val / POLLUTANT_GUIDES[id] }]
+      : [];
   });
 }
 
@@ -405,22 +462,41 @@ function resolveNowAqi(
   index: SeriesIndex | null,
   nowHour: number,
 ): number | null {
-  if (explicit != null && Number.isFinite(explicit)) return Math.max(0, Math.round(explicit));
+  if (explicit != null && Number.isFinite(explicit))
+    return Math.max(0, Math.round(explicit));
   const slotVal = slots?.[nowHour]?.aqi;
-  if (slotVal != null && Number.isFinite(slotVal)) return Math.max(0, Math.round(slotVal));
+  if (slotVal != null && Number.isFinite(slotVal))
+    return Math.max(0, Math.round(slotVal));
   const found = index ? findIndexedPoint(index, nowHour) : null;
-  return found?.point.aqi != null && Number.isFinite(found.point.aqi) ? Math.max(0, Math.round(found.point.aqi)) : null;
+  return found?.point.aqi != null && Number.isFinite(found.point.aqi)
+    ? Math.max(0, Math.round(found.point.aqi))
+    : null;
 }
 
 export function extractEquilibrium(input: EquilibriumInput): AirEquilibrium {
   const aqi = Math.max(0, Math.round(input.aqi));
   const hour = input.scrub ?? input.nowHour;
-  const temporal: Temporal = input.scrub == null ? 'now' : input.scrub < input.nowHour ? 'past' : 'future';
-  const index = input.series ? getSeriesIndex(input.series, input.nowMs, input.timeZone) : null;
-  const dateKey = index ? index.dateKey : localDateKey(input.nowMs, input.timeZone);
+  const temporal: Temporal =
+    input.scrub == null
+      ? 'now'
+      : input.scrub < input.nowHour
+        ? 'past'
+        : 'future';
+  const index = input.series
+    ? getSeriesIndex(input.series, input.nowMs, input.timeZone)
+    : null;
+  const dateKey = index
+    ? index.dateKey
+    : localDateKey(input.nowMs, input.timeZone);
   const outlook = temporal === 'past' ? null : outlookOf(aqi, input.ahead);
-  const intraShift = temporal === 'past' || outlook ? null : intraShiftOf(aqi, input.ahead);
-  const { momentum, recentDelta } = momentumFromIndex(aqi, index, input.slots, hour);
+  const intraShift =
+    temporal === 'past' || outlook ? null : intraShiftOf(aqi, input.ahead);
+  const { momentum, recentDelta } = momentumFromIndex(
+    aqi,
+    index,
+    input.slots,
+    hour,
+  );
   const { baseline, baselineDelta } = baselineFromIndex(aqi, index, hour);
   return {
     aqi,
@@ -430,7 +506,10 @@ export function extractEquilibrium(input: EquilibriumInput): AirEquilibrium {
     partOfDay: partOfDayOf(hour),
     temporal,
     dateKey,
-    nowAqi: temporal === 'past' ? resolveNowAqi(input.nowAqi, input.slots, index, input.nowHour) : aqi,
+    nowAqi:
+      temporal === 'past'
+        ? resolveNowAqi(input.nowAqi, input.slots, index, input.nowHour)
+        : aqi,
     outlook,
     intraShift,
     momentum,
@@ -443,7 +522,9 @@ export function extractEquilibrium(input: EquilibriumInput): AirEquilibrium {
 }
 
 /** Deterministic FNV-1a 32-bit hash for stable variation across places, days, hours, and conditions. */
-export function hashSeed(parts: readonly (string | number | null | undefined)[]): number {
+export function hashSeed(
+  parts: readonly (string | number | null | undefined)[],
+): number {
   let h = 0x811c9dc5;
   for (const part of parts) {
     const str = part == null ? '' : String(part);

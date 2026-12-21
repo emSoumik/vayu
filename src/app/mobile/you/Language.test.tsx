@@ -5,7 +5,12 @@ import { LanguageProvider } from '../../context/LanguageContext';
 import { BUILTIN_LANGS, type Lang } from '../../i18n/useI18n';
 import { resetPackCacheForTests, saveInstalledPack } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
-import { LanguageGroup, LanguageManagerSheet, LanguageSection, type LangOption } from './Language';
+import {
+  LanguageGroup,
+  LanguageManagerSheet,
+  LanguageSection,
+  type LangOption,
+} from './Language';
 
 const MORE: LangOption[] = [
   { code: 'kn' as Lang, native: 'ಕನ್ನಡ', english: 'Kannada' },
@@ -53,11 +58,19 @@ describe('You > Language', () => {
     const user = userEvent.setup();
     renderGroup([...BUILTIN_LANGS, MORE[0]]);
     await user.click(screen.getByRole('radio', { name: /Hindi/ }));
-    expect(screen.getByRole('radio', { name: /Hindi/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: /English|अंग्रेज़ी/ })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: /Hindi/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(
+      screen.getByRole('radio', { name: /English|अंग्रेज़ी/ }),
+    ).toHaveAttribute('aria-checked', 'false');
     screen.getByRole('radio', { name: /Hindi/ }).focus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('radio', { name: /Kannada/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /Kannada/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('adds no search field at six languages', () => {
@@ -100,9 +113,18 @@ describe('You > Language', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.includes('/locales/kn.json')) {
-          return new Response(JSON.stringify({ code: 'kn', version: catalog.version, entries: knEntries }), { status: 200 });
+          return new Response(
+            JSON.stringify({
+              code: 'kn',
+              version: catalog.version,
+              entries: knEntries,
+            }),
+            { status: 200 },
+          );
         }
-        return new Response(JSON.stringify({ error: 'Offline' }), { status: 503 });
+        return new Response(JSON.stringify({ error: 'Offline' }), {
+          status: 503,
+        });
       }),
     );
 
@@ -116,13 +138,17 @@ describe('You > Language', () => {
     await user.type(search, 'kannada');
     await user.click(screen.getByRole('button', { name: 'Download Kannada' }));
 
-    expect(await screen.findByRole('button', { name: /Remove Kannada/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /Remove Kannada/ }),
+    ).toBeInTheDocument();
     expect(window.localStorage.getItem('vayu.language')).toBe('kn');
 
     // Removing the active downloaded pack falls back cleanly to English.
     await user.click(screen.getByRole('button', { name: /Remove Kannada/ }));
     expect(window.localStorage.getItem('vayu.language')).toBe('en');
-    expect(screen.getByRole('button', { name: 'Download Kannada' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Download Kannada' }),
+    ).toBeInTheDocument();
   });
 
   it('surfaces an Update button when an installed pack is older than the current catalog', () => {
@@ -141,7 +167,9 @@ describe('You > Language', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Update' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove Japanese' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove Japanese' }),
+    ).toBeInTheDocument();
   });
 
   it('renders LanguageSection with pill chips and grouped Regional Indian + World catalogs inside the sheet', async () => {

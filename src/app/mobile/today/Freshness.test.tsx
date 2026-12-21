@@ -3,10 +3,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreshnessLine, type Fresh } from './Freshness';
 import { useSteady } from './useSteady';
 
-const fresh: Fresh = { kind: 'modelled', fetchedAt: new Date().toISOString(), readingAt: new Date().toISOString(), source: 'Open-Meteo modelled air data', locationLabel: 'Home' };
+const fresh: Fresh = {
+  kind: 'modelled',
+  fetchedAt: new Date().toISOString(),
+  readingAt: new Date().toISOString(),
+  source: 'Open-Meteo modelled air data',
+  locationLabel: 'Home',
+};
 
-function Probe({ on, delay, hold }: { on: boolean; delay?: number; hold?: number }) {
-  return <span data-testid="probe">{useSteady(on, delay, hold) ? 'shown' : 'hidden'}</span>;
+function Probe({
+  on,
+  delay,
+  hold,
+}: {
+  on: boolean;
+  delay?: number;
+  hold?: number;
+}) {
+  return (
+    <span data-testid="probe">
+      {useSteady(on, delay, hold) ? 'shown' : 'hidden'}
+    </span>
+  );
 }
 const read = () => screen.getByTestId('probe').textContent;
 
@@ -15,7 +33,8 @@ describe('useSteady', () => {
     cleanup();
     vi.useRealTimers();
   });
-  const clock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const clock = () =>
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const tick = (ms: number) =>
     act(() => {
       vi.advanceTimersByTime(ms);
@@ -77,16 +96,28 @@ describe('FreshnessLine', () => {
 
   it('says it is updating when a refresh lasts, and says so in the label too', async () => {
     render(<FreshnessLine fresh={fresh} onOpen={() => {}} refreshing />);
-    await waitFor(() => expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/^Updating…/), { timeout: 1500 });
+    await waitFor(
+      () =>
+        expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(
+          /^Updating…/,
+        ),
+      { timeout: 1500 },
+    );
   });
 
   it('does not say it for a refresh that is over at once', async () => {
-    const { rerender } = render(<FreshnessLine fresh={fresh} onOpen={() => {}} refreshing />);
-    rerender(<FreshnessLine fresh={fresh} onOpen={() => {}} refreshing={false} />);
+    const { rerender } = render(
+      <FreshnessLine fresh={fresh} onOpen={() => {}} refreshing />,
+    );
+    rerender(
+      <FreshnessLine fresh={fresh} onOpen={() => {}} refreshing={false} />,
+    );
     await act(async () => {
       await new Promise((r) => setTimeout(r, 350));
     });
-    expect(screen.getByRole('button').getAttribute('aria-label')).not.toMatch(/Updating/);
+    expect(screen.getByRole('button').getAttribute('aria-label')).not.toMatch(
+      /Updating/,
+    );
   });
 
   it('steps aside without leaving: still in the page (so nothing below moves) but out of the tab order, the reader and the pointer', () => {
@@ -100,10 +131,26 @@ describe('FreshnessLine', () => {
   });
 
   it('shows forecast or earlier-today provenance when scrubbing an hour instead of leaving an empty gap', () => {
-    const { rerender } = render(<FreshnessLine fresh={fresh} onOpen={() => {}} scrubHour={17} nowHour={14} />);
+    const { rerender } = render(
+      <FreshnessLine
+        fresh={fresh}
+        onOpen={() => {}}
+        scrubHour={17}
+        nowHour={14}
+      />,
+    );
     expect(screen.getByRole('button')).toHaveTextContent(/Forecast for 5\spm/);
 
-    rerender(<FreshnessLine fresh={fresh} onOpen={() => {}} scrubHour={9} nowHour={14} />);
-    expect(screen.getByRole('button')).toHaveTextContent(/Earlier today at 9\sam/);
+    rerender(
+      <FreshnessLine
+        fresh={fresh}
+        onOpen={() => {}}
+        scrubHour={9}
+        nowHour={14}
+      />,
+    );
+    expect(screen.getByRole('button')).toHaveTextContent(
+      /Earlier today at 9\sam/,
+    );
   });
 });

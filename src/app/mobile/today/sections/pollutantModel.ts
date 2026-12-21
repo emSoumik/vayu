@@ -2,15 +2,26 @@
 import { AQI_STRIP, bandIndex } from '../../theme';
 import { pollutantHue } from '../../lib/summary';
 import type { AirPollutant } from '../../../components/now/airReading';
-import type { AirSeries, PollutantId, SeriesView } from '../../../lib/air/airSeries';
-import { HOUR_MS, hourStartOf, localDateKey, localHour, shiftDateKey } from '../../../lib/air/time';
+import type {
+  AirSeries,
+  PollutantId,
+  SeriesView,
+} from '../../../lib/air/airSeries';
+import {
+  HOUR_MS,
+  hourStartOf,
+  localDateKey,
+  localHour,
+  shiftDateKey,
+} from '../../../lib/air/time';
 import type { Lang } from '../../../i18n/useI18n';
 
 /** The arrows compare the live value with this many hours earlier. */
 export const DELTA_HOURS = 3;
 
 export type Measured = AirPollutant & { value: number };
-export const isMeasured = (p: AirPollutant): p is Measured => typeof p.value === 'number' && Number.isFinite(p.value);
+export const isMeasured = (p: AirPollutant): p is Measured =>
+  typeof p.value === 'number' && Number.isFinite(p.value);
 
 /** value / guide, or null without a reading. */
 export function ratioOf(p: AirPollutant): number | null {
@@ -18,7 +29,10 @@ export function ratioOf(p: AirPollutant): number | null {
 }
 
 /** The driver is the pollutant furthest above (or closest to) its guide. Everything else stays in input order. Ties keep the first. */
-export function splitPollutants(pols: readonly AirPollutant[]): { driver: Measured | null; rest: AirPollutant[] } {
+export function splitPollutants(pols: readonly AirPollutant[]): {
+  driver: Measured | null;
+  rest: AirPollutant[];
+} {
   let driver: Measured | null = null;
   let best = -Infinity;
   for (const p of pols) {
@@ -32,9 +46,15 @@ export function splitPollutants(pols: readonly AirPollutant[]): { driver: Measur
 }
 
 /** Bars and the gauge fill to the guide value: full means at or above it. */
-export const shareOfGuide = (ratio: number | null): number => (ratio == null ? 0 : Math.min(1, Math.max(0, ratio)));
+export const shareOfGuide = (ratio: number | null): number =>
+  ratio == null ? 0 : Math.min(1, Math.max(0, ratio));
 
-const STRIP_OF_HUE: Record<string, number> = { green: 0, yellow: 1, orange: 2, red: 3 };
+const STRIP_OF_HUE: Record<string, number> = {
+  green: 0,
+  yellow: 1,
+  orange: 2,
+  red: 3,
+};
 /** Traffic-light data colour for a ratio (same thresholds as pollutantHue), taken from the AQI strip so it matches the hero scale and the chart. */
 export function ratioColor(ratio: number): string {
   return AQI_STRIP[STRIP_OF_HUE[pollutantHue(ratio)] ?? 3];
@@ -43,7 +63,13 @@ export function ratioColor(ratio: number): string {
 export type Trend = 'up' | 'down' | 'steady';
 
 /** Live value minus the value `hours` earlier, both rounded as shown. Null when either side is missing. Looked up by epoch in the full series, never by index. */
-export function deltaVsEarlier(id: PollutantId, value: number | null, series: AirSeries | null, nowMs: number, hours = DELTA_HOURS): number | null {
+export function deltaVsEarlier(
+  id: PollutantId,
+  value: number | null,
+  series: AirSeries | null,
+  nowMs: number,
+  hours = DELTA_HOURS,
+): number | null {
   if (!series || value == null || !Number.isFinite(value)) return null;
   const target = hourStartOf(nowMs, series.timeZone) - hours * HOUR_MS;
   const earlier = series.points.find((pt) => pt.t === target)?.[id];
@@ -58,18 +84,30 @@ export function trendOf(delta: number, value: number): Trend {
 }
 
 /** "7 pm" in English; Hindi and Kannada use a 24-hour clock so the label never mixes scripts (same rule as the hour arc). */
-export function formatHour(epoch: number, timeZone: string, lang: Lang): string {
+export function formatHour(
+  epoch: number,
+  timeZone: string,
+  lang: Lang,
+): string {
   const h = localHour(epoch, timeZone);
-  return lang === 'en' ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : `${String(h).padStart(2, '0')}:00`;
+  return lang === 'en'
+    ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+    : `${String(h).padStart(2, '0')}:00`;
 }
 
 /** Short axis label for an hour of the day: "6 am" / "06". */
 export function hourOfDayLabel(h: number, lang: Lang): string {
-  return lang === 'en' ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : String(h).padStart(2, '0');
+  return lang === 'en'
+    ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+    : String(h).padStart(2, '0');
 }
 
 export type DayRel = 'today' | 'tomorrow' | 'later';
-export function dayRelation(epoch: number, nowMs: number, timeZone: string): DayRel {
+export function dayRelation(
+  epoch: number,
+  nowMs: number,
+  timeZone: string,
+): DayRel {
   const day = localDateKey(epoch, timeZone);
   const today = localDateKey(nowMs, timeZone);
   if (day === today) return 'today';

@@ -9,20 +9,48 @@ import { SwitchCell, TextButton } from './YouParts';
 import { YOU_COPY } from './copy';
 import { useOverlayHeight } from './hooks';
 
-const ABOUT = [['yoAbModH', 'yoAbModB'], ['yoAbObsH', 'yoAbObsB'], ['yoAbSampleH', 'yoAbSampleB'], ['yoAbFallH', 'yoAbFallB']] as const;
+const ABOUT = [
+  ['yoAbModH', 'yoAbModB'],
+  ['yoAbObsH', 'yoAbObsB'],
+  ['yoAbSampleH', 'yoAbSampleB'],
+  ['yoAbFallH', 'yoAbFallB'],
+] as const;
 
 function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { s, lang } = useI18n();
   const H = useOverlayHeight();
   return (
     <Overlay>
-      <Tray open={open} onClose={onClose} title={s('yoAboutTitle')} height={Math.min(H - 24, Math.max(440, Math.round(H * 0.72)))}>
+      <Tray
+        open={open}
+        onClose={onClose}
+        title={s('yoAboutTitle')}
+        height={Math.min(H - 24, Math.max(440, Math.round(H * 0.72)))}
+      >
         {ABOUT.map(([h, b]) => (
-          <p key={h} style={{ margin: `0 0 ${SP.lg}px`, ...bodyStyle(lang, TYPE.body), color: COLORS.ink2 }}>
-            <strong style={{ color: COLORS.ink, fontWeight: 600 }}>{s(h)}</strong> {s(b)}
+          <p
+            key={h}
+            style={{
+              margin: `0 0 ${SP.lg}px`,
+              ...bodyStyle(lang, TYPE.body),
+              color: COLORS.ink2,
+            }}
+          >
+            <strong style={{ color: COLORS.ink, fontWeight: 600 }}>
+              {s(h)}
+            </strong>{' '}
+            {s(b)}
           </p>
         ))}
-        <p style={{ margin: `${SP.sm}px 0 0`, ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>{s('yoAbDisclaimer')}</p>
+        <p
+          style={{
+            margin: `${SP.sm}px 0 0`,
+            ...bodyStyle(lang, TYPE.caption),
+            color: COLORS.ink2,
+          }}
+        >
+          {s('yoAbDisclaimer')}
+        </p>
       </Tray>
     </Overlay>
   );
@@ -32,7 +60,14 @@ function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 export function SampleRow() {
   const t = useCopy(YOU_COPY);
   const { prefs, update } = usePrefs();
-  return <SwitchCell on={prefs.sampleData} onChange={(sampleData) => update({ sampleData })} title={t('sampleUse')} caption={t('sampleCaption')} />;
+  return (
+    <SwitchCell
+      on={prefs.sampleData}
+      onChange={(sampleData) => update({ sampleData })}
+      title={t('sampleUse')}
+      caption={t('sampleCaption')}
+    />
+  );
 }
 
 /** Quiet text button that opens the sources explainer. */

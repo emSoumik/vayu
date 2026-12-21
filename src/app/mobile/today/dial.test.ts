@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { RISE, clamp, lerp, opacityAt, project, riseAt, rubber, scaleAt, snapTarget, springRate, turnAt, velocityOf } from './dial';
+import {
+  RISE,
+  clamp,
+  lerp,
+  opacityAt,
+  project,
+  riseAt,
+  rubber,
+  scaleAt,
+  snapTarget,
+  springRate,
+  turnAt,
+  velocityOf,
+} from './dial';
 
 describe('dial look', () => {
   it('draws the centre hour in full and fades the drum out before its far edge', () => {
@@ -8,7 +21,8 @@ describe('dial look', () => {
     // The visible hours either side stay readable (ink at 62% on the pale page tone is about 5:1).
     expect(opacityAt(1)).toBeGreaterThanOrEqual(0.8);
     expect(opacityAt(2)).toBeGreaterThanOrEqual(0.6);
-    for (let a = 0; a < 3; a += 0.25) expect(opacityAt(a + 0.25)).toBeLessThanOrEqual(opacityAt(a));
+    for (let a = 0; a < 3; a += 0.25)
+      expect(opacityAt(a + 0.25)).toBeLessThanOrEqual(opacityAt(a));
   });
 
   it('shrinks and lifts hours as they leave the centre, and turns the two sides opposite ways', () => {
@@ -42,7 +56,10 @@ describe('release', () => {
       { t: 150, p: 11.2 },
     ];
     // 0.6 hours over the last 50..150 ms window: 100 ms
-    expect(velocityOf(samples, 155)).toBeCloseTo(((11.2 - 10.2) / 100) * 1000, 6);
+    expect(velocityOf(samples, 155)).toBeCloseTo(
+      ((11.2 - 10.2) / 100) * 1000,
+      6,
+    );
     expect(velocityOf(samples, 400)).toBe(0);
     expect(velocityOf([], 10)).toBe(0);
   });

@@ -1,9 +1,26 @@
 /** A box whose height follows its content with a short ease-out, so a sentence that goes from one line to two moves what is below it smoothly instead of jumping. */
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  type AnimationPlaybackControls,
+} from 'motion/react';
 import { DUR, EASE } from '../theme';
 
-export function FitHeight({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function FitHeight({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: CSSProperties;
+}) {
   const reduce = useReducedMotion();
   const inner = useRef<HTMLDivElement>(null);
   const height = useMotionValue<number | string>('auto');
@@ -26,7 +43,13 @@ export function FitHeight({ children, style }: { children: ReactNode; style?: CS
       play.current = animate(height, h, { duration: DUR.swapIn, ease: EASE });
     };
     fit(el.offsetHeight);
-    const ro = new ResizeObserver(([e]) => fit(Math.round((e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height) * 100) / 100));
+    const ro = new ResizeObserver(([e]) =>
+      fit(
+        Math.round(
+          (e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height) * 100,
+        ) / 100,
+      ),
+    );
     ro.observe(el);
     return () => {
       ro.disconnect();

@@ -1,6 +1,11 @@
 /** Contract for the air series chart (past 3 days + forecast, hold to read). */
 import type { Lang } from '../../i18n/useI18n';
-import type { AirSeriesState, SeriesPoint, SeriesRange, SeriesView } from '../../lib/air/airSeries';
+import type {
+  AirSeriesState,
+  SeriesPoint,
+  SeriesRange,
+  SeriesView,
+} from '../../lib/air/airSeries';
 
 export interface SeriesChartProps {
   series: AirSeriesState;

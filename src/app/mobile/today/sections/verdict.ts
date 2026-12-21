@@ -18,10 +18,16 @@ export const SHORT_VERDICT: Record<Verdict, UKey> = {
 
 export type StripKey = 'walk' | 'windows' | 'mask' | 'sensitive';
 /** The four columns, in order. */
-export const STRIP: readonly StripKey[] = ['walk', 'windows', 'mask', 'sensitive'];
+export const STRIP: readonly StripKey[] = [
+  'walk',
+  'windows',
+  'mask',
+  'sensitive',
+];
 
 /** The verdict shown under each column for a guide (null = no usable AQI). */
-export const verdictOf = (g: Guide | null, k: StripKey): Verdict | null => (g ? g[k] : null);
+export const verdictOf = (g: Guide | null, k: StripKey): Verdict | null =>
+  g ? g[k] : null;
 
 export type Tone = 'ok' | 'warn' | 'bad';
 

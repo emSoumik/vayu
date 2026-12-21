@@ -14,15 +14,34 @@ export interface Here {
  * never shows a permission prompt), else the last fix from the past day, else `fallback` (the active place).
  * `enabled: false` skips the device lookup.
  */
-export function useHere(fallback: { latitude: number; longitude: number }, opts: { enabled?: boolean } = {}): Here {
+export function useHere(
+  fallback: { latitude: number; longitude: number },
+  opts: { enabled?: boolean } = {},
+): Here {
   const enabled = opts.enabled ?? true;
-  const [fix, setFix] = useState<{ latitude: number; longitude: number; source: HereSource } | null>(() => {
+  const [fix, setFix] = useState<{
+    latitude: number;
+    longitude: number;
+    source: HereSource;
+  } | null>(() => {
     const last = enabled ? readLastFix() : null;
-    return last ? { latitude: last.latitude, longitude: last.longitude, source: 'lastFix' } : null;
+    return last
+      ? {
+          latitude: last.latitude,
+          longitude: last.longitude,
+          source: 'lastFix',
+        }
+      : null;
   });
 
   useEffect(() => {
-    if (!enabled || typeof navigator === 'undefined' || !navigator.geolocation || !navigator.permissions?.query) return;
+    if (
+      !enabled ||
+      typeof navigator === 'undefined' ||
+      !navigator.geolocation ||
+      !navigator.permissions?.query
+    )
+      return;
     let alive = true;
     navigator.permissions
       .query({ name: 'geolocation' as PermissionName })
@@ -30,9 +49,18 @@ export function useHere(fallback: { latitude: number; longitude: number }, opts:
         if (!alive || status.state !== 'granted') return;
         navigator.geolocation.getCurrentPosition(
           ({ coords }) => {
-            if (!alive || !Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) return;
+            if (
+              !alive ||
+              !Number.isFinite(coords.latitude) ||
+              !Number.isFinite(coords.longitude)
+            )
+              return;
             rememberFix(coords);
-            setFix({ latitude: coords.latitude, longitude: coords.longitude, source: 'gps' });
+            setFix({
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+              source: 'gps',
+            });
           },
           () => undefined,
           { timeout: 10_000, maximumAge: 5 * 60_000 },
@@ -47,5 +75,8 @@ export function useHere(fallback: { latitude: number; longitude: number }, opts:
   const lat = fix?.latitude ?? fallback.latitude;
   const lng = fix?.longitude ?? fallback.longitude;
   const source: HereSource = fix?.source ?? 'place';
-  return useMemo(() => ({ latitude: lat, longitude: lng, source }), [lat, lng, source]);
+  return useMemo(
+    () => ({ latitude: lat, longitude: lng, source }),
+    [lat, lng, source],
+  );
 }

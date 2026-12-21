@@ -8,7 +8,20 @@ const CITIES: [english: string, spellings: string[]][] = [
   ['Mumbai', ['मुंबई', 'मुम्बई', 'बंबई', 'ಮುಂಬೈ', 'ಮುಂಬಯಿ']],
   ['Delhi', ['दिल्ली', 'ದೆಹಲಿ', 'ದಿಲ್ಲಿ']],
   ['New Delhi', ['नई दिल्ली', 'ನವದೆಹಲಿ']],
-  ['Bengaluru', ['बेंगलुरु', 'बेंगलुरू', 'बैंगलोर', 'बेंगलोर', 'बंगलौर', 'बंगलुरु', 'ಬೆಂಗಳೂರು', 'ಬೆಂಗಳುರು', 'ಬ್ಯಾಂಗಲೋರ್']],
+  [
+    'Bengaluru',
+    [
+      'बेंगलुरु',
+      'बेंगलुरू',
+      'बैंगलोर',
+      'बेंगलोर',
+      'बंगलौर',
+      'बंगलुरु',
+      'ಬೆಂಗಳೂರು',
+      'ಬೆಂಗಳುರು',
+      'ಬ್ಯಾಂಗಲೋರ್',
+    ],
+  ],
   ['Hyderabad', ['हैदराबाद', 'ಹೈದರಾಬಾದ್', 'ಹೈದರಾಬಾದು']],
   ['Ahmedabad', ['अहमदाबाद', 'ಅಹಮದಾಬಾದ್']],
   ['Chennai', ['चेन्नई', 'मद्रास', 'ಚೆನ್ನೈ']],
@@ -87,22 +100,25 @@ const CITIES: [english: string, spellings: string[]][] = [
 const FOLD: Record<string, string> = {
   'ी': 'ि', // ी -> ि
   'ू': 'ु', // ू -> ु
-  'ई': 'इ', // ई -> इ
-  'ऊ': 'उ', // ऊ -> उ
+  ई: 'इ', // ई -> इ
+  ऊ: 'उ', // ऊ -> उ
   'ँ': 'ं', // ँ -> ं
   'ೀ': 'ಿ', // ೀ -> ಿ
   'ೂ': 'ು', // ೂ -> ು
   'ೇ': 'ೆ', // ೇ -> ೆ
   'ೋ': 'ೊ', // ೋ -> ೊ
-  'ಈ': 'ಇ', // ಈ -> ಇ
-  'ಊ': 'ಉ', // ಊ -> ಉ
-  'ಏ': 'ಎ', // ಏ -> ಎ
-  'ಓ': 'ಒ', // ಓ -> ಒ
+  ಈ: 'ಇ', // ಈ -> ಇ
+  ಊ: 'ಉ', // ಊ -> ಉ
+  ಏ: 'ಎ', // ಏ -> ಎ
+  ಓ: 'ಒ', // ಓ -> ಒ
 };
 
 export function foldIndic(value: string): string {
   // Strip ZWNJ/ZWJ/nukta, then fold long vowels per code point (a regex class with combining marks trips no-misleading-character-class).
-  return Array.from(value.normalize('NFC').replace(/\u200c|\u200d|\u093c/g, ''), (c) => FOLD[c] ?? c)
+  return Array.from(
+    value.normalize('NFC').replace(/\u200c|\u200d|\u093c/g, ''),
+    (c) => FOLD[c] ?? c,
+  )
     .join('')
     .replace(/\s+/g, ' ')
     .trim()
@@ -111,10 +127,22 @@ export function foldIndic(value: string): string {
 
 /** Old English names people and OSM still use for a few of the cities above. */
 const OLD_NAMES: Record<string, string> = {
-  bangalore: 'Bengaluru', bombay: 'Mumbai', madras: 'Chennai', calcutta: 'Kolkata', mysore: 'Mysuru', poona: 'Pune',
-  hubli: 'Hubballi', trivandrum: 'Thiruvananthapuram', cochin: 'Kochi', allahabad: 'Prayagraj', baroda: 'Vadodara', trichy: 'Tiruchirappalli',
+  bangalore: 'Bengaluru',
+  bombay: 'Mumbai',
+  madras: 'Chennai',
+  calcutta: 'Kolkata',
+  mysore: 'Mysuru',
+  poona: 'Pune',
+  hubli: 'Hubballi',
+  trivandrum: 'Thiruvananthapuram',
+  cochin: 'Kochi',
+  allahabad: 'Prayagraj',
+  baroda: 'Vadodara',
+  trichy: 'Tiruchirappalli',
 };
-const ENGLISH = new Map(CITIES.map(([english]) => [english.toLowerCase(), english]));
+const ENGLISH = new Map(
+  CITIES.map(([english]) => [english.toLowerCase(), english]),
+);
 
 /** The current English name of a well-known Indian city ("Bangalore" -> "Bengaluru"), or undefined for anywhere else. */
 export function knownIndianCity(name: string): string | undefined {
@@ -122,7 +150,10 @@ export function knownIndianCity(name: string): string | undefined {
   return ENGLISH.get(key) ?? OLD_NAMES[key];
 }
 
-const INDEX = CITIES.map(([english, spellings]) => ({ english, keys: spellings.map(foldIndic) }));
+const INDEX = CITIES.map(([english, spellings]) => ({
+  english,
+  keys: spellings.map(foldIndic),
+}));
 
 /** English names to search for a Devanagari or Kannada query: whole-name matches first, then names that start with it (so typing works). At most two. */
 export function aliasQueries(query: string): string[] {

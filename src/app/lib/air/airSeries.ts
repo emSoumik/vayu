@@ -121,8 +121,13 @@ const seriesMemo = new WeakMap<
  * Turns a loaded history into an hourly epoch series in the place's zone. Each local wall-clock hour is resolved
  * with the zone's own offset at that hour, so DST days and half-hour zones (India) line up.
  */
-export function buildAirSeries(history: AirHistory, now: Date = new Date()): AirSeries {
-  const timeZone = isValidTimeZone(history.timeZone) ? history.timeZone : deviceTimeZone();
+export function buildAirSeries(
+  history: AirHistory,
+  now: Date = new Date(),
+): AirSeries {
+  const timeZone = isValidTimeZone(history.timeZone)
+    ? history.timeZone
+    : deviceTimeZone();
   const nowHourStart = hourStartOf(now.getTime(), timeZone);
   const memo = seriesMemo.get(history);
   if (memo && memo.nowHourStart === nowHourStart) return memo.series;
@@ -171,13 +176,16 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 /** Rising or falling over the last three known hours versus the three before. Needs six recent, near-continuous hours. */
 function trendOf(series: AirSeries, nowHourStart: number): SeriesView['trend'] {
-  const known = series.points.filter((p) => p.t <= nowHourStart && p.aqi != null);
+  const known = series.points.filter(
+    (p) => p.t <= nowHourStart && p.aqi != null,
+  );
   const last = known.slice(-6);
   if (last.length < 6) return 'unknown';
   if (nowHourStart - last[5].t > 3 * HOUR_MS) return 'unknown';
   if (last[5].t - last[0].t > 8 * HOUR_MS) return 'unknown';
   const diff =
-    mean(last.slice(3).map((p) => p.aqi as number)) - mean(last.slice(0, 3).map((p) => p.aqi as number));
+    mean(last.slice(3).map((p) => p.aqi as number)) -
+    mean(last.slice(0, 3).map((p) => p.aqi as number));
   return diff <= -5 ? 'improving' : diff >= 5 ? 'worsening' : 'steady';
 }
 
@@ -186,7 +194,11 @@ function trendOf(series: AirSeries, nowHourStart: number): SeriesView['trend'] {
  * daylight-saving change). 3d: 72 hours before the current hour through the end of tomorrow.
  * Hours with no data keep aqi null; nothing is interpolated.
  */
-export function buildSeriesView(series: AirSeries, range: SeriesRange, now: Date): SeriesView {
+export function buildSeriesView(
+  series: AirSeries,
+  range: SeriesRange,
+  now: Date,
+): SeriesView {
   const timeZone = series.timeZone;
   const nowMs = now.getTime();
   const nowHourStart = hourStartOf(nowMs, timeZone);
@@ -195,7 +207,10 @@ export function buildSeriesView(series: AirSeries, range: SeriesRange, now: Date
     range === 'day'
       ? startOfLocalDay(todayKey, timeZone)
       : nowHourStart - 72 * HOUR_MS;
-  const end = startOfLocalDay(shiftDateKey(todayKey, range === 'day' ? 1 : 2), timeZone);
+  const end = startOfLocalDay(
+    shiftDateKey(todayKey, range === 'day' ? 1 : 2),
+    timeZone,
+  );
 
   const byT = new Map<number, SeriesPoint>();
   for (let i = 0; i < series.points.length; i += 1) {
@@ -207,7 +222,13 @@ export function buildSeriesView(series: AirSeries, range: SeriesRange, now: Date
     for (let t = start; t < end; t += HOUR_MS) {
       const p = byT.get(t);
       const k = kindOf(t, nowHourStart);
-      points.push(p ? (p.kind === k ? p : { ...p, kind: k }) : emptyPoint(t, nowHourStart));
+      points.push(
+        p
+          ? p.kind === k
+            ? p
+            : { ...p, kind: k }
+          : emptyPoint(t, nowHourStart),
+      );
     }
   }
 
@@ -222,7 +243,9 @@ export function buildSeriesView(series: AirSeries, range: SeriesRange, now: Date
     ) {
       nowIndex = guess;
     } else {
-      const found = points.findIndex((p) => p.t <= nowMs && nowMs < p.t + HOUR_MS);
+      const found = points.findIndex(
+        (p) => p.t <= nowMs && nowMs < p.t + HOUR_MS,
+      );
       nowIndex = found >= 0 ? found : 0;
     }
   }
@@ -248,7 +271,11 @@ export function buildSeriesView(series: AirSeries, range: SeriesRange, now: Date
     const m = (a + b) / 2;
     if (m < bestMean) {
       bestMean = m;
-      bestWindow = { from: points[i].t, to: points[i + 1].t + HOUR_MS, meanAqi: Math.round(m) };
+      bestWindow = {
+        from: points[i].t,
+        to: points[i + 1].t + HOUR_MS,
+        meanAqi: Math.round(m),
+      };
     }
   }
 

@@ -32,7 +32,10 @@ const isRecent = (value: unknown): value is RecentPlace => {
 
 function dropLegacy(): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage.getItem(LEGACY_KEY) !== null) {
+    if (
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(LEGACY_KEY) !== null
+    ) {
       window.localStorage.removeItem(LEGACY_KEY);
     }
   } catch {
@@ -40,7 +43,10 @@ function dropLegacy(): void {
   }
 }
 
-const rawCache = new Map<RecentScope, { raw: string | null; value: RecentPlace[] }>();
+const rawCache = new Map<
+  RecentScope,
+  { raw: string | null; value: RecentPlace[] }
+>();
 
 export function readRecents(scope: RecentScope): RecentPlace[] {
   dropLegacy();
@@ -55,17 +61,27 @@ export function readRecents(scope: RecentScope): RecentPlace[] {
   const hit = rawCache.get(scope);
   if (hit && hit.raw === raw) return hit.value;
   const parsed = raw ? readStorage<unknown>(key, []) : [];
-  const value = Array.isArray(parsed) ? parsed.filter(isRecent).slice(0, MAX_RECENT) : [];
+  const value = Array.isArray(parsed)
+    ? parsed.filter(isRecent).slice(0, MAX_RECENT)
+    : [];
   rawCache.set(scope, { raw, value });
   return value;
 }
 
 const sameSpot = (a: RecentPlace, b: RecentPlace) =>
-  a.id === b.id || (Math.abs(a.latitude - b.latitude) < 0.001 && Math.abs(a.longitude - b.longitude) < 0.001);
+  a.id === b.id ||
+  (Math.abs(a.latitude - b.latitude) < 0.001 &&
+    Math.abs(a.longitude - b.longitude) < 0.001);
 
 /** Newest first, no repeats, at most MAX_RECENT. Returns the stored list. */
-export function addRecent(scope: RecentScope, place: RecentPlace): RecentPlace[] {
-  const next = [place, ...readRecents(scope).filter((p) => !sameSpot(p, place))].slice(0, MAX_RECENT);
+export function addRecent(
+  scope: RecentScope,
+  place: RecentPlace,
+): RecentPlace[] {
+  const next = [
+    place,
+    ...readRecents(scope).filter((p) => !sameSpot(p, place)),
+  ].slice(0, MAX_RECENT);
   writeStorage(recentKey(scope), next);
   return next;
 }

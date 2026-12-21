@@ -53,7 +53,9 @@ export function clearCorridorTileCache(): void {
   inFlightTileTemplate = null;
 }
 
-async function resolveTileTemplate(signal: AbortSignal): Promise<string | null> {
+async function resolveTileTemplate(
+  signal: AbortSignal,
+): Promise<string | null> {
   const now = Date.now();
   if (tileTemplateCache && now < tileTemplateCache.expiresAt) {
     return tileTemplateCache.value;
@@ -65,7 +67,9 @@ async function resolveTileTemplate(signal: AbortSignal): Promise<string | null> 
 
   const work = (async (): Promise<string | null> => {
     try {
-      const { response, payload } = await fetchJsonWithTimeout<{ tiles?: unknown }>(
+      const { response, payload } = await fetchJsonWithTimeout<{
+        tiles?: unknown;
+      }>(
         OPENFREEMAP_TILEJSON_URL,
         { headers: { accept: 'application/json' } },
         TILE_TIMEOUT_MS,

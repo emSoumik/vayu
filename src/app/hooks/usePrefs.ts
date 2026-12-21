@@ -41,7 +41,8 @@ export function parsePrefs(raw: string | null): Prefs {
       aqiAlerts: value?.aqiAlerts !== false,
       alertLevel: value?.alertLevel === 150 ? 150 : 100,
       sampleData: value?.sampleData === true,
-      homeTheme: HOME_THEMES.find((t) => t === value?.homeTheme) ?? DEFAULT_HOME_THEME,
+      homeTheme:
+        HOME_THEMES.find((t) => t === value?.homeTheme) ?? DEFAULT_HOME_THEME,
     };
   } catch {
     return DEFAULT_PREFS;

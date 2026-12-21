@@ -80,7 +80,12 @@ const VALID_ENV_SOURCES = new Set([
 ]);
 
 function isRatio(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1
+  );
 }
 
 function isNullableNonNegative(value: unknown): value is number | null {

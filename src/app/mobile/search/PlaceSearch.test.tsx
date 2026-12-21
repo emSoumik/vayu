@@ -19,13 +19,18 @@ describe('PlaceSearch scroll & row polish', () => {
       </LanguageProvider>,
     );
 
-    const scroller = container.querySelector<HTMLElement>('[data-place-search-scroll]');
+    const scroller = container.querySelector<HTMLElement>(
+      '[data-place-search-scroll]',
+    );
     expect(scroller).not.toBeNull();
     expect(scroller!.style.overflowX).toBe('hidden');
     expect(scroller!.style.overscrollBehaviorX).toBe('none');
     expect(scroller!.style.touchAction).toBe('pan-y pinch-zoom');
 
-    Object.defineProperty(scroller!, 'scrollLeft', { writable: true, value: 18 });
+    Object.defineProperty(scroller!, 'scrollLeft', {
+      writable: true,
+      value: 18,
+    });
     fireEvent.scroll(scroller!);
     expect(scroller!.scrollLeft).toBe(0);
 

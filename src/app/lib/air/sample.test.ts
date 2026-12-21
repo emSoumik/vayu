@@ -8,9 +8,13 @@ const now = new Date('2026-11-18T04:12:00Z');
 
 describe('sample history', () => {
   it('is deterministic for a place and time', () => {
-    expect(buildSampleHistory(bengaluru, now)).toEqual(buildSampleHistory(bengaluru, now));
+    expect(buildSampleHistory(bengaluru, now)).toEqual(
+      buildSampleHistory(bengaluru, now),
+    );
     const other = buildSampleHistory({ latitude: 48.85, longitude: 2.35 }, now);
-    expect(other.hourly.map((p) => p.usAqi)).not.toEqual(buildSampleHistory(bengaluru, now).hourly.map((p) => p.usAqi));
+    expect(other.hourly.map((p) => p.usAqi)).not.toEqual(
+      buildSampleHistory(bengaluru, now).hourly.map((p) => p.usAqi),
+    );
   });
 
   it('covers six days back, today and two days ahead in the place zone', () => {
@@ -24,13 +28,24 @@ describe('sample history', () => {
     expect(h.today[0].time).toBe('2026-11-18T00:00');
     // The Trends tab sees seven days ending today, never the forecast days.
     expect(h.days.map((d) => d.date)).toEqual([
-      '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18',
+      '2026-11-12',
+      '2026-11-13',
+      '2026-11-14',
+      '2026-11-15',
+      '2026-11-16',
+      '2026-11-17',
+      '2026-11-18',
     ]);
-    expect(h.days.every((d) => d.meanAqi != null && d.sampleCount === 24)).toBe(true);
+    expect(h.days.every((d) => d.meanAqi != null && d.sampleCount === 24)).toBe(
+      true,
+    );
   });
 
   it('uses the place zone when known (Los Angeles)', () => {
-    const la = buildSampleHistory({ ...bengaluru, timeZone: 'America/Los_Angeles' }, now);
+    const la = buildSampleHistory(
+      { ...bengaluru, timeZone: 'America/Los_Angeles' },
+      now,
+    );
     expect(la.timeZone).toBe('America/Los_Angeles');
     // 04:12 UTC on the 18th is still the evening of the 17th there.
     expect(la.today[0].time).toBe('2026-11-17T00:00');
@@ -40,14 +55,19 @@ describe('sample history', () => {
   it('has morning and evening rush peaks and a quieter afternoon', () => {
     const h = buildSampleHistory(bengaluru, now);
     const avg = (hour: number) => {
-      const xs = h.hourly.filter((p) => Number(p.time.slice(11, 13)) === hour).map((p) => p.pm25 as number);
+      const xs = h.hourly
+        .filter((p) => Number(p.time.slice(11, 13)) === hour)
+        .map((p) => p.pm25 as number);
       return xs.reduce((a, b) => a + b, 0) / xs.length;
     };
     expect(avg(8)).toBeGreaterThan(avg(11));
     expect(avg(19)).toBeGreaterThan(avg(14));
     expect(avg(19)).toBeGreaterThan(avg(3));
     // Ozone peaks mid-afternoon.
-    const o3 = (hour: number) => h.hourly.filter((p) => Number(p.time.slice(11, 13)) === hour).reduce((a, p) => a + (p.o3 as number), 0);
+    const o3 = (hour: number) =>
+      h.hourly
+        .filter((p) => Number(p.time.slice(11, 13)) === hour)
+        .reduce((a, p) => a + (p.o3 as number), 0);
     expect(o3(14)).toBeGreaterThan(o3(3));
   });
 
@@ -72,17 +92,27 @@ describe('sample history', () => {
     const series = buildAirSeries(buildSampleHistory(bengaluru, now), now);
     expect(series.source).toBe('sample');
     const view = buildSeriesView(series, '3d', now);
-    expect(view.points.every((p) => p.aqi != null && p.driver != null)).toBe(true);
+    expect(view.points.every((p) => p.aqi != null && p.driver != null)).toBe(
+      true,
+    );
     expect(view.bestWindow).not.toBeNull();
     expect(view.runs.length).toBeGreaterThan(0);
     const day = buildSeriesView(series, 'day', now);
     expect(day.points).toHaveLength(24);
-    expect(day.points[0].t).toBe(startOfLocalDay(localDateKey(now.getTime(), 'Asia/Kolkata'), 'Asia/Kolkata'));
+    expect(day.points[0].t).toBe(
+      startOfLocalDay(
+        localDateKey(now.getTime(), 'Asia/Kolkata'),
+        'Asia/Kolkata',
+      ),
+    );
   });
 
   it('handles a daylight-saving day without gaps (Los Angeles, 1 November 2026)', () => {
     const at = new Date('2026-11-01T20:00:00Z');
-    const series = buildAirSeries(buildSampleHistory({ ...bengaluru, timeZone: 'America/Los_Angeles' }, at), at);
+    const series = buildAirSeries(
+      buildSampleHistory({ ...bengaluru, timeZone: 'America/Los_Angeles' }, at),
+      at,
+    );
     const view = buildSeriesView(series, 'day', at);
     expect(view.points).toHaveLength(25);
     expect(view.points.every((p) => p.aqi != null)).toBe(true);

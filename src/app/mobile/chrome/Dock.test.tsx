@@ -36,15 +36,26 @@ describe('Dock', () => {
 
     const tablist = screen.getByRole('tablist');
     const tabs = within(tablist).getAllByRole('tab');
-    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Today', 'Routes', 'Trends', 'You']);
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual([
+      'Today',
+      'Routes',
+      'Trends',
+      'You',
+    ]);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(tabs[0]).toHaveAttribute('tabindex', '0');
     expect(tabs[1]).toHaveAttribute('tabindex', '-1');
     expect(tablist.querySelector('.app-dock-capsule')).not.toBeNull();
 
     await user.click(screen.getByRole('tab', { name: 'Trends' }));
-    expect(screen.getByRole('tab', { name: 'Trends' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Trends' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 
   it('supports roving keyboard navigation with ArrowRight, ArrowLeft, Home, and End', async () => {
@@ -62,16 +73,28 @@ describe('Dock', () => {
     expect(routes).toHaveFocus();
 
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'You' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'You' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('tab', { name: 'You' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'You' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     await user.keyboard('{Home}');
-    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(onIntent).toHaveBeenCalledWith('routes');
   });
 

@@ -81,7 +81,9 @@ export function PhoneStage() {
           // solid block below it; see chrome/under.ts). Clipped sideways only, for the tab slides.
           // Everywhere else fixed: Chrome on Android sizes an absolute root to its full layout height, which runs under its own bottom
           // toolbar and hid the dock there, while a fixed box is kept inside the visible area as Chrome's bars come and go.
-          ...(UNDER > 0 ? { position: 'absolute', overflowX: 'clip' } : { position: 'fixed', overflow: 'hidden' }),
+          ...(UNDER > 0
+            ? { position: 'absolute', overflowX: 'clip' }
+            : { position: 'fixed', overflow: 'hidden' }),
           inset: 0,
           overscrollBehavior: 'none',
         }}

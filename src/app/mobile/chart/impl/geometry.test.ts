@@ -25,10 +25,15 @@ import {
   type Box,
 } from './geometry';
 
-const xsOf = (n: number, step = 10) => Array.from({ length: n }, (_, k) => k * step);
+const xsOf = (n: number, step = 10) =>
+  Array.from({ length: n }, (_, k) => k * step);
 
 /** Sample the cubic bezier of a segment at t. */
-const bez = (a: number, b: number, c: number, d: number, t: number) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+const bez = (a: number, b: number, c: number, d: number, t: number) =>
+  (1 - t) ** 3 * a +
+  3 * (1 - t) ** 2 * t * b +
+  3 * (1 - t) * t * t * c +
+  t ** 3 * d;
 
 describe('monotone curve', () => {
   it('never overshoots between neighbouring values', () => {
@@ -242,7 +247,15 @@ describe('ribbon', () => {
 
 describe('label ladders', () => {
   const bounds: Box = { x: 0, y: 0, w: 200, h: 100 };
-  const row = (w: number) => ({ w, h: 15, candidates: [{ x: 0, y: 2 }, { x: 60, y: 2 }, { x: 130, y: 2 }] });
+  const row = (w: number) => ({
+    w,
+    h: 15,
+    candidates: [
+      { x: 0, y: 2 },
+      { x: 60, y: 2 },
+      { x: 130, y: 2 },
+    ],
+  });
 
   it('falls back to the shorter text when the long one fits nowhere', () => {
     const r = placeBest([{ id: 'a', options: [row(260), row(80)] }], bounds);
@@ -251,15 +264,43 @@ describe('label ladders', () => {
 
   it('keeps clear of a hairline, and only a label that may cross does', () => {
     const line: Box = { x: 90, y: 0, w: 2, h: 100 };
-    const wide = { w: 150, h: 15, candidates: [{ x: 20, y: 2 }, { x: 40, y: 2 }] };
-    expect(placeBest([{ id: 'a', options: [wide] }], bounds, [], [line]).a).toBeNull();
-    const crossing = placeBest([{ id: 'a', options: [wide], crossSoft: true }], bounds, [], [line]);
+    const wide = {
+      w: 150,
+      h: 15,
+      candidates: [
+        { x: 20, y: 2 },
+        { x: 40, y: 2 },
+      ],
+    };
+    expect(
+      placeBest([{ id: 'a', options: [wide] }], bounds, [], [line]).a,
+    ).toBeNull();
+    const crossing = placeBest(
+      [{ id: 'a', options: [wide], crossSoft: true }],
+      bounds,
+      [],
+      [line],
+    );
     expect(crossing.a?.x).toBe(20);
   });
 
   it('prefers a shorter text that clears the hairline over the long one that crosses it', () => {
     const line: Box = { x: 90, y: 0, w: 2, h: 100 };
-    const r = placeBest([{ id: 'a', options: [{ w: 150, h: 15, candidates: [{ x: 20, y: 2 }] }, { w: 60, h: 15, candidates: [{ x: 20, y: 2 }] }], crossSoft: true }], bounds, [], [line]);
+    const r = placeBest(
+      [
+        {
+          id: 'a',
+          options: [
+            { w: 150, h: 15, candidates: [{ x: 20, y: 2 }] },
+            { w: 60, h: 15, candidates: [{ x: 20, y: 2 }] },
+          ],
+          crossSoft: true,
+        },
+      ],
+      bounds,
+      [],
+      [line],
+    );
     expect(r.a?.option).toBe(1);
   });
 
@@ -282,15 +323,26 @@ describe('label that ignores the soft boxes', () => {
   it('takes the spot beside its column even where a hairline runs through it', () => {
     const bounds = { x: 0, y: 0, w: 200, h: 100 };
     const hairline = [{ x: 120, y: 0, w: 2, h: 100 }];
-    const spec = { id: 'best', options: [{ w: 60, h: 14, candidates: [{ x: 100, y: 10 }] }] };
+    const spec = {
+      id: 'best',
+      options: [{ w: 60, h: 14, candidates: [{ x: 100, y: 10 }] }],
+    };
     expect(placeBest([spec], bounds, [], hairline)['best']).toBeNull();
-    expect(placeBest([{ ...spec, ignoreSoft: true }], bounds, [], hairline)['best']).toEqual({ x: 100, y: 10, option: 0 });
+    expect(
+      placeBest([{ ...spec, ignoreSoft: true }], bounds, [], hairline)['best'],
+    ).toEqual({ x: 100, y: 10, option: 0 });
   });
 
   it('still keeps off hard boxes', () => {
     const bounds = { x: 0, y: 0, w: 200, h: 100 };
-    const spec = { id: 'best', ignoreSoft: true, options: [{ w: 60, h: 14, candidates: [{ x: 100, y: 10 }] }] };
-    expect(placeBest([spec], bounds, [{ x: 110, y: 8, w: 20, h: 20 }], [])['best']).toBeNull();
+    const spec = {
+      id: 'best',
+      ignoreSoft: true,
+      options: [{ w: 60, h: 14, candidates: [{ x: 100, y: 10 }] }],
+    };
+    expect(
+      placeBest([spec], bounds, [{ x: 110, y: 8, w: 20, h: 20 }], [])['best'],
+    ).toBeNull();
   });
 });
 
@@ -298,7 +350,12 @@ describe('label placement', () => {
   const bounds: Box = { x: 0, y: 0, w: 300, h: 200 };
 
   it('puts a label on its preferred side when free', () => {
-    const spec = { id: 'peak', w: 80, h: 16, candidates: aroundDot(150, 100, 80, 16, 8, 'above') };
+    const spec = {
+      id: 'peak',
+      w: 80,
+      h: 16,
+      candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
+    };
     const r = placeLabels([spec], bounds);
     expect(r.peak).toEqual({ x: 110, y: 76 });
   });
@@ -307,7 +364,11 @@ describe('label placement', () => {
     const wall: Box = { x: 90, y: 60, w: 40, h: 60 }; // clips the left half of a centred label
     const cands = aroundDot(150, 100, 80, 16, 8, 'above', false);
     expect(cands.every((c) => c.y === 76)).toBe(true);
-    const r = placeLabels([{ id: 'a', w: 80, h: 16, candidates: cands }], bounds, [wall]);
+    const r = placeLabels(
+      [{ id: 'a', w: 80, h: 16, candidates: cands }],
+      bounds,
+      [wall],
+    );
     expect(r.a).not.toBeNull();
     expect(intersects({ ...r.a!, w: 80, h: 16 }, wall, 3)).toBe(false);
     // the dot (x 150) is still within the label span, with a margin
@@ -316,35 +377,86 @@ describe('label placement', () => {
   });
 
   it('only tries the other side when asked', () => {
-    expect(aroundDot(150, 100, 80, 16, 8, 'above', false).every((c) => c.y < 100)).toBe(true);
-    expect(aroundDot(150, 100, 80, 16, 8, 'above', true).some((c) => c.y > 100)).toBe(true);
+    expect(
+      aroundDot(150, 100, 80, 16, 8, 'above', false).every((c) => c.y < 100),
+    ).toBe(true);
+    expect(
+      aroundDot(150, 100, 80, 16, 8, 'above', true).some((c) => c.y > 100),
+    ).toBe(true);
   });
 
   it('clamps inside the bounds near the edges', () => {
-    const left = placeLabels([{ id: 'a', w: 80, h: 16, candidates: aroundDot(5, 100, 80, 16, 8, 'above') }], bounds);
+    const left = placeLabels(
+      [
+        {
+          id: 'a',
+          w: 80,
+          h: 16,
+          candidates: aroundDot(5, 100, 80, 16, 8, 'above'),
+        },
+      ],
+      bounds,
+    );
     expect(left.a?.x).toBe(0);
-    const right = placeLabels([{ id: 'a', w: 80, h: 16, candidates: aroundDot(298, 100, 80, 16, 8, 'above') }], bounds);
+    const right = placeLabels(
+      [
+        {
+          id: 'a',
+          w: 80,
+          h: 16,
+          candidates: aroundDot(298, 100, 80, 16, 8, 'above'),
+        },
+      ],
+      bounds,
+    );
     expect(right.a!.x + 80).toBeLessThanOrEqual(300);
   });
 
   it('flips below when there is no room above', () => {
-    const r = placeLabels([{ id: 'a', w: 80, h: 16, candidates: aroundDot(150, 10, 80, 16, 8, 'above') }], bounds);
+    const r = placeLabels(
+      [
+        {
+          id: 'a',
+          w: 80,
+          h: 16,
+          candidates: aroundDot(150, 10, 80, 16, 8, 'above'),
+        },
+      ],
+      bounds,
+    );
     expect(r.a!.y).toBeGreaterThan(10);
   });
 
   it('never overlaps an earlier label or an obstacle; drops a label that cannot fit', () => {
     const obstacle: Box = { x: 100, y: 70, w: 100, h: 20 };
     const specs = [
-      { id: 'one', w: 80, h: 16, candidates: aroundDot(150, 100, 80, 16, 8, 'above') },
-      { id: 'two', w: 80, h: 16, candidates: aroundDot(150, 100, 80, 16, 8, 'above') },
+      {
+        id: 'one',
+        w: 80,
+        h: 16,
+        candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
+      },
+      {
+        id: 'two',
+        w: 80,
+        h: 16,
+        candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
+      },
     ];
     const r = placeLabels(specs, bounds, [obstacle]);
-    const boxes = (['one', 'two'] as const).map((id) => (r[id] ? { ...r[id]!, w: 80, h: 16 } : null));
-    for (const b of boxes) if (b) expect(intersects(b, obstacle, 3)).toBe(false);
-    if (boxes[0] && boxes[1]) expect(intersects(boxes[0], boxes[1], 3)).toBe(false);
+    const boxes = (['one', 'two'] as const).map((id) =>
+      r[id] ? { ...r[id]!, w: 80, h: 16 } : null,
+    );
+    for (const b of boxes)
+      if (b) expect(intersects(b, obstacle, 3)).toBe(false);
+    if (boxes[0] && boxes[1])
+      expect(intersects(boxes[0], boxes[1], 3)).toBe(false);
 
     const tight: Box = { x: 0, y: 0, w: 60, h: 40 };
-    const none = placeLabels([{ id: 'x', w: 80, h: 16, candidates: [{ x: 0, y: 0 }] }], tight);
+    const none = placeLabels(
+      [{ id: 'x', w: 80, h: 16, candidates: [{ x: 0, y: 0 }] }],
+      tight,
+    );
     expect(none.x).toBeNull();
   });
 });
@@ -362,7 +474,8 @@ describe('plot scale and line colours', () => {
       const [r, g, b] = css.match(/\d+/g)!.map(Number);
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    for (const aqi of [20, 80, 120, 180, 250, 400]) expect(lum(bandInk(aqi))).toBeLessThan(lum(bandInk(aqi, 0)));
+    for (const aqi of [20, 80, 120, 180, 250, 400])
+      expect(lum(bandInk(aqi))).toBeLessThan(lum(bandInk(aqi, 0)));
     expect(bandInk(80, 0)).toBe('rgb(233,212,90)');
   });
 
@@ -385,9 +498,17 @@ describe('curve boxes', () => {
     // every sample of the curve lies inside some box
     for (const s of segs) {
       for (let t = 0; t <= 1; t += 0.02) {
-        const x = (1 - t) ** 3 * s.x0 + 3 * (1 - t) ** 2 * t * s.c1x + 3 * (1 - t) * t * t * s.c2x + t ** 3 * s.x1;
+        const x =
+          (1 - t) ** 3 * s.x0 +
+          3 * (1 - t) ** 2 * t * s.c1x +
+          3 * (1 - t) * t * t * s.c2x +
+          t ** 3 * s.x1;
         const y = bez(s.y0, s.c1y, s.c2y, s.y1, t);
-        expect(boxes.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)).toBe(true);
+        expect(
+          boxes.some(
+            (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h,
+          ),
+        ).toBe(true);
       }
     }
     expect(boxes[0]).toEqual({ x: xs[0] - 3, y: 30 - 3, w: 6, h: 6 });

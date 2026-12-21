@@ -21,16 +21,16 @@ navigation service.
 
 ## Highlights
 
-|                      |                                                                                                                                                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Today**            | Current US AQI as one large number on a sky that takes the colour of the air, an hour dial, a plain sentence on what comes next, what to do now, the day's air curve and the pollutants against guide values.                                  |
-| **Home theme**       | Three skies for Today (Calm, Bloom, Horizon), chosen in You > Home theme. Tap one to try it on the real Today screen, then Choose or Cancel. A toast offers Undo for six seconds. Saved on the device.                                         |
+|                      |                                                                                                                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Today**            | Current US AQI as one large number on a sky that takes the colour of the air, an hour dial, a plain sentence on what comes next, what to do now, the day's air curve and the pollutants against guide values.                             |
+| **Home theme**       | Three skies for Today (Calm, Bloom, Horizon), chosen in You > Home theme. Tap one to try it on the real Today screen, then Choose or Cancel. A toast offers Undo for six seconds. Saved on the device.                                    |
 | **Routes**           | Up to three real road routes (walk or cycle) from OpenRouteService, each rated by PM2.5 from official CPCB monitors where fresh, filled by Open-Meteo modelling where not. Coloured route segments and monitor markers on a MapLibre map. |
-| **Trends**           | 24-hour curve and 7-day bars from hourly modelled data, with the same provenance labels.                                                                                                                                                       |
-| **Watch**            | An Apple Watch and Galaxy Watch companion (`#/watch`) driven by the same live data and the route you send from your phone.                                                                                                                     |
-| **Honest by design** | Observed, modelled, cached, offline, demo and unrated states are all visible. Health-sensor tiles have no data source and are tagged _Sample_.                                                                                                 |
-| **Bilingual**        | English with Hindi or Kannada secondary labels, persisted per device.                                                                                                                                                                          |
-| **Installable PWA**  | Offline shell, cached last-known air, install prompt.                                                                                                                                                                                          |
+| **Trends**           | 24-hour curve and 7-day bars from hourly modelled data, with the same provenance labels.                                                                                                                                                  |
+| **Watch**            | An Apple Watch and Galaxy Watch companion (`#/watch`) driven by the same live data and the route you send from your phone.                                                                                                                |
+| **Honest by design** | Observed, modelled, cached, offline, demo and unrated states are all visible. Health-sensor tiles have no data source and are tagged _Sample_.                                                                                            |
+| **Bilingual**        | English with Hindi or Kannada secondary labels, persisted per device.                                                                                                                                                                     |
+| **Installable PWA**  | Offline shell, cached last-known air, install prompt.                                                                                                                                                                                     |
 
 ## Design
 
@@ -106,18 +106,18 @@ Home theme).
 
 ## Scripts
 
-| Command                           | What it does                                     |
-| --------------------------------- | ------------------------------------------------ |
-| `npm run dev`                     | Wrangler Functions (:8788) plus Vite (:5173)     |
-| `npm run dev:web`                 | Vite only (no `/api`)                            |
-| `npm run dev:api`                 | Functions (:8788) plus a second Vite on :5199    |
-| `npm run build` / `preview`       | Production build to `dist/` and static preview   |
-| `npm run typecheck`               | `tsc --noEmit` (strict)                          |
-| `npm run lint` / `lint:fix`       | ESLint                                           |
-| `npm run format` / `format:check` | Prettier                                         |
-| `npm run test:run`                | Vitest (jsdom), ~230 tests                       |
-| `npm run test:e2e`                | Playwright (run `npx playwright install` once)   |
-| `npm run verify`                  | typecheck, lint, tests and build in one go       |
+| Command                           | What it does                                   |
+| --------------------------------- | ---------------------------------------------- |
+| `npm run dev`                     | Wrangler Functions (:8788) plus Vite (:5173)   |
+| `npm run dev:web`                 | Vite only (no `/api`)                          |
+| `npm run dev:api`                 | Functions (:8788) plus a second Vite on :5199  |
+| `npm run build` / `preview`       | Production build to `dist/` and static preview |
+| `npm run typecheck`               | `tsc --noEmit` (strict)                        |
+| `npm run lint` / `lint:fix`       | ESLint                                         |
+| `npm run format` / `format:check` | Prettier                                       |
+| `npm run test:run`                | Vitest (jsdom), ~230 tests                     |
+| `npm run test:e2e`                | Playwright (run `npx playwright install` once) |
+| `npm run verify`                  | typecheck, lint, tests and build in one go     |
 
 ## Project structure
 

@@ -35,26 +35,38 @@ export function tickAlpha(d: number, hour: boolean): number {
 }
 
 /** Screen x of tick `i` (quarter index, 0..95) when `pos` sits under the needle at `cx`. */
-export const tickX = (i: number, pos: number, cx: number) => cx + (i / 4 - pos) * PITCH;
+export const tickX = (i: number, pos: number, cx: number) =>
+  cx + (i / 4 - pos) * PITCH;
 
 /** The (float) hour at screen x. */
-export const posAtX = (x: number, pos: number, cx: number) => pos + (x - cx) / PITCH;
+export const posAtX = (x: number, pos: number, cx: number) =>
+  pos + (x - cx) / PITCH;
 
 /** The whole hour a tap at screen x lands on, kept on the ruler. */
-export const hourAtX = (x: number, pos: number, cx: number) => Math.min(LAST, Math.max(0, Math.round(posAtX(x, pos, cx))));
+export const hourAtX = (x: number, pos: number, cx: number) =>
+  Math.min(LAST, Math.max(0, Math.round(posAtX(x, pos, cx))));
 
 /** First and last tick index visible in a `width` px wide ruler (plus a tick of margin each side), clamped to the ruler. */
 export function visibleTicks(pos: number, width: number): [number, number] {
   const half = width / 2 / QUARTER;
   const c = pos * 4;
-  return [Math.max(0, Math.floor(c - half) - 1), Math.min(TICKS - 1, Math.ceil(c + half) + 1)];
+  return [
+    Math.max(0, Math.floor(c - half) - 1),
+    Math.min(TICKS - 1, Math.ceil(c + half) + 1),
+  ];
 }
 
 /** Which way the readout rolls when the value goes from `prev` to `next`: 1 = new digits come up from below (value grew), -1 = down from above, 0 = no change. */
-export const rollDir = (prev: number, next: number): 1 | -1 | 0 => (next > prev ? 1 : next < prev ? -1 : 0);
+export const rollDir = (prev: number, next: number): 1 | -1 | 0 =>
+  next > prev ? 1 : next < prev ? -1 : 0;
 
 /** The readout: "Now" on the current hour, else the clock label. */
-export const readoutText = (h: number, nowHour: number, nowWord: string, label: (h: number) => string) => (h === nowHour ? nowWord : label(h));
+export const readoutText = (
+  h: number,
+  nowHour: number,
+  nowWord: string,
+  label: (h: number) => string,
+) => (h === nowHour ? nowWord : label(h));
 
 export interface Glyph {
   /** Stable key, counted from the right so the units place keeps its slot when the label grows or shrinks ("9 am" → "10 am"). */
@@ -74,14 +86,19 @@ export function glyphs(text: string, isNow: boolean): Glyph[] {
     if (!digit && last && !last.digit) last.text += ch;
     else parts.push({ text: ch, digit });
   }
-  return parts.map((p, i) => ({ ...p, key: (p.digit ? 'd' : 's') + (parts.length - i) }));
+  return parts.map((p, i) => ({
+    ...p,
+    key: (p.digit ? 'd' : 's') + (parts.length - i),
+  }));
 }
 
 /** Pill text colour against the pill fill (the sky ink): near-black on a light ink, white on a dark one. `ink` is `#rrggbb` or a computed `rgb(…)`. */
 export function onInk(ink: string, dark: string, light = '#FFFFFF'): string {
   const c = ink.trim();
   const hex = /^#([0-9a-f]{6})$/i.exec(c);
-  const m = hex ? [0, 2, 4].map((i) => String(parseInt(hex[1].slice(i, i + 2), 16))) : c.match(/[\d.]+/g);
+  const m = hex
+    ? [0, 2, 4].map((i) => String(parseInt(hex[1].slice(i, i + 2), 16)))
+    : c.match(/[\d.]+/g);
   if (!m || m.length < 3) return light;
   const [r, g, b] = m.slice(0, 3).map(Number);
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;

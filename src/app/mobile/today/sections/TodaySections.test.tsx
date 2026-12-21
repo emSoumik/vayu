@@ -25,7 +25,17 @@ const props = (over: Partial<BottomProps> = {}): BottomProps => ({
 
 beforeAll(() => {
   // The tiles and bars draw on scroll-into-view; jsdom has no IntersectionObserver.
-  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    },
+  );
 });
 
 describe('variant U', () => {
@@ -38,7 +48,9 @@ describe('variant U', () => {
 
   it('shows no details row when nothing can open Trends', () => {
     render(<U {...props()} />);
-    expect(screen.queryByRole('button', { name: 'Trends and details' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Trends and details' }),
+    ).toBeNull();
   });
 
   it('keeps the chosen range and switches it from the home screen', () => {

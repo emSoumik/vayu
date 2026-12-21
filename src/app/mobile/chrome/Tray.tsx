@@ -2,17 +2,49 @@
  * Every layer rises from the bottom; dragging any layer down (distance or flick) goes back one level. Stacked layers are visibly taller (56/70/82%);
  * the layer below scales back and dims. Base layer has a close X; deeper layers have a Back chevron.
  * Focus moves into the top layer and returns to the trigger on close; the covered layer and the screen behind are inert. */
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'motion/react';
 import { ChevronLeft, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { elementScale } from '../measure';
 import { velocityOf, type Sample } from '../routes/sheetMath';
-import { handleSheetKeyDown, shouldDismissSheet, useCoveredBottom, useSheetModal } from './sheetDialog';
+import {
+  handleSheetKeyDown,
+  shouldDismissSheet,
+  useCoveredBottom,
+  useSheetModal,
+} from './sheetDialog';
 import { OverlayCtx } from './overlayContext';
 import { readUnder } from './under';
-import { DUR, EASE_DRAWER, PRESS, PRESS_T, SHEET, SP, COLORS, bodyStyle, displayStyle } from '../theme';
+import {
+  DUR,
+  EASE_DRAWER,
+  PRESS,
+  PRESS_T,
+  SHEET,
+  SP,
+  COLORS,
+  bodyStyle,
+  displayStyle,
+} from '../theme';
 
 export function Overlay({ children }: { children: ReactNode }) {
   const root = useContext(OverlayCtx);
@@ -55,7 +87,9 @@ export function Tray({
   const deeper = level > 0;
   const covered = depth > 0;
   const coveredBottom = useCoveredBottom(open && !covered, panel);
-  const [overlayH, setOverlayH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 852));
+  const [overlayH, setOverlayH] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 852,
+  );
   const [under, setUnder] = useState(0);
   const [scrolled, setScrolled] = useState(false);
 
@@ -64,7 +98,11 @@ export function Tray({
     if (!el) return;
     const read = () => {
       const u = readUnder(el);
-      const h = el.clientHeight ? el.clientHeight - u : typeof window !== 'undefined' ? window.innerHeight : 852;
+      const h = el.clientHeight
+        ? el.clientHeight - u
+        : typeof window !== 'undefined'
+          ? window.innerHeight
+          : 852;
       setUnder(u);
       setOverlayH(h);
     };
@@ -142,10 +180,19 @@ export function Tray({
       active = null;
       if (g.owner !== 'sheet') return;
       const v = e.type === 'touchcancel' ? 0 : velocityOf(g.samples);
-      if (e.type !== 'touchcancel' && shouldDismissSheet(dragY.get(), v, effectiveH)) {
+      if (
+        e.type !== 'touchcancel' &&
+        shouldDismissSheet(dragY.get(), v, effectiveH)
+      ) {
         onClose();
       } else {
-        animate(dragY, 0, { type: 'spring', stiffness: 420, damping: 41, mass: 1, velocity: v });
+        animate(dragY, 0, {
+          type: 'spring',
+          stiffness: 420,
+          damping: 41,
+          mass: 1,
+          velocity: v,
+        });
       }
     };
 
@@ -161,7 +208,12 @@ export function Tray({
     };
   }, [open, covered, reduce, dragY, effectiveH, onClose]);
 
-  const out = reduce ? { opacity: 0 } : { y: effectiveH + under, transition: { duration: DUR.sheetOut, ease: EASE_DRAWER } };
+  const out = reduce
+    ? { opacity: 0 }
+    : {
+        y: effectiveH + under,
+        transition: { duration: DUR.sheetOut, ease: EASE_DRAWER },
+      };
   return (
     <AnimatePresence>
       {open && (
@@ -169,15 +221,34 @@ export function Tray({
           <motion.div
             key="dim-wrap"
             aria-hidden="true"
-            style={{ position: 'absolute', inset: 0, zIndex: z, pointerEvents: 'none', opacity: reduce ? 1 : dragDim }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: z,
+              pointerEvents: 'none',
+              opacity: reduce ? 1 : dragDim,
+            }}
           >
             <motion.div
               key="dim"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: DUR.sheetIn, ease: EASE_DRAWER } }}
-              exit={{ opacity: 0, transition: { duration: DUR.sheetOut, ease: EASE_DRAWER } }}
+              animate={{
+                opacity: 1,
+                transition: { duration: DUR.sheetIn, ease: EASE_DRAWER },
+              }}
+              exit={{
+                opacity: 0,
+                transition: { duration: DUR.sheetOut, ease: EASE_DRAWER },
+              }}
               onClick={onClose}
-              style={{ position: 'absolute', inset: 0, pointerEvents: covered ? 'none' : 'auto', background: deeper ? 'rgba(16,22,43,0.08)' : 'rgba(16,22,43,0.2)' }}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: covered ? 'none' : 'auto',
+                background: deeper
+                  ? 'rgba(16,22,43,0.08)'
+                  : 'rgba(16,22,43,0.2)',
+              }}
             />
           </motion.div>
           <motion.div
@@ -195,10 +266,22 @@ export function Tray({
             dragElastic={{ top: 0.15, bottom: 0 }}
             dragSnapToOrigin
             onDragEnd={(_, info) => {
-              if (shouldDismissSheet(info.offset.y, info.velocity.y, effectiveH)) onClose();
+              if (
+                shouldDismissSheet(info.offset.y, info.velocity.y, effectiveH)
+              )
+                onClose();
             }}
             initial={reduce ? { opacity: 0 } : { y: effectiveH + under }}
-            animate={reduce ? { opacity: 1 } : { y: 0, scale: 1 - 0.04 * depth, opacity: covered ? 0.6 : 1, transition: { duration: DUR.sheetIn, ease: EASE_DRAWER } }}
+            animate={
+              reduce
+                ? { opacity: 1 }
+                : {
+                    y: 0,
+                    scale: 1 - 0.04 * depth,
+                    opacity: covered ? 0.6 : 1,
+                    transition: { duration: DUR.sheetIn, ease: EASE_DRAWER },
+                  }
+            }
             exit={out}
             style={{
               position: 'absolute',
@@ -210,14 +293,18 @@ export function Tray({
               height: effectiveH + under,
               maxWidth: 560,
               marginInline: 'auto',
-              maxHeight: coveredBottom > 0 ? 'calc(100% - var(--vw-edge-top, 12px) - 8px)' : 'calc(100% - var(--vw-top, 24px))',
+              maxHeight:
+                coveredBottom > 0
+                  ? 'calc(100% - var(--vw-edge-top, 12px) - 8px)'
+                  : 'calc(100% - var(--vw-top, 24px))',
               y: reduce ? undefined : dragY,
               transformOrigin: 'top center',
               pointerEvents: covered ? 'none' : 'auto',
               display: 'flex',
               flexDirection: 'column',
               ...SHEET.surface,
-              borderRadius: 'var(--vw-r-sheet, 32px) var(--vw-r-sheet, 32px) 0 0',
+              borderRadius:
+                'var(--vw-r-sheet, 32px) var(--vw-r-sheet, 32px) 0 0',
               border: 'none',
               boxShadow: 'none',
               outline: 'none',
@@ -225,26 +312,98 @@ export function Tray({
               ...bodyStyle(lang),
             }}
           >
-            <div onPointerDown={(e) => drag.start(e)} style={{ touchAction: 'none', flexShrink: 0, cursor: 'grab' }}>
-              <div aria-hidden="true" style={{ display: 'grid', placeItems: 'center', height: SHEET.handleZone }}>
+            <div
+              onPointerDown={(e) => drag.start(e)}
+              style={{ touchAction: 'none', flexShrink: 0, cursor: 'grab' }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  height: SHEET.handleZone,
+                }}
+              >
                 <span style={SHEET.handle} />
               </div>
-              <header style={{ display: 'flex', alignItems: 'center', gap: SP.sm, padding: `0 ${SP.md}px ${SP.sm}px ${deeper ? SP.sm : SHEET.padX}px` }}>
+              <header
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: SP.sm,
+                  padding: `0 ${SP.md}px ${SP.sm}px ${deeper ? SP.sm : SHEET.padX}px`,
+                }}
+              >
                 {deeper && (
-                  <motion.button type="button" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label={s('v4Back')} whileTap={{ scale: PRESS }} transition={PRESS_T} className="app-focus" style={iconBtn}>
-                    <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <motion.button
+                    type="button"
+                    onClick={onClose}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label={s('v4Back')}
+                    whileTap={{ scale: PRESS }}
+                    transition={PRESS_T}
+                    className="app-focus"
+                    style={iconBtn}
+                  >
+                    <ChevronLeft
+                      size={20}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </motion.button>
                 )}
-                <h2 id={titleId} style={{ margin: 0, flex: 1, minWidth: 0, ...displayStyle(lang, SHEET.titleSize), textWrap: 'balance' }}>{title}</h2>
+                <h2
+                  id={titleId}
+                  style={{
+                    margin: 0,
+                    flex: 1,
+                    minWidth: 0,
+                    ...displayStyle(lang, SHEET.titleSize),
+                    textWrap: 'balance',
+                  }}
+                >
+                  {title}
+                </h2>
                 {!deeper && (
-                  <motion.button type="button" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label={s('close')} whileTap={{ scale: PRESS }} transition={PRESS_T} className="app-focus" style={iconBtn}>
+                  <motion.button
+                    type="button"
+                    onClick={onClose}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label={s('close')}
+                    whileTap={{ scale: PRESS }}
+                    transition={PRESS_T}
+                    className="app-focus"
+                    style={iconBtn}
+                  >
                     <X size={18} strokeWidth={1.75} aria-hidden="true" />
                   </motion.button>
                 )}
               </header>
             </div>
-            <span aria-hidden="true" style={{ flex: 'none', height: 0, position: 'relative', zIndex: 1, pointerEvents: 'none' }}>
-              <span style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'var(--border-hairline, 1px)', background: COLORS.hairline, opacity: scrolled ? 1 : 0, transition: reduce ? 'none' : 'opacity 160ms cubic-bezier(0.23,1,0.32,1)' }} />
+            <span
+              aria-hidden="true"
+              style={{
+                flex: 'none',
+                height: 0,
+                position: 'relative',
+                zIndex: 1,
+                pointerEvents: 'none',
+              }}
+            >
+              <span
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 'var(--border-hairline, 1px)',
+                  background: COLORS.hairline,
+                  opacity: scrolled ? 1 : 0,
+                  transition: reduce
+                    ? 'none'
+                    : 'opacity 160ms cubic-bezier(0.23,1,0.32,1)',
+                }}
+              />
             </span>
             <div
               ref={bodyRef}
@@ -268,7 +427,17 @@ export function Tray({
             >
               {children}
             </div>
-            {footer && <div style={{ padding: `${SP.md}px ${SHEET.padX}px calc(${SP.lg}px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))`, flexShrink: 0, boxShadow: '0 -10px 20px -12px rgba(60,70,140,0.18)' }}>{footer}</div>}
+            {footer && (
+              <div
+                style={{
+                  padding: `${SP.md}px ${SHEET.padX}px calc(${SP.lg}px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))`,
+                  flexShrink: 0,
+                  boxShadow: '0 -10px 20px -12px rgba(60,70,140,0.18)',
+                }}
+              >
+                {footer}
+              </div>
+            )}
           </motion.div>
         </>
       )}
@@ -276,4 +445,16 @@ export function Tray({
   );
 }
 
-const iconBtn: CSSProperties = { width: 44, height: 44, borderRadius: 999, border: 'none', background: 'rgba(16,22,43,0.05)', color: COLORS.ink2, display: 'grid', placeItems: 'center', flexShrink: 0, cursor: 'pointer', touchAction: 'manipulation' };
+const iconBtn: CSSProperties = {
+  width: 44,
+  height: 44,
+  borderRadius: 999,
+  border: 'none',
+  background: 'rgba(16,22,43,0.05)',
+  color: COLORS.ink2,
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+  cursor: 'pointer',
+  touchAction: 'manipulation',
+};

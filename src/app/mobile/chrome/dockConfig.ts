@@ -20,7 +20,9 @@ const LABEL_GAP = DOCK_LABEL_GAP;
 const LABEL_TAIL = 4;
 
 export const dockBottom = (framed: boolean) =>
-  framed ? '24px' : 'calc(var(--vw-edge-bottom, max(12px, env(safe-area-inset-bottom, 0px))) + clamp(8px, 3cqi, 12px))';
+  framed
+    ? '24px'
+    : 'calc(var(--vw-edge-bottom, max(12px, env(safe-area-inset-bottom, 0px))) + clamp(8px, 3cqi, 12px))';
 
 /** Same formula as DOCK_H_CSS, for the JS geometry. `width` is the shell's width. */
 export function dockHeight(width: number): number {
@@ -37,14 +39,26 @@ export interface DockGeom {
 }
 
 /** Geometry for a dock of height `h`. The capsule holds the icon and the widest label of the current language, so its width never changes between tabs and the dock never resizes on a switch. `maxTrack` caps it on narrow screens (the label then ellipsizes). */
-export function dockGeom(h: number, widestLabel: number, maxTrack: number, condensed: boolean): DockGeom {
+export function dockGeom(
+  h: number,
+  widestLabel: number,
+  maxTrack: number,
+  condensed: boolean,
+): DockGeom {
   const s = h - DOCK_PAD * 2;
   if (condensed) return { s, cap: s, label: 0 };
   const side = (s - DOCK_ICON) / 2;
   const full = side + DOCK_ICON + LABEL_GAP + widestLabel + side + LABEL_TAIL;
   const room = maxTrack - (TABS.length - 1) * (s + DOCK_GAP);
   const cap = Math.max(s, Math.min(full, room));
-  return { s, cap, label: Math.max(0, cap - (side + DOCK_ICON + LABEL_GAP + side + LABEL_TAIL)) };
+  return {
+    s,
+    cap,
+    label: Math.max(
+      0,
+      cap - (side + DOCK_ICON + LABEL_GAP + side + LABEL_TAIL),
+    ),
+  };
 }
 
 /** Left edge of slot i while tab `active` holds the capsule. */
@@ -72,7 +86,8 @@ export function scrubIndex(x: number, current: number, g: DockGeom): number {
   const n = TABS.length;
   const cur0 = slotX(current, current, g);
   const cur1 = cur0 + slotW(current, current, g);
-  if (x >= cur0 - SCRUB_HYSTERESIS && x <= cur1 + SCRUB_HYSTERESIS) return current;
+  if (x >= cur0 - SCRUB_HYSTERESIS && x <= cur1 + SCRUB_HYSTERESIS)
+    return current;
   let best = current;
   let bestD = Infinity;
   for (let i = 0; i < n; i++) {

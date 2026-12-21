@@ -6,6 +6,14 @@ export function usePress() {
   const [on, setOn] = useState(false);
   return useMemo(() => {
     const off = () => setOn(false);
-    return { animate: { scale: on ? PRESS : 1 }, transition: PRESS_T, onPointerDown: () => setOn(true), onPointerUp: off, onPointerCancel: off, onPointerLeave: off, onLostPointerCapture: off };
+    return {
+      animate: { scale: on ? PRESS : 1 },
+      transition: PRESS_T,
+      onPointerDown: () => setOn(true),
+      onPointerUp: off,
+      onPointerCancel: off,
+      onPointerLeave: off,
+      onLostPointerCapture: off,
+    };
   }, [on]);
 }

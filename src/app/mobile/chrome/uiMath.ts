@@ -1,7 +1,8 @@
 export type ChipTone = 'neutral' | 'good' | 'moderate' | 'sensitive' | 'accent';
 
 /** AQI band index (0 good ... 5 hazardous) to chip tone. Never "good" for anything above 50. */
-export const toneForBand = (i: number): ChipTone => (i <= 0 ? 'good' : i === 1 ? 'moderate' : 'sensitive');
+export const toneForBand = (i: number): ChipTone =>
+  i <= 0 ? 'good' : i === 1 ? 'moderate' : 'sensitive';
 
 const STOPS = [0, 50, 100, 150, 200, 300, 500];
 

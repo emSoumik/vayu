@@ -1,5 +1,13 @@
 /** Today air chart: one continuous hourly line coloured by AQI band along time, past solid and forecast dashed, a band ribbon beneath, hold to read the why. The implementation lives in ./impl. */
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '../../i18n/useI18n';
 import type { SeriesRange } from '../../lib/air/airSeries';
@@ -25,7 +33,17 @@ const FADE = {
 };
 
 /** The Today | 3 days switch, for variants that place their own. The same control the chart renders by default. */
-export function RangeSwitch({ range, onChange, id = DEFAULT_ID, style }: { range: SeriesRange; onChange: (r: SeriesRange) => void; id?: string; style?: CSSProperties }) {
+export function RangeSwitch({
+  range,
+  onChange,
+  id = DEFAULT_ID,
+  style,
+}: {
+  range: SeriesRange;
+  onChange: (r: SeriesRange) => void;
+  id?: string;
+  style?: CSSProperties;
+}) {
   const { s } = useI18n();
   const t = useCopy(CHART_COPY);
   return (
@@ -45,7 +63,19 @@ export function RangeSwitch({ range, onChange, id = DEFAULT_ID, style }: { range
 
 type State = 'loading' | 'error' | 'sparse' | 'ready';
 
-function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub, height, showRange = true, showStats = true, minimal = false, density = 'regular', lang }: SeriesChartProps) {
+function SeriesChartImpl({
+  series,
+  view: viewProp,
+  range,
+  onRangeChange,
+  onScrub,
+  height,
+  showRange = true,
+  showStats = true,
+  minimal = false,
+  density = 'regular',
+  lang,
+}: SeriesChartProps) {
   const { s } = useI18n();
   const t = useCopy(CHART_COPY);
   const reduce = !!useReducedMotion();
@@ -53,7 +83,13 @@ function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub
   const H = height ?? (compact ? 140 : DEFAULT_PLOT_H);
 
   // DEV only: ?chartfx=1 (see impl/fixture.ts) takes over from the real view so layouts can be checked anywhere.
-  const fx = useMemo(() => (import.meta.env.DEV && typeof window !== 'undefined' ? readFixtureParams(window.location.search) : null), []);
+  const fx = useMemo(
+    () =>
+      import.meta.env.DEV && typeof window !== 'undefined'
+        ? readFixtureParams(window.location.search)
+        : null,
+    [],
+  );
   const view = useMemo(() => {
     if (!fx) return viewProp;
     if (fx.mode === 'loading' || fx.mode === 'error') return null;
@@ -95,10 +131,21 @@ function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub
   }, []);
 
   const labels: PlotLabels = useMemo(
-    () => ({ now: s('now'), forecast: t('forecast'), today: s('tabToday'), peak: s('peak'), low: t('low'), best: (when: string) => t('best', { t: when }) }),
+    () => ({
+      now: s('now'),
+      forecast: t('forecast'),
+      today: s('tabToday'),
+      peak: s('peak'),
+      low: t('low'),
+      best: (when: string) => t('best', { t: when }),
+    }),
     [s, t],
   );
-  const L = useMemo(() => (view && state === 'ready' && W > 0 ? computeLayout(view, W, H) : null), [view, state, W, H]);
+  const L = useMemo(
+    () =>
+      view && state === 'ready' && W > 0 ? computeLayout(view, W, H) : null,
+    [view, state, W, H],
+  );
 
   const [held, setHeld] = useState(holdHintSeen);
   const onFirstHold = useCallback(() => {
@@ -112,7 +159,15 @@ function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub
   return (
     <div ref={box} data-air-chart="" style={{ width: '100%', minWidth: 0 }}>
       {showRange && (
-        <div aria-hidden={holding || undefined} style={{ marginBottom: gap, opacity: holding ? 0 : 1, pointerEvents: holding ? 'none' : undefined, transition: 'opacity 120ms cubic-bezier(0.23,1,0.32,1)' }}>
+        <div
+          aria-hidden={holding || undefined}
+          style={{
+            marginBottom: gap,
+            opacity: holding ? 0 : 1,
+            pointerEvents: holding ? 'none' : undefined,
+            transition: 'opacity 120ms cubic-bezier(0.23,1,0.32,1)',
+          }}
+        >
           <RangeSwitch range={range} onChange={onRangeChange} />
         </div>
       )}
@@ -121,7 +176,17 @@ function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub
           <AnimatePresence initial={false} mode="popLayout">
             {state === 'ready' && L && view ? (
               <motion.div key={'plot-' + range} {...FADE}>
-                <ReadyPlot minimal={minimal} view={view} L={L} lang={lang} labels={labels} reduce={reduce} onScrub={onScrub} onFirstHold={onFirstHold} onHoldChange={setHolding} />
+                <ReadyPlot
+                  minimal={minimal}
+                  view={view}
+                  L={L}
+                  lang={lang}
+                  labels={labels}
+                  reduce={reduce}
+                  onScrub={onScrub}
+                  onFirstHold={onFirstHold}
+                  onHoldChange={setHolding}
+                />
               </motion.div>
             ) : state === 'error' ? (
               <motion.div key="error" {...FADE}>
@@ -148,14 +213,33 @@ function SeriesChartImpl({ series, view: viewProp, range, onRangeChange, onScrub
         <FitHeight>
           <AnimatePresence initial={false}>
             {!held && (
-              <motion.p key="hint" aria-hidden="true" exit={{ opacity: 0, transition: { duration: DUR.tabOut, ease: EASE } }} style={{ ...bodyStyle(lang, TYPE.micro + 1), color: COLORS.ink3, margin: `${SP.md}px 0 0`, textAlign: 'center' }}>
+              <motion.p
+                key="hint"
+                aria-hidden="true"
+                exit={{
+                  opacity: 0,
+                  transition: { duration: DUR.tabOut, ease: EASE },
+                }}
+                style={{
+                  ...bodyStyle(lang, TYPE.micro + 1),
+                  color: COLORS.ink3,
+                  margin: `${SP.md}px 0 0`,
+                  textAlign: 'center',
+                }}
+              >
                 {t('hint')}
               </motion.p>
             )}
           </AnimatePresence>
         </FitHeight>
       )}
-      {showStats && !minimal && (state === 'ready' && view ? <Stats view={view} lang={lang} compact={compact} /> : state === 'error' || state === 'sparse' ? null : <StatsSkeleton compact={compact} />)}
+      {showStats &&
+        !minimal &&
+        (state === 'ready' && view ? (
+          <Stats view={view} lang={lang} compact={compact} />
+        ) : state === 'error' || state === 'sparse' ? null : (
+          <StatsSkeleton compact={compact} />
+        ))}
     </div>
   );
 }

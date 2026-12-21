@@ -52,12 +52,16 @@ function ratioFromSummary(
   let matchedAmount = 0;
   let hasDistance = false;
   for (const item of items) {
-    if (typeof item?.value !== 'number' || !Number.isFinite(item.value)) continue;
+    if (typeof item?.value !== 'number' || !Number.isFinite(item.value))
+      continue;
     if (!match(item.value)) continue;
     if (typeof item.distance === 'number' && Number.isFinite(item.distance)) {
       matchedDistance += item.distance;
       hasDistance = true;
-    } else if (typeof item.amount === 'number' && Number.isFinite(item.amount)) {
+    } else if (
+      typeof item.amount === 'number' &&
+      Number.isFinite(item.amount)
+    ) {
       matchedAmount += item.amount;
     }
   }
@@ -149,37 +153,43 @@ export interface RouteEnvironmentInput {
   readonly mode: RouteTravelMode;
 }
 
-function buildHighlights(
-  metrics: {
-    hasTileData: boolean;
-    hasRoadData: boolean;
-    greenCoverRatio: number;
-    treeCanopyRatio: number;
-    highwayRatio: number;
-    quietWayRatio: number;
-    waterRatio: number;
-    unpavedRatio: number;
-    ascentMeters: number | null;
-    steepRatio: number;
-    uvIndex: number | null;
-  },
-): RouteHighlight[] {
+function buildHighlights(metrics: {
+  hasTileData: boolean;
+  hasRoadData: boolean;
+  greenCoverRatio: number;
+  treeCanopyRatio: number;
+  highwayRatio: number;
+  quietWayRatio: number;
+  waterRatio: number;
+  unpavedRatio: number;
+  ascentMeters: number | null;
+  steepRatio: number;
+  uvIndex: number | null;
+}): RouteHighlight[] {
   const highlights: RouteHighlight[] = [];
   if (metrics.hasTileData) {
     if (metrics.treeCanopyRatio >= 0.14) highlights.push('trees');
     else if (metrics.greenCoverRatio >= 0.22) highlights.push('parks');
-    if (metrics.uvIndex !== null && metrics.uvIndex >= 6 && metrics.greenCoverRatio >= 0.25) {
+    if (
+      metrics.uvIndex !== null &&
+      metrics.uvIndex >= 6 &&
+      metrics.greenCoverRatio >= 0.25
+    ) {
       highlights.push('high-uv-shade');
     }
   }
   if (metrics.hasRoadData) {
     if (metrics.highwayRatio <= 0.15) highlights.push('avoids-highways');
     else if (metrics.highwayRatio >= 0.42) highlights.push('busy-roads');
-    if (metrics.quietWayRatio >= 0.55 && !highlights.includes('avoids-highways')) {
+    if (
+      metrics.quietWayRatio >= 0.55 &&
+      !highlights.includes('avoids-highways')
+    ) {
       highlights.push('quiet-paths');
     }
   }
-  if (metrics.hasTileData && metrics.waterRatio >= 0.12) highlights.push('waterfront');
+  if (metrics.hasTileData && metrics.waterRatio >= 0.12)
+    highlights.push('waterfront');
   if (metrics.unpavedRatio >= 0.18) highlights.push('unpaved-dust');
   if (
     metrics.steepRatio >= 0.15 ||
@@ -230,9 +240,7 @@ export function computeRouteEnvironment(
       ? Math.max(tileMetrics.quietWayRatio, roadProfile.quietWayRatio)
       : (roadProfile?.quietWayRatio ?? tileMetrics?.quietWayRatio ?? 0);
   // A sidewalk directly along a multi-lane arterial is not a quiet corridor.
-  const quietWayRatio = round2(
-    clamp(rawQuiet - highwayRatio * 0.85, 0, 1),
-  );
+  const quietWayRatio = round2(clamp(rawQuiet - highwayRatio * 0.85, 0, 1));
   const unpavedRatio = round2(roadProfile?.unpavedRatio ?? 0);
   const steepRatio = round2(roadProfile?.steepRatio ?? 0);
   const ascentMeters = roadProfile?.ascentMeters ?? null;
@@ -256,8 +264,10 @@ export function computeRouteEnvironment(
       ? clamp((ascentMeters - 20) / 350, 0, 0.05)
       : 0);
 
-  const greenBonus =
-    Math.min(0.14, greenCoverRatio * 0.1 + treeCanopyRatio * 0.08);
+  const greenBonus = Math.min(
+    0.14,
+    greenCoverRatio * 0.1 + treeCanopyRatio * 0.08,
+  );
   const quietBonus = quietWayRatio * 0.05;
   const waterBonus = waterRatio * 0.03;
 
@@ -404,7 +414,11 @@ export function routeOverlapRatio(
   b: readonly RouteCoordinate[],
   thresholdMeters = 85,
 ): number {
-  return overlapRatioFromSamples(sampleRouteEvenly(a, 16), sampleRouteEvenly(b, 16), thresholdMeters);
+  return overlapRatioFromSamples(
+    sampleRouteEvenly(a, 16),
+    sampleRouteEvenly(b, 16),
+    thresholdMeters,
+  );
 }
 
 export interface DiverseCandidate {
@@ -445,7 +459,10 @@ export function selectDiverseCandidates<T extends DiverseCandidate>(
         candidate.provider !== undefined &&
         candidate.provider === existing.provider;
       const threshold = sameProvider ? 0.97 : 0.82;
-      return overlapRatioFromSamples(candidateSamples, samples.get(existing)!) >= threshold;
+      return (
+        overlapRatioFromSamples(candidateSamples, samples.get(existing)!) >=
+        threshold
+      );
     });
     if (duplicateIndex < 0) {
       deduped.push(candidate);

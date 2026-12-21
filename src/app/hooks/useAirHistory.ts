@@ -37,7 +37,9 @@ function cachedState(location: AirLocation): AirHistoryState {
   const fresh = readFreshAirHistory(location);
   if (fresh) return { status: 'available', history: fresh, fetching: false };
   const cached = readCachedAirHistory(location);
-  return cached ? { status: 'available', history: cached, fetching: true } : { status: 'loading' };
+  return cached
+    ? { status: 'available', history: cached, fetching: true }
+    : { status: 'loading' };
 }
 
 function clearTimers(store: PlaceStore): void {
@@ -55,11 +57,17 @@ function scheduleExpiry(store: PlaceStore, fetchedAt: string): void {
   clearTimers(store);
   const at = Date.parse(fetchedAt);
   if (!Number.isFinite(at)) return;
-  const due = Math.min(at + FRESH_MS, (Math.floor(at / 3_600_000) + 1) * 3_600_000);
-  store.timer = window.setTimeout(() => {
-    store.timer = null;
-    if (store.listeners.size > 0) startFetch(store, false);
-  }, Math.max(1000, due - Date.now() + 500));
+  const due = Math.min(
+    at + FRESH_MS,
+    (Math.floor(at / 3_600_000) + 1) * 3_600_000,
+  );
+  store.timer = window.setTimeout(
+    () => {
+      store.timer = null;
+      if (store.listeners.size > 0) startFetch(store, false);
+    },
+    Math.max(1000, due - Date.now() + 500),
+  );
 }
 
 function startFetch(store: PlaceStore, force: boolean): void {
@@ -76,13 +84,14 @@ function startFetch(store: PlaceStore, force: boolean): void {
   }
   const controller = new AbortController();
   store.controller = controller;
-  void loadAirHistory(store.location, { signal: controller.signal, force }).then((result) => {
+  void loadAirHistory(store.location, {
+    signal: controller.signal,
+    force,
+  }).then((result) => {
     if (controller.signal.aborted || store.controller !== controller) return;
     store.controller = null;
     store.state =
-      result.status === 'available'
-        ? { ...result, fetching: false }
-        : result;
+      result.status === 'available' ? { ...result, fetching: false } : result;
     if (result.status === 'available' && result.history.source === 'live') {
       scheduleExpiry(store, result.history.fetchedAt);
     }
@@ -110,7 +119,11 @@ function getOrCreateStore(location: AirLocation): PlaceStore {
   if (existing) return existing;
   const store: PlaceStore = {
     key,
-    location: { latitude: location.latitude, longitude: location.longitude, timeZone: location.timeZone },
+    location: {
+      latitude: location.latitude,
+      longitude: location.longitude,
+      timeZone: location.timeZone,
+    },
     state: cachedState(location),
     listeners: new Set(),
     controller: null,

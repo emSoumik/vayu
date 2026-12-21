@@ -93,7 +93,12 @@ export function normaliseGeoResults(payload: unknown): GeoPlace[] {
           ? String(row.id)
           : `${latitude.toFixed(3)},${longitude.toFixed(3)}`,
       name,
-      area: [region && normaliseText(region) !== normaliseText(name) ? region : undefined, country]
+      area: [
+        region && normaliseText(region) !== normaliseText(name)
+          ? region
+          : undefined,
+        country,
+      ]
         .filter(Boolean)
         .join(', '),
       latitude,
@@ -104,16 +109,26 @@ export function normaliseGeoResults(payload: unknown): GeoPlace[] {
     if (country) place.country = country;
     if (countryCode) place.countryCode = countryCode;
     if (timeZone) place.timeZone = timeZone;
-    if (Number.isFinite(population) && population > 0) place.population = population;
+    if (Number.isFinite(population) && population > 0)
+      place.population = population;
     out.push(place);
   }
   return out;
 }
 
 /** Towns, cities, capitals and neighbourhoods: what a person means by "a place". */
-export const isSettlement = (place: Pick<GeoPlace, 'kind'>): boolean => /^PPL/.test(place.kind ?? '');
+export const isSettlement = (place: Pick<GeoPlace, 'kind'>): boolean =>
+  /^PPL/.test(place.kind ?? '');
 
-type Script = 'latin' | 'devanagari' | 'kannada' | 'indic' | 'cjk' | 'arabic' | 'cyrillic' | 'other';
+type Script =
+  | 'latin'
+  | 'devanagari'
+  | 'kannada'
+  | 'indic'
+  | 'cjk'
+  | 'arabic'
+  | 'cyrillic'
+  | 'other';
 
 const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
@@ -131,7 +146,8 @@ const scriptOf = (value: string): Script => {
     const c = ch.codePointAt(0) ?? 0;
     if (c >= 0x0900 && c <= 0x097f) return 'devanagari';
     if (c >= 0x0c80 && c <= 0x0cff) return 'kannada';
-    if ((c >= 0x0980 && c <= 0x0d7f) && !(c >= 0x0c80 && c <= 0x0cff)) return 'indic';
+    if (c >= 0x0980 && c <= 0x0d7f && !(c >= 0x0c80 && c <= 0x0cff))
+      return 'indic';
     if (
       (c >= 0x3040 && c <= 0x30ff) ||
       (c >= 0x3400 && c <= 0x4dbf) ||
@@ -172,7 +188,13 @@ export function dedupePlaces(rows: GeoPlace[]): GeoPlace[] {
   for (const row of rows) {
     const key = `${normaliseText(row.name)}|${row.countryCode ?? ''}`;
     const list = buckets.get(key);
-    if (list?.some((o) => Math.abs(o.latitude - row.latitude) < 0.1 && Math.abs(o.longitude - row.longitude) < 0.1)) {
+    if (
+      list?.some(
+        (o) =>
+          Math.abs(o.latitude - row.latitude) < 0.1 &&
+          Math.abs(o.longitude - row.longitude) < 0.1,
+      )
+    ) {
       continue;
     }
     if (list) list.push(row);
@@ -188,10 +210,18 @@ export function dedupePlaces(rows: GeoPlace[]): GeoPlace[] {
  * stays above London, Ohio even for an American). Non-settlements are capped so peaks and heliports do
  * not fill the list.
  */
-export function rankPlaces(rows: GeoPlace[], query: string, opts: { home?: string; limit?: number } = {}): GeoPlace[] {
+export function rankPlaces(
+  rows: GeoPlace[],
+  query: string,
+  opts: { home?: string; limit?: number } = {},
+): GeoPlace[] {
   const unique = dedupePlaces(rows);
   const keyed = unique
-    .map((place, index) => ({ place, index, tier: (isSettlement(place) ? 0 : 3) + textTier(query, place) }))
+    .map((place, index) => ({
+      place,
+      index,
+      tier: (isSettlement(place) ? 0 : 3) + textTier(query, place),
+    }))
     .sort((a, b) => a.tier - b.tier || a.index - b.index);
   const hasSettlement = keyed.some((k) => k.tier < 3);
   let trailing = 0;
@@ -236,7 +266,11 @@ export function clearSearchCache(): void {
   cache.clear();
 }
 
-async function fetchRows(name: string, lang: Lang, opts: SearchOptions): Promise<GeoPlace[]> {
+async function fetchRows(
+  name: string,
+  lang: Lang,
+  opts: SearchOptions,
+): Promise<GeoPlace[]> {
   const key = `${lang}|${normaliseText(name)}`;
   const cached = opts.fetch ? undefined : cache.get(key);
   if (cached) {
@@ -262,14 +296,19 @@ async function fetchRows(name: string, lang: Lang, opts: SearchOptions): Promise
  * Worldwide place search. The geocoder only matches whole names, so a Hindi or Kannada spelling it does not
  * know (it files Bengaluru under "बंगलौर") is retried through a short list of well-known Indian cities.
  */
-export async function searchPlaces(query: string, opts: SearchOptions = {}): Promise<GeoPlace[]> {
+export async function searchPlaces(
+  query: string,
+  opts: SearchOptions = {},
+): Promise<GeoPlace[]> {
   const q = query.trim();
   if (!meetsMinQuery(q)) return [];
   const lang = opts.lang ?? 'en';
   let rows = await fetchRows(q, lang, opts);
   if (isIndicScript(q) && !rows.some(isSettlement)) {
     const extra = await Promise.all(
-      aliasQueries(q).map((name) => fetchRows(name, lang, opts).catch(() => [] as GeoPlace[])),
+      aliasQueries(q).map((name) =>
+        fetchRows(name, lang, opts).catch(() => [] as GeoPlace[]),
+      ),
     );
     rows = [...rows, ...extra.flat()];
   }

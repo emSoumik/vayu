@@ -78,7 +78,11 @@ html.vy-locked body {
   top: 100%;
   height: 12px;
   pointer-events: none;
-  background: linear-gradient(to bottom, var(--edge-top-background), transparent);
+  background: linear-gradient(
+    to bottom,
+    var(--edge-top-background),
+    transparent
+  );
 }
 /* Onboarding is all controls and display type. On iOS a long press on its text or pictures lifts them as a drag preview that follows the
    finger around the screen, or starts a selection; neither belongs here. Fields stay selectable. */

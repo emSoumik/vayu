@@ -34,7 +34,12 @@ export function useNameHere(): void {
           tried.delete(id);
           return;
         }
-        updatePlace(id, { name: here.name, area: here.area ? `${here.name}, ${here.area}` : here.name, fromGps: true, namedV: NAMING_V });
+        updatePlace(id, {
+          name: here.name,
+          area: here.area ? `${here.name}, ${here.area}` : here.name,
+          fromGps: true,
+          namedV: NAMING_V,
+        });
       })
       .catch(() => {
         if (!cancelled) tried.delete(id);

@@ -19,7 +19,8 @@ export type WalkVerdict = 'good' | 'easy' | 'avoid';
 export type WindowsVerdict = 'open' | 'shut';
 export type MaskVerdict = 'none' | 'optional' | 'n95';
 export type SensitiveVerdict = 'fine' | 'care' | 'stayIn';
-export type Verdict = WalkVerdict | WindowsVerdict | MaskVerdict | SensitiveVerdict;
+export type Verdict =
+  WalkVerdict | WindowsVerdict | MaskVerdict | SensitiveVerdict;
 
 export interface Guide {
   level: GuideLevel;
@@ -45,7 +46,12 @@ export function guideLevel(aqi: number | null | undefined): GuideLevel | null {
 
 const BY_LEVEL: Record<GuideLevel, Omit<Guide, 'level'>> = {
   ok: { walk: 'good', windows: 'open', mask: 'none', sensitive: 'fine' },
-  caution: { walk: 'easy', windows: 'shut', mask: 'optional', sensitive: 'care' },
+  caution: {
+    walk: 'easy',
+    windows: 'shut',
+    mask: 'optional',
+    sensitive: 'care',
+  },
   avoid: { walk: 'avoid', windows: 'shut', mask: 'n95', sensitive: 'stayIn' },
 };
 

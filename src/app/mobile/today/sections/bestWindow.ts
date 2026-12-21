@@ -2,7 +2,11 @@
  * Variant C: "Best time today". The chart's view follows its range switch, and on the 3-day range its cleanest window can
  * fall tomorrow, so this always derives its own 'day' view from the series. That is derivation from props, not fetching.
  */
-import { buildSeriesView, type AirSeriesState, type SeriesView } from '../../../lib/air/airSeries';
+import {
+  buildSeriesView,
+  type AirSeriesState,
+  type SeriesView,
+} from '../../../lib/air/airSeries';
 import { OK_UP_TO } from './guide';
 
 export type BestTimeState =
@@ -22,14 +26,29 @@ export type BestTimeState =
       timeZone: string;
     };
 
-export function bestTimeOf(series: AirSeriesState, view: SeriesView | null, now: Date): BestTimeState {
+export function bestTimeOf(
+  series: AirSeriesState,
+  view: SeriesView | null,
+  now: Date,
+): BestTimeState {
   if (series.status === 'loading') return { kind: 'loading' };
   if (series.status === 'error') return { kind: 'error' };
-  const day = view && view.range === 'day' ? view : buildSeriesView(series.series, 'day', now);
+  const day =
+    view && view.range === 'day'
+      ? view
+      : buildSeriesView(series.series, 'day', now);
   const bw = day.bestWindow;
   if (!bw) return { kind: 'none' };
   const hourStart = day.points[day.nowIndex]?.t ?? now.getTime();
-  return { kind: 'window', from: bw.from, to: bw.to, fromNow: bw.from <= hourStart, meanAqi: bw.meanAqi, trend: day.trend, timeZone: day.timeZone };
+  return {
+    kind: 'window',
+    from: bw.from,
+    to: bw.to,
+    fromNow: bw.from <= hourStart,
+    meanAqi: bw.meanAqi,
+    trend: day.trend,
+    timeZone: day.timeZone,
+  };
 }
 
 /**
@@ -37,5 +56,7 @@ export function bestTimeOf(series: AirSeriesState, view: SeriesView | null, now:
  * us and genuinely clean (at or below the "fine" cut-off). Otherwise there is nothing honest to suggest.
  */
 export function airOutAt(best: BestTimeState): number | null {
-  return best.kind === 'window' && !best.fromNow && best.meanAqi <= OK_UP_TO ? best.from : null;
+  return best.kind === 'window' && !best.fromNow && best.meanAqi <= OK_UP_TO
+    ? best.from
+    : null;
 }

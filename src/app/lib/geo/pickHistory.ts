@@ -21,7 +21,22 @@ export interface PlacePick extends PickSignal {
   timeZone?: string;
 }
 
-const CATEGORIES = new Set<PlaceCategory>(['station', 'busStop', 'busStation', 'airport', 'food', 'shop', 'health', 'school', 'park', 'hotel', 'worship', 'street', 'area', 'place']);
+const CATEGORIES = new Set<PlaceCategory>([
+  'station',
+  'busStop',
+  'busStation',
+  'airport',
+  'food',
+  'shop',
+  'health',
+  'school',
+  'park',
+  'hotel',
+  'worship',
+  'street',
+  'area',
+  'place',
+]);
 
 const isPick = (value: unknown): value is PlacePick => {
   const p = value as PlacePick;
@@ -62,7 +77,12 @@ export function readPicks(): PlacePick[] {
   cachedPicks = Array.isArray(parsed)
     ? parsed
         .filter(isPick)
-        .map((p) => ({ ...p, tokens: p.tokens.filter((t): t is string => typeof t === 'string').slice(0, MAX_TOKENS) }))
+        .map((p) => ({
+          ...p,
+          tokens: p.tokens
+            .filter((t): t is string => typeof t === 'string')
+            .slice(0, MAX_TOKENS),
+        }))
         .slice(0, MAX_PICKS)
     : [];
   return cachedPicks;
@@ -84,12 +104,23 @@ export interface PickedPlace {
  * Remembers one pick and the words typed before it. The same place (same id, or same kind within ~150 m) adds to
  * its decayed count; past MAX_PICKS the weakest habit is forgotten. Returns the stored list.
  */
-export function recordPick(place: PickedPlace, query: string, now = Date.now()): PlacePick[] {
+export function recordPick(
+  place: PickedPlace,
+  query: string,
+  now = Date.now(),
+): PlacePick[] {
   const list = readPicks();
-  const i = list.findIndex((p) => p.id === place.id || (p.category === place.category && distanceKm(p, place) <= SAME_SPOT_KM));
+  const i = list.findIndex(
+    (p) =>
+      p.id === place.id ||
+      (p.category === place.category && distanceKm(p, place) <= SAME_SPOT_KM),
+  );
   const prev = i >= 0 ? list[i] : null;
   const words = tokensOf(query).filter((t) => t.length >= 2);
-  const tokens = [...new Set([...words, ...(prev?.tokens ?? [])])].slice(0, MAX_TOKENS);
+  const tokens = [...new Set([...words, ...(prev?.tokens ?? [])])].slice(
+    0,
+    MAX_TOKENS,
+  );
   const pick: PlacePick = {
     id: place.id,
     name: place.name,
@@ -107,7 +138,10 @@ export function recordPick(place: PickedPlace, query: string, now = Date.now()):
   };
   const rest = list.filter((_, k) => k !== i);
   const next = [pick, ...rest]
-    .sort((a, b) => frecency(b.score, b.lastAt, now) - frecency(a.score, a.lastAt, now))
+    .sort(
+      (a, b) =>
+        frecency(b.score, b.lastAt, now) - frecency(a.score, a.lastAt, now),
+    )
     .slice(0, MAX_PICKS);
   writeStorage(PICKS_STORAGE_KEY, next);
   return next;

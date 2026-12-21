@@ -47,10 +47,14 @@ export function clearOpenMeteoGridCache(): void {
 
 function quantizeOpenMeteo(point: RouteCoordinate): GridKey {
   const latitude = Number(
-    (Math.round(point[1] / OPEN_METEO_GRID_DEG) * OPEN_METEO_GRID_DEG).toFixed(4),
+    (Math.round(point[1] / OPEN_METEO_GRID_DEG) * OPEN_METEO_GRID_DEG).toFixed(
+      4,
+    ),
   );
   const longitude = Number(
-    (Math.round(point[0] / OPEN_METEO_GRID_DEG) * OPEN_METEO_GRID_DEG).toFixed(4),
+    (Math.round(point[0] / OPEN_METEO_GRID_DEG) * OPEN_METEO_GRID_DEG).toFixed(
+      4,
+    ),
   );
   return { key: `${latitude},${longitude}`, latitude, longitude };
 }
@@ -92,7 +96,10 @@ async function fetchOpenMeteoCells(
   signal: AbortSignal,
 ): Promise<Map<string, OpenMeteoCell | null>> {
   const results = new Map<string, OpenMeteoCell | null>();
-  const pending: Array<{ key: string; promise: Promise<OpenMeteoCell | null> }> = [];
+  const pending: Array<{
+    key: string;
+    promise: Promise<OpenMeteoCell | null>;
+  }> = [];
   const missing: GridKey[] = [];
   const now = Date.now();
 
@@ -116,8 +123,14 @@ async function fetchOpenMeteoCells(
   if (missing.length > 0) {
     const url = new URL(OPEN_METEO_URL);
     url.searchParams.set('latitude', missing.map((c) => c.latitude).join(','));
-    url.searchParams.set('longitude', missing.map((c) => c.longitude).join(','));
-    url.searchParams.set('current', 'pm2_5,pm10,nitrogen_dioxide,ozone,uv_index');
+    url.searchParams.set(
+      'longitude',
+      missing.map((c) => c.longitude).join(','),
+    );
+    url.searchParams.set(
+      'current',
+      'pm2_5,pm10,nitrogen_dioxide,ozone,uv_index',
+    );
     url.searchParams.set('timezone', 'UTC');
 
     const batchPromise = (async () => {

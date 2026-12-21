@@ -10,7 +10,18 @@ import { useCopy, type CopyTable } from '../copy';
 import { Overlay, Tray } from '../chrome/Tray';
 import { SwapText } from '../chrome/Ui';
 import { useSteady } from './useSteady';
-import { DUR, EASE_INOUT, EASE, PRESS, PRESS_T, SP, TYPE, COLORS, bodyStyle, displayStyle } from '../theme';
+import {
+  DUR,
+  EASE_INOUT,
+  EASE,
+  PRESS,
+  PRESS_T,
+  SP,
+  TYPE,
+  COLORS,
+  bodyStyle,
+  displayStyle,
+} from '../theme';
 
 export type FreshKind = 'modelled' | 'cached' | 'offline' | 'demo';
 export interface Fresh {
@@ -34,44 +45,107 @@ const COPY = {
   readingFor: { en: 'Reading for', hi: 'रीडिंग का समय', kn: 'ಓದಿನ ಸಮಯ' },
   source: { en: 'Source', hi: 'स्रोत', kn: 'ಮೂಲ' },
   place: { en: 'Covers', hi: 'क्षेत्र', kn: 'ಪ್ರದೇಶ' },
-  trustModelled: { en: 'An estimate, not a street sensor', hi: 'अनुमान है, सड़क का सेंसर नहीं', kn: 'ಅಂದಾಜು, ರಸ್ತೆಯ ಸೆನ್ಸರ್ ಅಲ್ಲ' },
+  trustModelled: {
+    en: 'An estimate, not a street sensor',
+    hi: 'अनुमान है, सड़क का सेंसर नहीं',
+    kn: 'ಅಂದಾಜು, ರಸ್ತೆಯ ಸೆನ್ಸರ್ ಅಲ್ಲ',
+  },
   modelled: {
     en: 'Worked out from weather and air models for this spot. A monitor right next to you may read a little differently.',
     hi: 'इस जगह के लिए मौसम और हवा के मॉडल से निकाला गया। आपके ठीक पास का मॉनिटर थोड़ा अलग पढ़ सकता है।',
     kn: 'ಈ ಸ್ಥಳಕ್ಕೆ ಹವಾಮಾನ ಮತ್ತು ಗಾಳಿಯ ಮಾದರಿಗಳಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ. ನಿಮ್ಮ ಪಕ್ಕದ ಮಾನಿಟರ್ ಸ್ವಲ್ಪ ಬೇರೆ ಓದಬಹುದು.',
   },
-  headCached: { en: 'Saved on this device', hi: 'इस डिवाइस पर सहेजा गया', kn: 'ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ' },
-  headOffline: { en: 'You are offline', hi: 'आप ऑफ़लाइन हैं', kn: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ' },
+  headCached: {
+    en: 'Saved on this device',
+    hi: 'इस डिवाइस पर सहेजा गया',
+    kn: 'ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ',
+  },
+  headOffline: {
+    en: 'You are offline',
+    hi: 'आप ऑफ़लाइन हैं',
+    kn: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ',
+  },
   headDemo: { en: 'Sample data', hi: 'नमूना डेटा', kn: 'ಮಾದರಿ ಡೇಟಾ' },
-  cached: { en: 'The last good reading, kept for when there is no signal. It may be out of date.', hi: 'आख़िरी अच्छी रीडिंग, बिना सिग्नल के लिए रखी गई। यह पुरानी हो सकती है।', kn: 'ಕೊನೆಯ ಉತ್ತಮ ಓದು, ಸಿಗ್ನಲ್ ಇಲ್ಲದಾಗ ಬಳಸಲು ಇಟ್ಟಿದ್ದು. ಇದು ಹಳೆಯದಾಗಿರಬಹುದು.' },
-  offline: { en: 'The last saved reading is shown until you are back online.', hi: 'ऑनलाइन होने तक आख़िरी सहेजी गई रीडिंग दिखाई जा रही है।', kn: 'ಆನ್‌ಲೈನ್ ಬರುವವರೆಗೆ ಕೊನೆಯ ಉಳಿಸಿದ ಓದನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.' },
-  demo: { en: 'Illustrative sample data. Not a real reading.', hi: 'उदाहरण के लिए नमूना डेटा, असली रीडिंग नहीं।', kn: 'ಉದಾಹರಣೆಗಾಗಿ ಮಾದರಿ ಡೇಟಾ, ನಿಜವಾದ ಓದು ಅಲ್ಲ.' },
-  aheadBody: { en: 'Hours after now are forecasts and can change.', hi: 'अभी के बाद के घंटे पूर्वानुमान हैं और बदल सकते हैं।', kn: 'ಈಗಿನ ನಂತರದ ಗಂಟೆಗಳು ಮುನ್ಸೂಚನೆಗಳು ಮತ್ತು ಬದಲಾಗಬಹುದು.' },
+  cached: {
+    en: 'The last good reading, kept for when there is no signal. It may be out of date.',
+    hi: 'आख़िरी अच्छी रीडिंग, बिना सिग्नल के लिए रखी गई। यह पुरानी हो सकती है।',
+    kn: 'ಕೊನೆಯ ಉತ್ತಮ ಓದು, ಸಿಗ್ನಲ್ ಇಲ್ಲದಾಗ ಬಳಸಲು ಇಟ್ಟಿದ್ದು. ಇದು ಹಳೆಯದಾಗಿರಬಹುದು.',
+  },
+  offline: {
+    en: 'The last saved reading is shown until you are back online.',
+    hi: 'ऑनलाइन होने तक आख़िरी सहेजी गई रीडिंग दिखाई जा रही है।',
+    kn: 'ಆನ್‌ಲೈನ್ ಬರುವವರೆಗೆ ಕೊನೆಯ ಉಳಿಸಿದ ಓದನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+  },
+  demo: {
+    en: 'Illustrative sample data. Not a real reading.',
+    hi: 'उदाहरण के लिए नमूना डेटा, असली रीडिंग नहीं।',
+    kn: 'ಉದಾಹರಣೆಗಾಗಿ ಮಾದರಿ ಡೇಟಾ, ನಿಜವಾದ ಓದು ಅಲ್ಲ.',
+  },
+  aheadBody: {
+    en: 'Hours after now are forecasts and can change.',
+    hi: 'अभी के बाद के घंटे पूर्वानुमान हैं और बदल सकते हैं।',
+    kn: 'ಈಗಿನ ನಂತರದ ಗಂಟೆಗಳು ಮುನ್ಸೂಚನೆಗಳು ಮತ್ತು ಬದಲಾಗಬಹುದು.',
+  },
   refresh: { en: 'Refresh now', hi: 'अभी रिफ़्रेश करें', kn: 'ಈಗ ರಿಫ್ರೆಶ್ ಮಾಡಿ' },
   updating: { en: 'Updating…', hi: 'अपडेट हो रहा है…', kn: 'ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ…' },
-  disclaimer: { en: 'General information, not medical advice.', hi: 'सामान्य जानकारी, चिकित्सकीय सलाह नहीं।', kn: 'ಸಾಮಾನ್ಯ ಮಾಹಿತಿ, ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ.' },
+  disclaimer: {
+    en: 'General information, not medical advice.',
+    hi: 'सामान्य जानकारी, चिकित्सकीय सलाह नहीं।',
+    kn: 'ಸಾಮಾನ್ಯ ಮಾಹಿತಿ, ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ.',
+  },
   unknown: { en: 'Not available', hi: 'उपलब्ध नहीं', kn: 'ಲಭ್ಯವಿಲ್ಲ' },
-  ariaLine: { en: 'Data freshness. Opens details.', hi: 'डेटा कितना ताज़ा है। विवरण खोलता है।', kn: 'ಡೇಟಾ ಎಷ್ಟು ಹೊಸದು. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.' },
-  forecastAt: { en: 'Forecast for {time}', hi: '{time} का पूर्वानुमान', kn: '{time}ರ ಮುನ್ಸೂಚನೆ' },
-  earlierAt: { en: 'Earlier today at {time}', hi: 'आज पहले {time} पर', kn: 'ಇಂದು ಮುಂಚೆ {time}ಕ್ಕೆ' },
+  ariaLine: {
+    en: 'Data freshness. Opens details.',
+    hi: 'डेटा कितना ताज़ा है। विवरण खोलता है।',
+    kn: 'ಡೇಟಾ ಎಷ್ಟು ಹೊಸದು. ವಿವರಗಳನ್ನು ತೆರೆಯುತ್ತದೆ.',
+  },
+  forecastAt: {
+    en: 'Forecast for {time}',
+    hi: '{time} का पूर्वानुमान',
+    kn: '{time}ರ ಮುನ್ಸೂಚನೆ',
+  },
+  earlierAt: {
+    en: 'Earlier today at {time}',
+    hi: 'आज पहले {time} पर',
+    kn: 'ಇಂದು ಮುಂಚೆ {time}ಕ್ಕೆ',
+  },
 } satisfies CopyTable<string>;
 
-const DOT: Record<FreshKind, string> = { modelled: SYS.mint, cached: SYS.yellow, offline: SYS.red, demo: SYS.purple };
+const DOT: Record<FreshKind, string> = {
+  modelled: SYS.mint,
+  cached: SYS.yellow,
+  offline: SYS.red,
+  demo: SYS.purple,
+};
 
-const ABS_OPTS: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
-const CLOCK_OPTS: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+const ABS_OPTS: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+};
+const CLOCK_OPTS: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+};
 
 /** "4:58 am" for today (in the place's zone), "19 Dec, 4:58 am" for any other day. */
-function clock(iso: string | null, lang: Lang, timeZone?: string | null): string | null {
+function clock(
+  iso: string | null,
+  lang: Lang,
+  timeZone?: string | null,
+): string | null {
   const t = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(t)) return null;
   const zone = timeZone || deviceTimeZone();
-  if (localDateKey(t, zone) !== localDateKey(Date.now(), zone)) return formatInZone(t, zone, ABS_OPTS, lang);
+  if (localDateKey(t, zone) !== localDateKey(Date.now(), zone))
+    return formatInZone(t, zone, ABS_OPTS, lang);
   return formatInZone(t, zone, CLOCK_OPTS, lang);
 }
 
 /** The provider's own name ("Open-Meteo"), without the descriptive tail the data layer adds. A real name reads as a source; "Modelled" read as fake. */
-const providerName = (source: string): string => source.replace(/\s+modelled air data$/i, '').trim();
+const providerName = (source: string): string =>
+  source.replace(/\s+modelled air data$/i, '').trim();
 
 /** Re-render every 30 s so "5 min ago" stays true while the screen is visible and active. */
 function useTick(ms = 30_000, active = true) {
@@ -79,7 +153,8 @@ function useTick(ms = 30_000, active = true) {
   useEffect(() => {
     if (!active) return;
     const bump = () => {
-      if (typeof document === 'undefined' || !document.hidden) set((n) => n + 1);
+      if (typeof document === 'undefined' || !document.hidden)
+        set((n) => n + 1);
     };
     const id = window.setInterval(bump, ms);
     const onVis = () => {
@@ -124,18 +199,30 @@ export function FreshnessLine({
   const updating = useSteady(refreshing);
   const scrubText =
     scrubHour != null
-      ? t(nowHour != null && scrubHour < nowHour ? 'earlierAt' : 'forecastAt', { time: hourLabel(scrubHour, lang) })
+      ? t(nowHour != null && scrubHour < nowHour ? 'earlierAt' : 'forecastAt', {
+          time: hourLabel(scrubHour, lang),
+        })
       : null;
   const text = updating
     ? t('updating')
-    : scrubText ?? (fresh.kind === 'demo' ? kindLabel : when ? (fresh.kind === 'modelled' ? s('updatedWhen', { when }) : `${s('updatedWhen', { when })} · ${kindLabel}`) : kindLabel);
+    : (scrubText ??
+      (fresh.kind === 'demo'
+        ? kindLabel
+        : when
+          ? fresh.kind === 'modelled'
+            ? s('updatedWhen', { when })
+            : `${s('updatedWhen', { when })} · ${kindLabel}`
+          : kindLabel));
   return (
     <motion.button
       type="button"
       onClick={onOpen}
       whileTap={{ scale: PRESS }}
       initial={false}
-      animate={{ opacity: hidden ? 0 : 1, transition: { duration: hidden ? DUR.swapOut : DUR.swapIn, ease: EASE } }}
+      animate={{
+        opacity: hidden ? 0 : 1,
+        transition: { duration: hidden ? DUR.swapOut : DUR.swapIn, ease: EASE },
+      }}
       transition={PRESS_T}
       tabIndex={hidden ? -1 : undefined}
       aria-hidden={hidden || undefined}
@@ -143,18 +230,55 @@ export function FreshnessLine({
       aria-label={`${text}. ${t('ariaLine')}`}
       data-chip={fresh.kind}
       className="app-focus"
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, margin: '0 -8px', padding: '0 8px', border: 'none', background: 'transparent', cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', pointerEvents: hidden ? 'none' : undefined, ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        minHeight: 44,
+        margin: '0 -8px',
+        padding: '0 8px',
+        border: 'none',
+        background: 'transparent',
+        cursor: 'pointer',
+        touchAction: 'manipulation',
+        WebkitTapHighlightColor: 'transparent',
+        pointerEvents: hidden ? 'none' : undefined,
+        ...bodyStyle(lang, TYPE.caption),
+        color: COLORS.ink2,
+      }}
     >
       <motion.span
         aria-hidden="true"
         initial={false}
-        animate={updating && !reduce ? { opacity: [1, 0.3, 1], transition: { duration: 1.1, repeat: Infinity, ease: EASE_INOUT } } : { opacity: updating ? 0.5 : 1, transition: { duration: DUR.swapIn, ease: EASE } }}
-        style={{ width: 7, height: 7, borderRadius: 7, background: DOT[fresh.kind], flexShrink: 0 }}
+        animate={
+          updating && !reduce
+            ? {
+                opacity: [1, 0.3, 1],
+                transition: {
+                  duration: 1.1,
+                  repeat: Infinity,
+                  ease: EASE_INOUT,
+                },
+              }
+            : {
+                opacity: updating ? 0.5 : 1,
+                transition: { duration: DUR.swapIn, ease: EASE },
+              }
+        }
+        style={{
+          width: 7,
+          height: 7,
+          borderRadius: 7,
+          background: DOT[fresh.kind],
+          flexShrink: 0,
+        }}
       />
       {/* The words and the chevron change together, so the chevron fades with them instead of jumping to the new end of the line. */}
       <span style={{ textAlign: 'left' }}>
         <SwapText id={text}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
             {text}
             <ChevronRight size={14} color={COLORS.ink3} aria-hidden="true" />
           </span>
@@ -168,42 +292,131 @@ function Fact({ label, value }: { label: string; value: string }) {
   const { lang } = useI18n();
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>{label}</div>
-      <div style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600, marginTop: 2, overflowWrap: 'anywhere' }}>{value}</div>
+      <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
+        {label}
+      </div>
+      <div
+        style={{
+          ...bodyStyle(lang, TYPE.bodyL),
+          fontWeight: 600,
+          marginTop: 2,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {value}
+      </div>
     </div>
   );
 }
 
 /** The sheet answers one question, "can I trust this number?": how fresh it is (large), what it is (one plain sentence), then the four facts behind it. */
-export function FreshnessSheet({ open, onClose, fresh, onRefresh }: { open: boolean; onClose: () => void; fresh: Fresh; onRefresh: () => void }) {
+export function FreshnessSheet({
+  open,
+  onClose,
+  fresh,
+  onRefresh,
+}: {
+  open: boolean;
+  onClose: () => void;
+  fresh: Fresh;
+  onRefresh: () => void;
+}) {
   const { s, lang } = useI18n();
   const t = useCopy(COPY);
   const fetched = open ? clock(fresh.fetchedAt, lang, fresh.timeZone) : null;
   const rel = open ? relativeTime(fresh.fetchedAt, lang) : null;
   const reading = open ? clock(fresh.readingAt, lang, fresh.timeZone) : null;
   const modelled = fresh.kind === 'modelled';
-  const head = modelled ? (rel ? s('updatedWhen', { when: rel }) : t('unknown')) : fresh.kind === 'offline' ? t('headOffline') : fresh.kind === 'cached' ? t('headCached') : t('headDemo');
-  const what = fresh.kind === 'demo' ? t('demo') : fresh.kind === 'offline' ? t('offline') : fresh.kind === 'cached' ? t('cached') : t('modelled');
-  const source = fresh.kind === 'demo' ? s(PROV_KEY.demo) : providerName(fresh.source) || s(PROV_KEY[fresh.kind]);
+  const head = modelled
+    ? rel
+      ? s('updatedWhen', { when: rel })
+      : t('unknown')
+    : fresh.kind === 'offline'
+      ? t('headOffline')
+      : fresh.kind === 'cached'
+        ? t('headCached')
+        : t('headDemo');
+  const what =
+    fresh.kind === 'demo'
+      ? t('demo')
+      : fresh.kind === 'offline'
+        ? t('offline')
+        : fresh.kind === 'cached'
+          ? t('cached')
+          : t('modelled');
+  const source =
+    fresh.kind === 'demo'
+      ? s(PROV_KEY.demo)
+      : providerName(fresh.source) || s(PROV_KEY[fresh.kind]);
   return (
     <Overlay>
       <Tray open={open} onClose={onClose} title={t('title')} height={620}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 10, background: DOT[fresh.kind], flexShrink: 0 }} />
-            <div style={{ ...displayStyle(lang, TYPE.title - 4, 600), minWidth: 0 }}>{head}</div>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 10,
+                background: DOT[fresh.kind],
+                flexShrink: 0,
+              }}
+            />
+            <div
+              style={{
+                ...displayStyle(lang, TYPE.title - 4, 600),
+                minWidth: 0,
+              }}
+            >
+              {head}
+            </div>
           </div>
           <div style={{ marginTop: SP.lg }}>
-            {modelled && <div style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600 }}>{t('trustModelled')}</div>}
-            <p style={{ ...bodyStyle(lang, TYPE.body), color: COLORS.ink2, margin: modelled ? '2px 0 0' : 0, lineHeight: 1.45 }}>{what}</p>
+            {modelled && (
+              <div style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600 }}>
+                {t('trustModelled')}
+              </div>
+            )}
+            <p
+              style={{
+                ...bodyStyle(lang, TYPE.body),
+                color: COLORS.ink2,
+                margin: modelled ? '2px 0 0' : 0,
+                lineHeight: 1.45,
+              }}
+            >
+              {what}
+            </p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: `${SP.xl}px ${SP.xl}px`, marginTop: SP.xxl, paddingTop: SP.xl, borderTop: `1px solid ${COLORS.hairline}` }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: `${SP.xl}px ${SP.xl}px`,
+              marginTop: SP.xxl,
+              paddingTop: SP.xl,
+              borderTop: `1px solid ${COLORS.hairline}`,
+            }}
+          >
             <Fact label={t('source')} value={source} />
             <Fact label={t('place')} value={fresh.locationLabel} />
-            {fresh.kind !== 'demo' && <Fact label={t('readingFor')} value={reading ?? t('unknown')} />}
+            {fresh.kind !== 'demo' && (
+              <Fact label={t('readingFor')} value={reading ?? t('unknown')} />
+            )}
             <Fact label={t('fetched')} value={fetched ?? t('unknown')} />
           </div>
-          {fresh.hasForecast && <p style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2, margin: `${SP.xl}px 0 0` }}>{t('aheadBody')}</p>}
+          {fresh.hasForecast && (
+            <p
+              style={{
+                ...bodyStyle(lang, TYPE.caption),
+                color: COLORS.ink2,
+                margin: `${SP.xl}px 0 0`,
+              }}
+            >
+              {t('aheadBody')}
+            </p>
+          )}
           <motion.button
             type="button"
             className="app-focus"
@@ -213,11 +426,36 @@ export function FreshnessSheet({ open, onClose, fresh, onRefresh }: { open: bool
               onRefresh();
               onClose();
             }}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 52, marginTop: SP.xxl, border: 'none', borderRadius: 999, background: COLORS.ink, cursor: 'pointer', touchAction: 'manipulation', ...bodyStyle(lang, TYPE.body), color: '#fff', fontWeight: 600 }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              width: '100%',
+              minHeight: 52,
+              marginTop: SP.xxl,
+              border: 'none',
+              borderRadius: 999,
+              background: COLORS.ink,
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              ...bodyStyle(lang, TYPE.body),
+              color: '#fff',
+              fontWeight: 600,
+            }}
           >
             <RefreshCw size={16} aria-hidden="true" /> {t('refresh')}
           </motion.button>
-          <p style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2, margin: `${SP.lg}px 0 0`, textAlign: 'center' }}>{t('disclaimer')}</p>
+          <p
+            style={{
+              ...bodyStyle(lang, TYPE.caption),
+              color: COLORS.ink2,
+              margin: `${SP.lg}px 0 0`,
+              textAlign: 'center',
+            }}
+          >
+            {t('disclaimer')}
+          </p>
         </div>
       </Tray>
     </Overlay>

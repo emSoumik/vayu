@@ -24,7 +24,12 @@ beforeAll(() => {
     constructor(cb: ResizeObserverCallback) {
       triggerResize = () =>
         cb(
-          [{ borderBoxSize: [{ blockSize: measuredHeight, inlineSize: 350 }], contentRect: { height: measuredHeight } } as unknown as ResizeObserverEntry],
+          [
+            {
+              borderBoxSize: [{ blockSize: measuredHeight, inlineSize: 350 }],
+              contentRect: { height: measuredHeight },
+            } as unknown as ResizeObserverEntry,
+          ],
           this as unknown as ResizeObserver,
         );
     }
@@ -50,10 +55,18 @@ describe('HeadlineBlock', () => {
   it('reserves the exact two-tier floor before data loads so nothing shifts on load', () => {
     measuredHeight = 0;
     const { container, getByRole } = render(
-      <HeadlineBlock ready={false} lead="" detail={null} lang="en" loadingLabel="Loading" />,
+      <HeadlineBlock
+        ready={false}
+        lead=""
+        detail={null}
+        lang="en"
+        loadingLabel="Loading"
+      />,
     );
     expect(getByRole('status')).toHaveAttribute('aria-busy', 'true');
-    expect((container.firstChild as HTMLElement).style.minHeight).toBe(`${EN_FLOOR}px`);
+    expect((container.firstChild as HTMLElement).style.minHeight).toBe(
+      `${EN_FLOOR}px`,
+    );
   });
 
   it('ratchets up for taller content and never shrinks back down when scrubbing to shorter text', () => {
@@ -104,7 +117,13 @@ describe('HeadlineBlock', () => {
   it('resets its floor cleanly when the language switches to taller Indic line heights', () => {
     measuredHeight = 140;
     const { container, rerender } = render(
-      <HeadlineBlock ready lead="Clean air in Tokyo right now." detail="A good time to be outside." lang="en" loadingLabel="Loading" />,
+      <HeadlineBlock
+        ready
+        lead="Clean air in Tokyo right now."
+        detail="A good time to be outside."
+        lang="en"
+        loadingLabel="Loading"
+      />,
     );
     const outer = container.firstChild as HTMLElement;
     expect(outer.style.minHeight).toBe('140px');
@@ -112,7 +131,13 @@ describe('HeadlineBlock', () => {
     measuredHeight = HI_FLOOR;
     act(() => {
       rerender(
-        <HeadlineBlock ready lead="Tokyo में अभी हवा साफ़ है।" detail="बाहर निकलने का अच्छा समय है।" lang="hi" loadingLabel="लोड हो रहा है" />,
+        <HeadlineBlock
+          ready
+          lead="Tokyo में अभी हवा साफ़ है।"
+          detail="बाहर निकलने का अच्छा समय है।"
+          lang="hi"
+          loadingLabel="लोड हो रहा है"
+        />,
       );
       triggerResize?.();
     });
@@ -123,7 +148,14 @@ describe('HeadlineBlock', () => {
   it('resets its ratchet when switching places so a tall city leaves no dead space under a short one', () => {
     measuredHeight = 136;
     const { container, rerender } = render(
-      <HeadlineBlock ready lead="Heavy, unhealthy air in Delhi right now." detail="Skip hard outdoor workouts." lang="en" loadingLabel="Loading" resetKey="delhi" />,
+      <HeadlineBlock
+        ready
+        lead="Heavy, unhealthy air in Delhi right now."
+        detail="Skip hard outdoor workouts."
+        lang="en"
+        loadingLabel="Loading"
+        resetKey="delhi"
+      />,
     );
     const outer = container.firstChild as HTMLElement;
     expect(outer.style.minHeight).toBe('136px');
@@ -131,7 +163,14 @@ describe('HeadlineBlock', () => {
     measuredHeight = EN_FLOOR;
     act(() => {
       rerender(
-        <HeadlineBlock ready lead="Crisp, clear air in Zurich right now." detail="Holding clear for the next few hours." lang="en" loadingLabel="Loading" resetKey="zurich" />,
+        <HeadlineBlock
+          ready
+          lead="Crisp, clear air in Zurich right now."
+          detail="Holding clear for the next few hours."
+          lang="en"
+          loadingLabel="Loading"
+          resetKey="zurich"
+        />,
       );
       triggerResize?.();
     });
@@ -150,6 +189,8 @@ describe('HeadlineBlock', () => {
     );
     const outer = container.firstChild as HTMLElement;
     expect(outer.style.minWidth).toBe('0');
-    expect(getByText(/Thiruvananthapuram/).style.overflowWrap).toBe('break-word');
+    expect(getByText(/Thiruvananthapuram/).style.overflowWrap).toBe(
+      'break-word',
+    );
   });
 });

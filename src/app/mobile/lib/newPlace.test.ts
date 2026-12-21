@@ -44,7 +44,10 @@ describe('validateNewPlace', () => {
         point: { name: 'London', lat: 51.5, lng: -0.12 },
         timeZone: 'Europe/London',
       }),
-    ).toMatchObject({ ok: true, place: { name: 'London', timeZone: 'Europe/London' } });
+    ).toMatchObject({
+      ok: true,
+      place: { name: 'London', timeZone: 'Europe/London' },
+    });
   });
 
   it('rejects non-finite coordinates', () => {
@@ -59,7 +62,9 @@ describe('validateNewPlace', () => {
 
 describe('composeArea', () => {
   it('leads with the place name so the headline never says the region', () => {
-    expect(composeArea('London', 'England, United Kingdom')).toBe('London, England, United Kingdom');
+    expect(composeArea('London', 'England, United Kingdom')).toBe(
+      'London, England, United Kingdom',
+    );
     expect(composeArea('Pune', 'Pune, Maharashtra')).toBe('Pune, Maharashtra');
     expect(composeArea('Pune')).toBe('Pune');
     expect(composeArea('Pune', '  ')).toBe('Pune');

@@ -11,18 +11,49 @@ import type { BottomProps } from './types';
 import { LEDGER_COPY } from './ledgerCopy';
 import { bandOfShare, driverId, hasValue, ratioOf } from './ledgerMath';
 
-const GRID: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 };
+const GRID: CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: 10,
+};
 
 /** heading: false when the caller titles the section itself (Trends). failed: the reading could not load, so say so instead of a skeleton that never ends. */
-export function Ledger({ pols, lang, s, heading = true, failed = false }: { pols: AirPollutant[] | null; lang: Lang; s: BottomProps['s']; heading?: boolean; failed?: boolean }) {
+export function Ledger({
+  pols,
+  lang,
+  s,
+  heading = true,
+  failed = false,
+}: {
+  pols: AirPollutant[] | null;
+  lang: Lang;
+  s: BottomProps['s'];
+  heading?: boolean;
+  failed?: boolean;
+}) {
   const t = useCopy(LEDGER_COPY);
   const driver = pols ? driverId(pols) : null;
   const empty = pols ? pols.every((p) => !hasValue(p)) : failed;
   return (
     <div>
-      {heading && <SectionLabel style={{ margin: `0 0 ${SP.lg}px` }}>{t('ledger')}</SectionLabel>}
+      {heading && (
+        <SectionLabel style={{ margin: `0 0 ${SP.lg}px` }}>
+          {t('ledger')}
+        </SectionLabel>
+      )}
       {empty ? (
-        <p style={{ ...bodyStyle(lang, TYPE.body), margin: 0, color: COLORS.ink2 }}>{t('noReadings')}</p>
+        <p
+          style={{
+            ...bodyStyle(lang, TYPE.body),
+            margin: 0,
+            color: COLORS.ink2,
+          }}
+        >
+          {t('noReadings')}
+        </p>
       ) : pols ? (
         <ul style={GRID}>
           {pols.map((p) => (
@@ -38,7 +69,13 @@ export function Ledger({ pols, lang, s, heading = true, failed = false }: { pols
   );
 }
 
-const LEVEL = ['lvLow', 'lvModerate', 'lvHigh', 'lvVeryHigh', 'lvExtreme'] as const;
+const LEVEL = [
+  'lvLow',
+  'lvModerate',
+  'lvHigh',
+  'lvVeryHigh',
+  'lvExtreme',
+] as const;
 
 function Reading({ p, isDriver }: { p: AirPollutant; isDriver: boolean }) {
   const t = useCopy(LEDGER_COPY);
@@ -49,7 +86,15 @@ function Reading({ p, isDriver }: { p: AirPollutant; isDriver: boolean }) {
     <MetricCard
       label={p.label}
       caption={t(p.id)}
-      value={value != null ? Math.round(value) : <span aria-label={t('noReading')} role="img">–</span>}
+      value={
+        value != null ? (
+          Math.round(value)
+        ) : (
+          <span aria-label={t('noReading')} role="img">
+            –
+          </span>
+        )
+      }
       unit={value != null ? p.unit : undefined}
       pos={value != null ? ratio / 2 : null}
       segments={SHARE_SEGMENTS}

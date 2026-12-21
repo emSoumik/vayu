@@ -16,7 +16,8 @@ let cachedDeviceZone: string | null = null;
 export function deviceTimeZone(): string {
   if (cachedDeviceZone) return cachedDeviceZone;
   try {
-    cachedDeviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    cachedDeviceZone =
+      Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
     cachedDeviceZone = 'UTC';
   }
@@ -27,7 +28,8 @@ const MAX_PARTS_FORMATTERS = 64;
 const partsFormatters = new Map<string, Intl.DateTimeFormat | null>();
 
 function partsFormatter(timeZone: string): Intl.DateTimeFormat | null {
-  if (partsFormatters.has(timeZone)) return partsFormatters.get(timeZone) ?? null;
+  if (partsFormatters.has(timeZone))
+    return partsFormatters.get(timeZone) ?? null;
   let formatter: Intl.DateTimeFormat | null = null;
   try {
     formatter = new Intl.DateTimeFormat('en-US', {
@@ -54,7 +56,9 @@ function partsFormatter(timeZone: string): Intl.DateTimeFormat | null {
 }
 
 /** True when the runtime knows this IANA zone. */
-export function isValidTimeZone(timeZone: string | null | undefined): timeZone is string {
+export function isValidTimeZone(
+  timeZone: string | null | undefined,
+): timeZone is string {
   return !!timeZone && partsFormatter(timeZone) != null;
 }
 
@@ -70,7 +74,14 @@ export interface ZoneParts {
 /** Wall-clock parts of an epoch in a zone. */
 export function zoneParts(epoch: number, timeZone: string): ZoneParts {
   const formatter = partsFormatter(timeZone) ?? partsFormatter('UTC');
-  const out: ZoneParts = { year: 1970, month: 1, day: 1, hour: 0, minute: 0, second: 0 };
+  const out: ZoneParts = {
+    year: 1970,
+    month: 1,
+    day: 1,
+    hour: 0,
+    minute: 0,
+    second: 0,
+  };
   for (const part of formatter!.formatToParts(new Date(epoch))) {
     if (part.type === 'literal') continue;
     const value = Number(part.value);
@@ -83,7 +94,14 @@ export function zoneParts(epoch: number, timeZone: string): ZoneParts {
 /** The zone's offset from UTC at an instant, in ms (positive east of Greenwich). */
 export function zoneOffsetMs(epoch: number, timeZone: string): number {
   const p = zoneParts(epoch, timeZone);
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  const asUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour,
+    p.minute,
+    p.second,
+  );
   // Drop sub-second noise: the formatter only has second resolution.
   return asUtc - Math.floor(epoch / 1000) * 1000;
 }
@@ -103,9 +121,13 @@ function digits4(s: string, i: number): number {
 }
 
 /** Parses the provider's local wall-clock string ("2026-11-18T09:00"). */
-export function parseWallClock(
-  local: string,
-): { year: number; month: number; day: number; hour: number; minute: number } | null {
+export function parseWallClock(local: string): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} | null {
   if (
     local.length < 16 ||
     local.charCodeAt(4) !== 45 ||
@@ -151,7 +173,8 @@ export function constantZoneOffsetMs(
   timeZone: string,
 ): number | null {
   if (!isValidTimeZone(timeZone)) return null;
-  if (Math.abs(endEpoch - startEpoch) > MAX_CONSTANT_OFFSET_SPAN_MS) return null;
+  if (Math.abs(endEpoch - startEpoch) > MAX_CONSTANT_OFFSET_SPAN_MS)
+    return null;
   const startOffset = zoneOffsetMs(startEpoch, timeZone);
   const endOffset = zoneOffsetMs(endEpoch, timeZone);
   return startOffset === endOffset ? startOffset : null;
@@ -161,7 +184,10 @@ export function constantZoneOffsetMs(
  * Epoch ms of a local wall-clock time using a single fixed UTC offset. Right for one response when no
  * DST change falls inside it; prefer wallClockToEpoch, which asks the zone for the offset at each hour.
  */
-export function hourStartEpoch(local: string, utcOffsetSeconds: number): number | null {
+export function hourStartEpoch(
+  local: string,
+  utcOffsetSeconds: number,
+): number | null {
   const naive = wallClockToNaiveUtc(local);
   return naive == null ? null : naive - utcOffsetSeconds * 1000;
 }
@@ -178,7 +204,10 @@ export function wallClockToEpoch(
   const naive = wallClockToNaiveUtc(local);
   if (naive == null) return null;
   if (!isValidTimeZone(timeZone)) {
-    if (typeof fallbackOffsetSeconds === 'number' && Number.isFinite(fallbackOffsetSeconds))
+    if (
+      typeof fallbackOffsetSeconds === 'number' &&
+      Number.isFinite(fallbackOffsetSeconds)
+    )
       return naive - fallbackOffsetSeconds * 1000;
     const dev = deviceTimeZone();
     if (!isValidTimeZone(dev)) return naive;
@@ -204,7 +233,10 @@ export function createWallClockResolver(
 ): (local: string) => number | null {
   const validZone = isValidTimeZone(timeZone) ? timeZone : null;
   if (!validZone) {
-    if (typeof fallbackOffsetSeconds === 'number' && Number.isFinite(fallbackOffsetSeconds)) {
+    if (
+      typeof fallbackOffsetSeconds === 'number' &&
+      Number.isFinite(fallbackOffsetSeconds)
+    ) {
       const offsetMs = fallbackOffsetSeconds * 1000;
       return (local) => {
         const naive = wallClockToNaiveUtc(local);
@@ -259,7 +291,9 @@ export function createWallClockResolver(
 /** Start of the local hour containing this instant. Not a multiple of 3 600 000 in half-hour zones. */
 export function hourStartOf(epoch: number, timeZone: string): number {
   const p = zoneParts(epoch, timeZone);
-  return epoch - (p.minute * 60 + p.second) * 1000 - (((epoch % 1000) + 1000) % 1000);
+  return (
+    epoch - (p.minute * 60 + p.second) * 1000 - (((epoch % 1000) + 1000) % 1000)
+  );
 }
 
 /** Local hour of day, 0-23. */
@@ -275,7 +309,11 @@ export function localDateKey(epoch: number, timeZone: string): string {
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`;
 }
 
-export function isSameLocalDay(a: number, b: number, timeZone: string): boolean {
+export function isSameLocalDay(
+  a: number,
+  b: number,
+  timeZone: string,
+): boolean {
   return localDateKey(a, timeZone) === localDateKey(b, timeZone);
 }
 
@@ -287,7 +325,10 @@ export function shiftDateKey(dateKey: string, days: number): string {
 }
 
 /** Epoch of 00:00 local on a date key. Null if the date key is malformed. */
-export function startOfLocalDay(dateKey: string, timeZone: string): number | null {
+export function startOfLocalDay(
+  dateKey: string,
+  timeZone: string,
+): number | null {
   return wallClockToEpoch(`${dateKey}T00:00`, timeZone);
 }
 

@@ -38,31 +38,47 @@ describe('Sky theme switching', () => {
     expect(bloomEl).not.toBeNull();
     expect(calmEl).not.toBeNull();
     expect(horizonEl).not.toBeNull();
-    expect(Number(bloomEl!.style.zIndex)).toBeGreaterThan(Number(calmEl!.style.zIndex));
+    expect(Number(bloomEl!.style.zIndex)).toBeGreaterThan(
+      Number(calmEl!.style.zIndex),
+    );
     expect(bloomEl!.style.opacity).toBe('1');
-    expect(bloomEl!.querySelector('.sky-bloom')?.getAttribute('style')).toContain('running');
+    expect(
+      bloomEl!.querySelector('.sky-bloom')?.getAttribute('style'),
+    ).toContain('running');
 
     // Switch to Horizon: Bloom stays mounted, hidden, and paused.
     setThemePreview('horizon');
     rerender(<Sky aqi={83} tab={0} />);
     expect(layer('bloom')).toBe(bloomEl);
-    expect(Number(horizonEl!.style.zIndex)).toBeGreaterThan(Number(bloomEl!.style.zIndex));
+    expect(Number(horizonEl!.style.zIndex)).toBeGreaterThan(
+      Number(bloomEl!.style.zIndex),
+    );
     expect(bloomEl!.style.opacity).toBe('0');
-    expect(bloomEl!.querySelector('.sky-bloom')?.getAttribute('style')).toContain('paused');
+    expect(
+      bloomEl!.querySelector('.sky-bloom')?.getAttribute('style'),
+    ).toContain('paused');
 
     // Switch back to Bloom: same DOM node, strictly highest z-index, opacity 1, animation resumed.
     setThemePreview('bloom');
     rerender(<Sky aqi={83} tab={0} />);
     expect(layer('bloom')).toBe(bloomEl);
-    expect(Number(bloomEl!.style.zIndex)).toBeGreaterThan(Number(horizonEl!.style.zIndex));
+    expect(Number(bloomEl!.style.zIndex)).toBeGreaterThan(
+      Number(horizonEl!.style.zIndex),
+    );
     expect(bloomEl!.style.opacity).toBe('1');
-    expect(bloomEl!.querySelector('.sky-bloom')?.getAttribute('style')).toContain('running');
+    expect(
+      bloomEl!.querySelector('.sky-bloom')?.getAttribute('style'),
+    ).toContain('running');
   });
 
   it('keeps stored theme switching consistent and resolves arcText cleanly', () => {
     setStoredTheme('bloom');
     const { container } = render(<Sky aqi={320} tab={0} />);
-    expect(container.querySelector('[data-sky-theme="bloom"]')?.getAttribute('data-sky-active')).toBe('true');
+    expect(
+      container
+        .querySelector('[data-sky-theme="bloom"]')
+        ?.getAttribute('data-sky-active'),
+    ).toBe('true');
     expect(arcText(320, 'calm')).toBe('#FFFFFF');
   });
 });

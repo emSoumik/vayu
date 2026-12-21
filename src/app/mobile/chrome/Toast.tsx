@@ -24,7 +24,15 @@ export const TOAST_MS = 6000;
 /** Gap between the top of the dock and the bottom of the toast. */
 const GAP = 12;
 
-export function ToastHost({ toast, onDismiss, framed }: { toast: ToastSpec | null; onDismiss: (id: number) => void; framed: boolean }) {
+export function ToastHost({
+  toast,
+  onDismiss,
+  framed,
+}: {
+  toast: ToastSpec | null;
+  onDismiss: (id: number) => void;
+  framed: boolean;
+}) {
   return (
     <Overlay>
       <div
@@ -32,28 +40,55 @@ export function ToastHost({ toast, onDismiss, framed }: { toast: ToastSpec | nul
         aria-live="polite"
         aria-atomic="true"
         data-toast-region=""
-        style={{ position: 'absolute', left: 'max(16px, var(--vw-safe-left, 0px))', right: 'max(16px, var(--vw-safe-right, 0px))', bottom: `calc(var(--vw-dock-bottom, ${dockBottom(framed)}) + var(--vw-dock-h, ${DOCK_H}px) + ${GAP}px)`, zIndex: Z.toast, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 'max(16px, var(--vw-safe-left, 0px))',
+          right: 'max(16px, var(--vw-safe-right, 0px))',
+          bottom: `calc(var(--vw-dock-bottom, ${dockBottom(framed)}) + var(--vw-dock-h, ${DOCK_H}px) + ${GAP}px)`,
+          zIndex: Z.toast,
+          display: 'flex',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}
       >
-        <AnimatePresence mode="wait">{toast && <ToastItem key={toast.id} spec={toast} onDismiss={onDismiss} />}</AnimatePresence>
+        <AnimatePresence mode="wait">
+          {toast && (
+            <ToastItem key={toast.id} spec={toast} onDismiss={onDismiss} />
+          )}
+        </AnimatePresence>
       </div>
     </Overlay>
   );
 }
 
-function ToastItem({ spec, onDismiss }: { spec: ToastSpec; onDismiss: (id: number) => void }) {
+function ToastItem({
+  spec,
+  onDismiss,
+}: {
+  spec: ToastSpec;
+  onDismiss: (id: number) => void;
+}) {
   const { lang } = useI18n();
   const total = spec.duration ?? TOAST_MS;
   const left = useRef(total);
   const bar = useMotionValue(1);
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
-  const [holds, setHolds] = useState({ press: false, hover: false, focus: false, hidden: typeof document !== 'undefined' && document.hidden });
+  const [holds, setHolds] = useState({
+    press: false,
+    hover: false,
+    focus: false,
+    hidden: typeof document !== 'undefined' && document.hidden,
+  });
   const paused = holds.press || holds.hover || holds.focus || holds.hidden;
-  const hold = (key: keyof typeof holds, on: boolean) => setHolds((h) => (h[key] === on ? h : { ...h, [key]: on }));
+  const hold = (key: keyof typeof holds, on: boolean) =>
+    setHolds((h) => (h[key] === on ? h : { ...h, [key]: on }));
 
   useEffect(() => {
     const onVis = () =>
-      setHolds((h) => (h.hidden === document.hidden ? h : { ...h, hidden: document.hidden }));
+      setHolds((h) =>
+        h.hidden === document.hidden ? h : { ...h, hidden: document.hidden },
+      );
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
@@ -61,8 +96,14 @@ function ToastItem({ spec, onDismiss }: { spec: ToastSpec; onDismiss: (id: numbe
   useEffect(() => {
     if (paused) return;
     const started = Date.now();
-    const timer = window.setTimeout(() => dismiss.current(spec.id), left.current);
-    const line = animate(bar, 0, { duration: left.current / 1000, ease: 'linear' });
+    const timer = window.setTimeout(
+      () => dismiss.current(spec.id),
+      left.current,
+    );
+    const line = animate(bar, 0, {
+      duration: left.current / 1000,
+      ease: 'linear',
+    });
     return () => {
       window.clearTimeout(timer);
       line.stop();
@@ -86,9 +127,34 @@ function ToastItem({ spec, onDismiss }: { spec: ToastSpec; onDismiss: (id: numbe
       }}
       onFocusCapture={() => hold('focus', true)}
       onBlurCapture={() => hold('focus', false)}
-      style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 12, maxWidth: '100%', boxSizing: 'border-box', padding: spec.actionLabel ? '6px 6px 6px 18px' : '14px 18px', borderRadius: 999, background: 'rgba(16,22,43,0.94)', color: '#FFFFFF', boxShadow: '0 10px 30px -10px rgba(16,22,43,0.45)', pointerEvents: 'auto' }}
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        padding: spec.actionLabel ? '6px 6px 6px 18px' : '14px 18px',
+        borderRadius: 999,
+        background: 'rgba(16,22,43,0.94)',
+        color: '#FFFFFF',
+        boxShadow: '0 10px 30px -10px rgba(16,22,43,0.45)',
+        pointerEvents: 'auto',
+      }}
     >
-      <span style={{ minWidth: 0, ...bodyStyle(lang, TYPE.body), color: '#FFFFFF', fontWeight: 500, lineHeight: lang === 'en' ? 1.3 : 1.55, textWrap: 'pretty' }}>{spec.message}</span>
+      <span
+        style={{
+          minWidth: 0,
+          ...bodyStyle(lang, TYPE.body),
+          color: '#FFFFFF',
+          fontWeight: 500,
+          lineHeight: lang === 'en' ? 1.3 : 1.55,
+          textWrap: 'pretty',
+        }}
+      >
+        {spec.message}
+      </span>
       {spec.actionLabel && (
         <motion.button
           type="button"
@@ -99,12 +165,39 @@ function ToastItem({ spec, onDismiss }: { spec: ToastSpec; onDismiss: (id: numbe
             dismiss.current(spec.id);
           }}
           className="app-focus"
-          style={{ flexShrink: 0, minHeight: 44, padding: '0 18px', border: 'none', borderRadius: 999, background: 'rgba(255,255,255,0.16)', cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', ...bodyStyle(lang, TYPE.body), color: '#FFFFFF', fontWeight: 600 }}
+          style={{
+            flexShrink: 0,
+            minHeight: 44,
+            padding: '0 18px',
+            border: 'none',
+            borderRadius: 999,
+            background: 'rgba(255,255,255,0.16)',
+            cursor: 'pointer',
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+            ...bodyStyle(lang, TYPE.body),
+            color: '#FFFFFF',
+            fontWeight: 600,
+          }}
         >
           {spec.actionLabel}
         </motion.button>
       )}
-      <motion.span data-toast-countdown="" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, transformOrigin: '0% 50%', scaleX: bar, background: 'rgba(255,255,255,0.4)', pointerEvents: 'none' }} />
+      <motion.span
+        data-toast-countdown=""
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 3,
+          transformOrigin: '0% 50%',
+          scaleX: bar,
+          background: 'rgba(255,255,255,0.4)',
+          pointerEvents: 'none',
+        }}
+      />
     </motion.div>
   );
 }

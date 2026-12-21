@@ -1,10 +1,24 @@
 /** Today. One vertical scroll on the sky: place row, hour arc, the number, three pollutant tiles, then the sentence and a Hours / Advice / Pollutants panel on the ground. */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { useDayTimeline } from '../../hooks/useDayTimeline';
 import { useAirSeries } from '../../hooks/useAirSeries';
-import { buildSeriesView, type SeriesPoint, type SeriesRange } from '../../lib/air/airSeries';
+import {
+  buildSeriesView,
+  type SeriesPoint,
+  type SeriesRange,
+} from '../../lib/air/airSeries';
 import { isSameLocalDay, localHour } from '../../lib/air/time';
 import { findDuplicatePlace, usePlaces } from '../../context/PlacesContext';
 import { useI18n } from '../../i18n/useI18n';
@@ -16,7 +30,13 @@ import { useNameHere } from './useNameHere';
 import { Overlay } from '../chrome/Tray';
 import { bandOf, hourLabel, placeLabel } from '../helpers';
 import { Glass, GlassPill } from '../chrome/Glass';
-import { AqiScale, Chip, RollingNumber, ScreenScroll, SwapText } from '../chrome/Ui';
+import {
+  AqiScale,
+  Chip,
+  RollingNumber,
+  ScreenScroll,
+  SwapText,
+} from '../chrome/Ui';
 import { BandFace } from '../chrome/BandFace';
 import { HourDial } from './HourDial';
 import { HeadlineBlock } from './HeadlineBlock';
@@ -24,14 +44,30 @@ import { PullRefresh } from './PullRefresh';
 import { aheadOf, composeHeadline } from './headline';
 import { TodayBottom } from './sections/TodaySections';
 import { FreshnessLine, FreshnessSheet, type Fresh } from './Freshness';
-import { DUR, EASE, INNER_FILL, PAGE_X, PRESS, PRESS_T, SP, TYPE, COLORS, Z, bandIndex, bodyStyle, displayStyle } from '../theme';
+import {
+  DUR,
+  EASE,
+  INNER_FILL,
+  PAGE_X,
+  PRESS,
+  PRESS_T,
+  SP,
+  TYPE,
+  COLORS,
+  Z,
+  bandIndex,
+  bodyStyle,
+  displayStyle,
+} from '../theme';
 import { arcText, skyText } from '../chrome/skyPalette';
 import { useHomeTheme } from '../themes/store';
 import { releaseTodayScroll, trackTodayScroll } from '../chrome/skyScroll';
 import { useWarmPlaces } from './warmPlaces';
 import { hourIn, setSkyHour, useSkyHour } from '../chrome/skyClock';
 
-const PlaceChooser = lazy(() => import('../search/PlaceChooser').then((m) => ({ default: m.PlaceChooser })));
+const PlaceChooser = lazy(() =>
+  import('../search/PlaceChooser').then((m) => ({ default: m.PlaceChooser })),
+);
 import { srOnly } from '../chrome/srOnly';
 
 /** Set after the first Today mount of the app session: later visits rely on the tab wrapper's transition alone. */
@@ -46,8 +82,20 @@ function FaceSwap({ band }: { band: number }) {
         key={band}
         style={{ display: 'grid', gridArea: '1 / 1' }}
         initial={reduce ? false : { opacity: 0, scale: 0.85 }}
-        animate={{ opacity: 1, scale: 1, transition: { duration: reduce ? 0 : 0.18, ease: EASE } }}
-        exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.85, transition: { duration: 0.12, ease: EASE } }}
+        animate={{
+          opacity: 1,
+          scale: 1,
+          transition: { duration: reduce ? 0 : 0.18, ease: EASE },
+        }}
+        exit={
+          reduce
+            ? { opacity: 0, transition: { duration: 0 } }
+            : {
+                opacity: 0,
+                scale: 0.85,
+                transition: { duration: 0.12, ease: EASE },
+              }
+        }
       >
         <BandFace band={band} />
       </motion.span>
@@ -56,7 +104,15 @@ function FaceSwap({ band }: { band: number }) {
 }
 
 /** First-landing entrance: fade up, staggered by block. */
-function Block({ i, children, style }: { i: number; children: ReactNode; style?: CSSProperties }) {
+function Block({
+  i,
+  children,
+  style,
+}: {
+  i: number;
+  children: ReactNode;
+  style?: CSSProperties;
+}) {
   const reduce = useReducedMotion();
   return (
     <motion.div
@@ -70,16 +126,48 @@ function Block({ i, children, style }: { i: number; children: ReactNode; style?:
   );
 }
 
-const Skel = ({ h, w = '100%', r = 12, style }: { h: number; w?: number | string; r?: number; style?: CSSProperties }) => (
-  <div aria-hidden="true" style={{ height: h, width: w, borderRadius: r, background: INNER_FILL, ...style }} />
+const Skel = ({
+  h,
+  w = '100%',
+  r = 12,
+  style,
+}: {
+  h: number;
+  w?: number | string;
+  r?: number;
+  style?: CSSProperties;
+}) => (
+  <div
+    aria-hidden="true"
+    style={{
+      height: h,
+      width: w,
+      borderRadius: r,
+      background: INNER_FILL,
+      ...style,
+    }}
+  />
 );
 
-export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: number | null) => void; onOpenTrends?: () => void; active?: boolean }) {
+export function Today({
+  onAqi,
+  onOpenTrends,
+  active = true,
+}: {
+  onAqi: (aqi: number | null) => void;
+  onOpenTrends?: () => void;
+  active?: boolean;
+}) {
   const skyStyle = useHomeTheme();
   const { s, lang, packRevision } = useI18n();
   const reduce = useReducedMotion();
-  const { places, activePlace, setActivePlaceId, addAndActivate, removePlace } = usePlaces();
-  const [added, setAdded] = useState<{ id: string; name: string; prev: string } | null>(null);
+  const { places, activePlace, setActivePlaceId, addAndActivate, removePlace } =
+    usePlaces();
+  const [added, setAdded] = useState<{
+    id: string;
+    name: string;
+    prev: string;
+  } | null>(null);
   const [toastHold, setToastHold] = useState(false);
   const toastLeftRef = useRef(5000);
   useEffect(() => {
@@ -87,12 +175,16 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
       toastLeftRef.current = 5000;
       return;
     }
-    if (toastHold || (typeof document !== 'undefined' && document.hidden)) return;
+    if (toastHold || (typeof document !== 'undefined' && document.hidden))
+      return;
     const started = Date.now();
     const timer = window.setTimeout(() => setAdded(null), toastLeftRef.current);
     return () => {
       window.clearTimeout(timer);
-      toastLeftRef.current = Math.max(0, toastLeftRef.current - (Date.now() - started));
+      toastLeftRef.current = Math.max(
+        0,
+        toastLeftRef.current - (Date.now() - started),
+      );
     };
   }, [added, toastHold]);
   useEffect(() => {
@@ -104,7 +196,10 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
   useNameHere();
   const { id, name, latitude, longitude, area, timeZone } = activePlace;
   useWarmPlaces(places, id);
-  const location = useMemo(() => ({ id, name, latitude, longitude, timeZone }), [id, name, latitude, longitude, timeZone]);
+  const location = useMemo(
+    () => ({ id, name, latitude, longitude, timeZone }),
+    [id, name, latitude, longitude, timeZone],
+  );
   const air = useAirQuality(location);
   const day = useDayTimeline(location);
   const [chooser, setChooser] = useState(false);
@@ -117,15 +212,27 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
   const [freshOpen, setFreshOpen] = useState(false);
   const [range, setRange] = useState<SeriesRange>('day');
   const seriesState = useAirSeries(location);
-  const view = useMemo(() => (seriesState.status === 'available' ? buildSeriesView(seriesState.series, range, new Date()) : null), [seriesState, range]);
+  const view = useMemo(
+    () =>
+      seriesState.status === 'available'
+        ? buildSeriesView(seriesState.series, range, new Date())
+        : null,
+    [seriesState, range],
+  );
 
   // useAirQuality keeps the previous place's result while the next loads: never show it as this place's.
   const loc = air.result?.reading.location;
-  const sameSpot = !!loc && Math.abs(loc.latitude - latitude) < 1e-6 && Math.abs(loc.longitude - longitude) < 1e-6;
+  const sameSpot =
+    !!loc &&
+    Math.abs(loc.latitude - latitude) < 1e-6 &&
+    Math.abs(loc.longitude - longitude) < 1e-6;
   const reading = sameSpot ? air.reading : null;
   // "Now" is the place's hour, not the device's (a Bengaluru phone looking at London).
   const minuteKey = Math.floor(Date.now() / 60_000);
-  const nowHour = useMemo(() => localHour(minuteKey * 60_000, day.timeZone), [minuteKey, day.timeZone]);
+  const nowHour = useMemo(
+    () => localHour(minuteKey * 60_000, day.timeZone),
+    [minuteKey, day.timeZone],
+  );
   const devAqi = useMemo(() => {
     if (!import.meta.env.DEV) return null;
     const q = new URLSearchParams(window.location.search);
@@ -137,17 +244,29 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
   const timeline = useMemo(() => {
     const tl = day.status === 'available' ? day.timeline : null;
     if (!tl || nowAqi == null) return tl;
-    return { ...tl, slots: tl.slots.map((sl, i) => (i === nowHour ? { ...sl, aqi: Math.round(nowAqi) } : sl)) };
+    return {
+      ...tl,
+      slots: tl.slots.map((sl, i) =>
+        i === nowHour ? { ...sl, aqi: Math.round(nowAqi) } : sl,
+      ),
+    };
   }, [day, nowAqi, nowHour]);
-  const shown = scrub != null ? (timeline?.slots[scrub]?.aqi ?? null) : (devAqi ?? reading?.aqi ?? null);
+  const shown =
+    scrub != null
+      ? (timeline?.slots[scrub]?.aqi ?? null)
+      : (devAqi ?? reading?.aqi ?? null);
   const live = !!reading || devAqi != null;
-  useEffect(() => onAqi(live || scrub != null ? shown : null), [live, scrub, shown, onAqi]);
+  useEffect(
+    () => onAqi(live || scrub != null ? shown : null),
+    [live, scrub, shown, onAqi],
+  );
   useEffect(() => {
     landed = true;
   }, []);
   const kind = reading ? provenanceOf(reading) : 'modelled';
   const rd = air.result?.reading;
-  const seriesZone = seriesState.status === 'available' ? seriesState.series.timeZone : null;
+  const seriesZone =
+    seriesState.status === 'available' ? seriesState.series.timeZone : null;
   const hasForecast = seriesState.status === 'available';
   const fresh: Fresh = useMemo(
     () => ({
@@ -159,26 +278,55 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
       timeZone: seriesZone,
       hasForecast,
     }),
-    [kind, rd?.fetchedAt, rd?.modelledAt, reading?.source, area, name, s, seriesZone, hasForecast],
+    [
+      kind,
+      rd?.fetchedAt,
+      rd?.modelledAt,
+      reading?.source,
+      area,
+      name,
+      s,
+      seriesZone,
+      hasForecast,
+    ],
   );
   const place = areaName(area, placeLabel(name, s));
   const band = shown != null ? bandOf(shown) : null;
-  const select = useCallback((h: number) => setScrub(h === nowHour ? null : h), [nowHour]);
-  const selectToday = useCallback((h: number | null) => setScrub(h == null || h === nowHour ? null : h), [nowHour]);
+  const select = useCallback(
+    (h: number) => setScrub(h === nowHour ? null : h),
+    [nowHour],
+  );
+  const selectToday = useCallback(
+    (h: number | null) => setScrub(h == null || h === nowHour ? null : h),
+    [nowHour],
+  );
   // Chart hold -> hero: only points that fall on the place's today drive the hero.
-  const onScrubPoint = useCallback((p: SeriesPoint | null) => {
-    if (!p) return;
-    if (!isSameLocalDay(p.t, Date.now(), day.timeZone)) return;
-    const h = localHour(p.t, day.timeZone);
-    setScrub(h === localHour(Date.now(), day.timeZone) ? null : h);
-  }, [day.timeZone]);
+  const onScrubPoint = useCallback(
+    (p: SeriesPoint | null) => {
+      if (!p) return;
+      if (!isSameLocalDay(p.t, Date.now(), day.timeZone)) return;
+      const h = localHour(p.t, day.timeZone);
+      setScrub(h === localHour(Date.now(), day.timeZone) ? null : h);
+    },
+    [day.timeZone],
+  );
   const pols = reading?.pollutants ?? null;
-  const activeSeries = seriesState.status === 'available' ? seriesState.series : null;
+  const activeSeries =
+    seriesState.status === 'available' ? seriesState.series : null;
   const selectedHour = scrub ?? nowHour;
   const nowMs = minuteKey * 60_000;
   const isPastScrub = scrub != null && scrub < nowHour;
   const ahead = useMemo(
-    () => (isPastScrub ? [] : aheadOf(activeSeries, timeline?.slots ?? null, selectedHour, nowMs, day.timeZone)),
+    () =>
+      isPastScrub
+        ? []
+        : aheadOf(
+            activeSeries,
+            timeline?.slots ?? null,
+            selectedHour,
+            nowMs,
+            day.timeZone,
+          ),
     [isPastScrub, activeSeries, timeline, selectedHour, nowMs, day.timeZone],
   );
   const { lead, detail } = useMemo(
@@ -201,40 +349,106 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
       }),
     // packRevision ensures the Today headline refreshes as soon as a pack or background batch finishes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown, scrub, nowHour, nowAqi, place, ahead, lang, s, activeSeries, timeline, pols, nowMs, day.timeZone, packRevision],
+    [
+      shown,
+      scrub,
+      nowHour,
+      nowAqi,
+      place,
+      ahead,
+      lang,
+      s,
+      activeSeries,
+      timeline,
+      pols,
+      nowMs,
+      day.timeZone,
+      packRevision,
+    ],
   );
 
   // The sky's text colours reach everything on it (the hero, the dial, the header and the pull indicator) through these variables.
   // Horizon paints the hour: the place's local time, or the hour being scrubbed.
   const scrubHour = scrub;
   useEffect(() => {
-    setSkyHour(scrubHour != null ? scrubHour + 0.5 : hourIn(minuteKey * 60_000, day.timeZone));
+    setSkyHour(
+      scrubHour != null
+        ? scrubHour + 0.5
+        : hourIn(minuteKey * 60_000, day.timeZone),
+    );
   }, [scrubHour, minuteKey, day.timeZone]);
   const skyHour = useSkyHour();
   const primarySkyText = skyText(shown, skyStyle, skyHour);
   const headerArcText = arcText(shown, skyStyle, skyHour);
   const skyColours = {
     ['--sky-text' as string]: primarySkyText,
-    ['--sky-glow' as string]: primarySkyText === '#FFFFFF' ? '0 1px 24px rgba(16,30,70,0.18)' : 'none',
-    ['--sky-shadow' as string]: headerArcText === '#FFFFFF' ? '0 1px 2px rgba(10,25,60,0.35)' : 'none',
+    ['--sky-glow' as string]:
+      primarySkyText === '#FFFFFF' ? '0 1px 24px rgba(16,30,70,0.18)' : 'none',
+    ['--sky-shadow' as string]:
+      headerArcText === '#FFFFFF' ? '0 1px 2px rgba(10,25,60,0.35)' : 'none',
     ['--arc-text' as string]: headerArcText,
   } as CSSProperties;
 
   const hero = (
-    <div style={{ padding: `0 var(--vw-page-x, ${PAGE_X}px)`, textAlign: 'center' }}>
+    <div
+      style={{
+        padding: `0 var(--vw-page-x, ${PAGE_X}px)`,
+        textAlign: 'center',
+      }}
+    >
       <div style={{ display: 'flex', justifyContent: 'center', minHeight: 96 }}>
-        <RollingNumber fast={scrub != null} value={live || scrub != null ? shown : null} ariaLabel={shown != null ? `AQI ${Math.round(shown)}` : s('airNoValue')} style={{ ...displayStyle(lang, 100, 500), fontSize: 'clamp(72px, min(25cqi, 12.5cqh), 106px)', color: 'var(--sky-text)', textShadow: 'var(--sky-glow)', transition: 'color 400ms cubic-bezier(0.23,1,0.32,1)' }} />
+        <RollingNumber
+          fast={scrub != null}
+          value={live || scrub != null ? shown : null}
+          ariaLabel={
+            shown != null ? `AQI ${Math.round(shown)}` : s('airNoValue')
+          }
+          style={{
+            ...displayStyle(lang, 100, 500),
+            fontSize: 'clamp(72px, min(25cqi, 12.5cqh), 106px)',
+            color: 'var(--sky-text)',
+            textShadow: 'var(--sky-glow)',
+            transition: 'color 400ms cubic-bezier(0.23,1,0.32,1)',
+          }}
+        />
       </div>
-      <div style={{ ...bodyStyle(lang, TYPE.caption), fontWeight: 600, letterSpacing: '0.14em', color: 'var(--sky-text)', textShadow: 'var(--sky-shadow)', opacity: 0.92, transition: 'color 400ms cubic-bezier(0.23,1,0.32,1)', marginTop: 6 }}>AQI</div>
+      <div
+        style={{
+          ...bodyStyle(lang, TYPE.caption),
+          fontWeight: 600,
+          letterSpacing: '0.14em',
+          color: 'var(--sky-text)',
+          textShadow: 'var(--sky-shadow)',
+          opacity: 0.92,
+          transition: 'color 400ms cubic-bezier(0.23,1,0.32,1)',
+          marginTop: 6,
+        }}
+      >
+        AQI
+      </div>
       <AqiScale
         compact
         aqi={live || scrub != null ? shown : null}
-        label={shown != null && band ? `AQI ${Math.round(shown)} of 500, ${s(band.label)}` : s('airNoValue')}
+        label={
+          shown != null && band
+            ? `AQI ${Math.round(shown)} of 500, ${s(band.label)}`
+            : s('airNoValue')
+        }
         style={{ marginTop: SP.md }}
       />
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: SP.sm, minHeight: 32 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          marginTop: SP.sm,
+          minHeight: 32,
+        }}
+      >
         {(live || scrub != null) && band && (
-          <Chip icon={<FaceSwap band={bandIndex(shown)} />} style={{ fontWeight: 600 }}>
+          <Chip
+            icon={<FaceSwap band={bandIndex(shown)} />}
+            style={{ fontWeight: 600 }}
+          >
             <SwapText id={band.label}>{s(band.label)}</SwapText>
           </Chip>
         )}
@@ -245,19 +459,67 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
   return (
     <ScreenScroll onScroll={trackTodayScroll}>
       <h1 style={srOnly}>{s('tabToday')}</h1>
-      <PullRefresh onRefresh={air.refresh} loading={air.loading} color={primarySkyText} label={s('refresh')} style={{ ...skyColours, maxWidth: 'var(--vw-content-max, 520px)', marginInline: 'auto' }}>
+      <PullRefresh
+        onRefresh={air.refresh}
+        loading={air.loading}
+        color={primarySkyText}
+        label={s('refresh')}
+        style={{
+          ...skyColours,
+          maxWidth: 'var(--vw-content-max, 520px)',
+          marginInline: 'auto',
+        }}
+      >
         {/* Compact, balanced sky hero: header with optional Now reset, resting hours-AQI row that morphs into the analog wheel only while swiping, and optically centred AQI figure. */}
-        <div data-app-hero="" style={{ minHeight: 'clamp(280px, 44cqh, 430px)', display: 'flex', flexDirection: 'column' }}>
-          <Block i={0} style={{ paddingTop: 'var(--vw-top)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP.md }}>
+        <div
+          data-app-hero=""
+          style={{
+            minHeight: 'clamp(280px, 44cqh, 430px)',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Block
+            i={0}
+            style={{
+              paddingTop: 'var(--vw-top)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: SP.md,
+            }}
+          >
             <PlacePill place={activePlace} onClick={openChooser} />
             <AnimatePresence>
               {scrub != null && (
                 <GlassPill
                   onClick={() => setScrub(null)}
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1, transition: { duration: DUR.swapIn, ease: EASE } }}
-                  exit={reduce ? { opacity: 0, transition: { duration: DUR.swapOut, ease: EASE } } : { opacity: 0, scale: 0.94, transition: { duration: DUR.swapOut, ease: EASE } }}
-                  style={{ flexShrink: 0, padding: '0 14px', ...bodyStyle(lang, TYPE.body), fontWeight: 600 }}
+                  initial={
+                    reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }
+                  }
+                  animate={{
+                    opacity: 1,
+                    scale: 1,
+                    transition: { duration: DUR.swapIn, ease: EASE },
+                  }}
+                  exit={
+                    reduce
+                      ? {
+                          opacity: 0,
+                          transition: { duration: DUR.swapOut, ease: EASE },
+                        }
+                      : {
+                          opacity: 0,
+                          scale: 0.94,
+                          transition: { duration: DUR.swapOut, ease: EASE },
+                        }
+                  }
+                  style={{
+                    flexShrink: 0,
+                    padding: '0 14px',
+                    ...bodyStyle(lang, TYPE.body),
+                    fontWeight: 600,
+                  }}
                 >
                   {s('now')}
                 </GlassPill>
@@ -266,23 +528,55 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
           </Block>
 
           <Block i={1} style={{ marginTop: SP.sm, padding: 0 }}>
-            <HourDial slots={timeline?.slots ?? null} nowHour={nowHour} selected={scrub ?? nowHour} onSelect={select} label={s('dayDialLabel')} />
+            <HourDial
+              slots={timeline?.slots ?? null}
+              nowHour={nowHour}
+              selected={scrub ?? nowHour}
+              onSelect={select}
+              label={s('dayDialLabel')}
+            />
           </Block>
 
-          <Block i={2} style={{ margin: 'auto 0', paddingTop: SP.lg, paddingBottom: SP.xs, paddingLeft: 0, paddingRight: 0 }}>
+          <Block
+            i={2}
+            style={{
+              margin: 'auto 0',
+              paddingTop: SP.lg,
+              paddingBottom: SP.xs,
+              paddingLeft: 0,
+              paddingRight: 0,
+            }}
+          >
             {hero}
           </Block>
         </div>
 
         <Block i={3} style={{ marginTop: SP.lg }}>
-          <HeadlineBlock ready={!!reading} lead={lead} detail={detail} lang={lang} loadingLabel={s('loading')} resetKey={id} />
+          <HeadlineBlock
+            ready={!!reading}
+            lead={lead}
+            detail={detail}
+            lang={lang}
+            loadingLabel={s('loading')}
+            resetKey={id}
+          />
         </Block>
 
         <Block i={4} style={{ marginTop: SP.xs }}>
           {reading ? (
-            <FreshnessLine fresh={fresh} onOpen={() => setFreshOpen(true)} refreshing={air.loading} scrubHour={scrub} nowHour={nowHour} active={active} />
+            <FreshnessLine
+              fresh={fresh}
+              onOpen={() => setFreshOpen(true)}
+              refreshing={air.loading}
+              scrubHour={scrub}
+              nowHour={nowHour}
+              active={active}
+            />
           ) : (
-            <div aria-hidden="true" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>
+            <div
+              aria-hidden="true"
+              style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}
+            >
               <Skel h={12} w={164} r={6} />
             </div>
           )}
@@ -311,7 +605,12 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
         </Block>
       </PullRefresh>
 
-      <FreshnessSheet open={freshOpen} onClose={() => setFreshOpen(false)} fresh={fresh} onRefresh={air.refresh} />
+      <FreshnessSheet
+        open={freshOpen}
+        onClose={() => setFreshOpen(false)}
+        fresh={fresh}
+        onRefresh={air.refresh}
+      />
 
       {chooserMounted && (
         <Suspense fallback={null}>
@@ -322,7 +621,11 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
             chip={placeLabel(name, s)}
             onClose={() => setChooser(false)}
             onPick={(pt, meta) => {
-              const p = places.find((x) => Math.abs(x.latitude - pt.lat) < 1e-6 && Math.abs(x.longitude - pt.lng) < 1e-6);
+              const p = places.find(
+                (x) =>
+                  Math.abs(x.latitude - pt.lat) < 1e-6 &&
+                  Math.abs(x.longitude - pt.lng) < 1e-6,
+              );
               if (meta.fromSaved) {
                 if (p) setActivePlaceId(p.id);
                 return;
@@ -344,23 +647,64 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
         <div
           role="status"
           aria-live="polite"
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 'calc(var(--vw-dock-bottom, 24px) + var(--vw-dock-h, 62px) + 12px)', zIndex: Z.toast, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom:
+              'calc(var(--vw-dock-bottom, 24px) + var(--vw-dock-h, 62px) + 12px)',
+            zIndex: Z.toast,
+            display: 'flex',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
         >
           <AnimatePresence>
             {added && (
               <motion.div
                 key="added"
                 initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0, transition: { duration: DUR.swapIn, ease: EASE } }}
-                exit={{ opacity: 0, transition: { duration: DUR.swapOut, ease: EASE } }}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setToastHold(true)}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: DUR.swapIn, ease: EASE },
+                }}
+                exit={{
+                  opacity: 0,
+                  transition: { duration: DUR.swapOut, ease: EASE },
+                }}
+                onPointerEnter={(e) =>
+                  e.pointerType === 'mouse' && setToastHold(true)
+                }
                 onPointerLeave={() => setToastHold(false)}
                 onFocusCapture={() => setToastHold(true)}
                 onBlurCapture={() => setToastHold(false)}
                 style={{ pointerEvents: 'auto' }}
               >
-                <Glass radius={999} style={{ display: 'inline-flex', alignItems: 'center', gap: SP.sm, minHeight: 48, padding: '0 6px 0 20px', maxWidth: 'calc(100% - 40px)', ...bodyStyle(lang, 15), fontWeight: 600, color: COLORS.ink }}>
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s('v3cPlaceAdded', { place: added.name })}</span>
+                <Glass
+                  radius={999}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: SP.sm,
+                    minHeight: 48,
+                    padding: '0 6px 0 20px',
+                    maxWidth: 'calc(100% - 40px)',
+                    ...bodyStyle(lang, 15),
+                    fontWeight: 600,
+                    color: COLORS.ink,
+                  }}
+                >
+                  <span
+                    style={{
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {s('v3cPlaceAdded', { place: added.name })}
+                  </span>
                   <motion.button
                     type="button"
                     className="app-focus"
@@ -371,7 +715,20 @@ export function Today({ onAqi, onOpenTrends, active = true }: { onAqi: (aqi: num
                       removePlace(added.id);
                       setAdded(null);
                     }}
-                    style={{ minHeight: 44, minWidth: 44, padding: '0 14px', border: 'none', borderRadius: 999, background: 'transparent', color: '#1F55B8', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, touchAction: 'manipulation' }}
+                    style={{
+                      minHeight: 44,
+                      minWidth: 44,
+                      padding: '0 14px',
+                      border: 'none',
+                      borderRadius: 999,
+                      background: 'transparent',
+                      color: '#1F55B8',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 15,
+                      fontWeight: 600,
+                      touchAction: 'manipulation',
+                    }}
                   >
                     {s('v4Undo')}
                   </motion.button>

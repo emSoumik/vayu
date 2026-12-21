@@ -1,4 +1,12 @@
-import { ALL_LANGS, AVAILABLE_LANGS, BUILTIN_LANGS, normalizeLangCode, type BuiltInLangInfo, type Lang, type LangInfo } from './catalog';
+import {
+  ALL_LANGS,
+  AVAILABLE_LANGS,
+  BUILTIN_LANGS,
+  normalizeLangCode,
+  type BuiltInLangInfo,
+  type Lang,
+  type LangInfo,
+} from './catalog';
 import { resolvePackEntry } from './packs';
 import { STRINGS, type StringKey } from './strings';
 

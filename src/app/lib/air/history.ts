@@ -6,11 +6,7 @@ import {
   type AirLocation,
   type AirQualityReading,
 } from './airQuality';
-import {
-  deviceTimeZone,
-  isValidTimeZone,
-  localDateKey,
-} from './time';
+import { deviceTimeZone, isValidTimeZone, localDateKey } from './time';
 import { createParsedStorageCache } from '../storage';
 
 /** One hourly modelled sample from Open-Meteo. `time` is local wall-clock (no zone). */
@@ -77,7 +73,10 @@ export interface RequestDedupe {
 
 const MAX_DEDUPE_ENTRIES = 32;
 
-export function createRequestDedupe(ttlMs = 60_000, maxEntries = MAX_DEDUPE_ENTRIES): RequestDedupe {
+export function createRequestDedupe(
+  ttlMs = 60_000,
+  maxEntries = MAX_DEDUPE_ENTRIES,
+): RequestDedupe {
   const entries = new Map<
     string,
     { promise: Promise<RawAirHistory>; settledAt: number | null }
@@ -89,7 +88,8 @@ export function createRequestDedupe(ttlMs = 60_000, maxEntries = MAX_DEDUPE_ENTR
         return hit.promise;
       if (entries.size >= maxEntries && !entries.has(key)) {
         for (const [k, v] of entries) {
-          if (v.settledAt != null && nowMs - v.settledAt >= ttlMs) entries.delete(k);
+          if (v.settledAt != null && nowMs - v.settledAt >= ttlMs)
+            entries.delete(k);
         }
         if (entries.size >= maxEntries) {
           const oldest = entries.keys().next().value;
@@ -188,7 +188,10 @@ export function readZone(payload: unknown): {
   timeZone?: string;
   utcOffsetSeconds: number | null;
 } {
-  const p = payload as { timezone?: unknown; utc_offset_seconds?: unknown } | null;
+  const p = payload as {
+    timezone?: unknown;
+    utc_offset_seconds?: unknown;
+  } | null;
   const offset = p?.utc_offset_seconds;
   return {
     timeZone:
@@ -328,22 +331,50 @@ const HOUR_MS = 3_600_000;
 function isFresh(fetchedAt: string | undefined, now: Date): boolean {
   const at = fetchedAt ? Date.parse(fetchedAt) : NaN;
   const t = now.getTime();
-  return Number.isFinite(at) && t - at >= 0 && t - at < FRESH_MS && Math.floor(at / HOUR_MS) === Math.floor(t / HOUR_MS);
+  return (
+    Number.isFinite(at) &&
+    t - at >= 0 &&
+    t - at < FRESH_MS &&
+    Math.floor(at / HOUR_MS) === Math.floor(t / HOUR_MS)
+  );
 }
 
 /** The saved history for a place when it was fetched within FRESH_MS in this clock hour, rebuilt as live (with its current reading), else null.
  * Reloads, remounts and tab switches use this instead of asking the network for data they already have. */
-export function readFreshAirHistory(location: AirLocation, deps: AirHistoryDependencies = {}): AirHistory | null {
+export function readFreshAirHistory(
+  location: AirLocation,
+  deps: AirHistoryDependencies = {},
+): AirHistory | null {
   const now = (deps.now ?? (() => new Date()))();
-  const cached = parsedStorageHistory.read(cacheKey(location), storageFor(deps), deps.storage === undefined, (raw) => JSON.parse(raw) as Partial<RawAirHistory>);
-  if (!cached || !Array.isArray(cached.hourly) || !cached.hourly.length || !isFresh(cached.fetchedAt, now)) return null;
-  const current = cached.current && typeof cached.current === 'object' ? { ...cached.current, location } : null;
-  return buildHistory(cached.hourly, location, cached.fetchedAt as string, 'live', {
-    timeZone: cached.timeZone ?? location.timeZone,
-    utcOffsetSeconds: cached.utcOffsetSeconds,
-    current,
-    now,
-  });
+  const cached = parsedStorageHistory.read(
+    cacheKey(location),
+    storageFor(deps),
+    deps.storage === undefined,
+    (raw) => JSON.parse(raw) as Partial<RawAirHistory>,
+  );
+  if (
+    !cached ||
+    !Array.isArray(cached.hourly) ||
+    !cached.hourly.length ||
+    !isFresh(cached.fetchedAt, now)
+  )
+    return null;
+  const current =
+    cached.current && typeof cached.current === 'object'
+      ? { ...cached.current, location }
+      : null;
+  return buildHistory(
+    cached.hourly,
+    location,
+    cached.fetchedAt as string,
+    'live',
+    {
+      timeZone: cached.timeZone ?? location.timeZone,
+      utcOffsetSeconds: cached.utcOffsetSeconds,
+      current,
+      now,
+    },
+  );
 }
 
 /** The last saved history for a place, rebuilt against now, or null. Lets a screen paint before the network answers. */
@@ -406,7 +437,10 @@ async function fetchRaw(
       payload as { current?: Record<string, unknown> },
       location,
       fetchedAt,
-      { timeZone: zone.timeZone ?? location.timeZone, utcOffsetSeconds: zone.utcOffsetSeconds },
+      {
+        timeZone: zone.timeZone ?? location.timeZone,
+        utcOffsetSeconds: zone.utcOffsetSeconds,
+      },
     );
     return {
       hourly,
@@ -453,7 +487,8 @@ export async function loadAirHistory(
   if (!deps.force) {
     const fresh = readFreshAirHistory(location, deps);
     if (fresh) {
-      if (fresh.current && !deps.fetch && deps.storage === undefined) seedLiveAir(fresh.current, now().getTime());
+      if (fresh.current && !deps.fetch && deps.storage === undefined)
+        seedLiveAir(fresh.current, now().getTime());
       return { status: 'available', history: fresh };
     }
   }
@@ -485,9 +520,7 @@ export async function loadAirHistory(
       history: buildHistory(raw.hourly, location, raw.fetchedAt, 'live', {
         timeZone: raw.timeZone,
         utcOffsetSeconds: raw.utcOffsetSeconds,
-        current: raw.current
-          ? { ...raw.current, location }
-          : raw.current,
+        current: raw.current ? { ...raw.current, location } : raw.current,
         now: now(),
       }),
     };

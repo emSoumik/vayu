@@ -3,7 +3,11 @@ import {
   type LocationPoint,
 } from '../../data/navigation';
 import type { SavedPlace } from '../../data/profile';
-import { NAMING_V, isCoordinateText, isMyLocationName } from '../../lib/geo/gpsPlace';
+import {
+  NAMING_V,
+  isCoordinateText,
+  isMyLocationName,
+} from '../../lib/geo/gpsPlace';
 import { isGeolocationInsecure } from '../../lib/geo/useGeolocation';
 
 export const MAX_PLACE_NAME = 30;
@@ -37,10 +41,11 @@ export function validateNewPlace(input: {
     ok: true,
     place: {
       name,
-      area: input.area ??
-      (isWithinBengaluruDemoBounds(point)
-        ? `${point.name}, Bengaluru`
-        : point.name),
+      area:
+        input.area ??
+        (isWithinBengaluruDemoBounds(point)
+          ? `${point.name}, Bengaluru`
+          : point.name),
       kind: 'other',
       latitude: Math.round(point.lat * 10_000) / 10_000,
       longitude: Math.round(point.lng * 10_000) / 10_000,
@@ -55,7 +60,9 @@ export function validateNewPlace(input: {
 export function composeArea(name: string, area?: string): string {
   const rest = area?.trim();
   if (!rest) return name;
-  return rest === name || rest.startsWith(`${name}, `) ? rest : `${name}, ${rest}`;
+  return rest === name || rest.startsWith(`${name}, `)
+    ? rest
+    : `${name}, ${rest}`;
 }
 
 /** The saved-place record for a place picked in the search (`meta` is what PlaceChooser / PlaceSearch hand to onPick). Keeps the place's own zone and country so local time and day can be shown. */
@@ -79,7 +86,14 @@ export function placeFromPick(
     ...(meta.timeZone ? { timeZone: meta.timeZone } : {}),
     ...(meta.country ? { country: meta.country } : {}),
     ...(meta.countryCode ? { countryCode: meta.countryCode } : {}),
-    ...(meta.fromGps ? { fromGps: true, ...(!isMyLocationName(meta.name) && !isCoordinateText(meta.name) ? { namedV: NAMING_V } : {}) } : {}),
+    ...(meta.fromGps
+      ? {
+          fromGps: true,
+          ...(!isMyLocationName(meta.name) && !isCoordinateText(meta.name)
+            ? { namedV: NAMING_V }
+            : {}),
+        }
+      : {}),
   };
 }
 

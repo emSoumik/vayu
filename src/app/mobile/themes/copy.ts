@@ -28,15 +28,26 @@ export const THEME_COPY = {
     hi: 'हर घड़ी का क्षितिज का आसमान। हवा एक धुंध बनकर दिखती है, जो बिगड़ने पर ऊपर चढ़ती है।',
     kn: 'ಗಂಟೆಗೊಂದು ಬಣ್ಣದ ಕ್ಷಿತಿಜದ ಆಕಾಶ. ಗಾಳಿ ಮಬ್ಬಾಗಿ ಕಾಣುತ್ತದೆ, ಹದಗೆಟ್ಟಂತೆ ಮೇಲೇರುತ್ತದೆ.',
   },
-  previewLabel: { en: 'Home theme preview', hi: 'होम थीम पूर्वावलोकन', kn: 'ಹೋಮ್ ಥೀಮ್ ಮುನ್ನೋಟ' },
+  previewLabel: {
+    en: 'Home theme preview',
+    hi: 'होम थीम पूर्वावलोकन',
+    kn: 'ಹೋಮ್ ಥೀಮ್ ಮುನ್ನೋಟ',
+  },
   choose: { en: 'Choose', hi: 'चुनें', kn: 'ಆಯ್ಕೆಮಾಡಿ' },
-  selected: { en: '{name} theme selected', hi: '{name} थीम चुनी गई', kn: '{name} ಥೀಮ್ ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ' },
+  selected: {
+    en: '{name} theme selected',
+    hi: '{name} थीम चुनी गई',
+    kn: '{name} ಥೀಮ್ ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ',
+  },
 } satisfies CopyTable<string>;
 
 export type ThemeCopyKey = keyof typeof THEME_COPY;
 
 /** Copy keys for each theme's name and description. */
-export const THEME_KEYS: Record<HomeTheme, { name: ThemeCopyKey; desc: ThemeCopyKey }> = {
+export const THEME_KEYS: Record<
+  HomeTheme,
+  { name: ThemeCopyKey; desc: ThemeCopyKey }
+> = {
   calm: { name: 'calmName', desc: 'calmDesc' },
   bloom: { name: 'bloomName', desc: 'bloomDesc' },
   horizon: { name: 'horizonName', desc: 'horizonDesc' },

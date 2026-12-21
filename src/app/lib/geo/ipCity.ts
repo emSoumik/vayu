@@ -20,13 +20,17 @@ export function fetchIpCity(signal?: AbortSignal): Promise<IpCity | null> {
   if (!shared) {
     shared = (async () => {
       try {
-        const saved = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(SESSION_KEY) : null;
+        const saved =
+          typeof sessionStorage !== 'undefined'
+            ? sessionStorage.getItem(SESSION_KEY)
+            : null;
         if (saved) return JSON.parse(saved) as IpCity;
       } catch {
         /* private mode */
       }
       const city = await loadIpCity();
-      if (!city) shared = null; // a failure is retried by the next caller
+      if (!city)
+        shared = null; // a failure is retried by the next caller
       else
         try {
           sessionStorage.setItem(SESSION_KEY, JSON.stringify(city));
@@ -77,8 +81,12 @@ async function loadIpCity(): Promise<IpCity | null> {
       region: typeof d.region === 'string' ? d.region : null,
       latitude: d.latitude as number,
       longitude: d.longitude as number,
-      country: typeof d.country === 'string' && d.country ? d.country.toUpperCase() : null,
-      timeZone: typeof d.timezone === 'string' && d.timezone ? d.timezone : null,
+      country:
+        typeof d.country === 'string' && d.country
+          ? d.country.toUpperCase()
+          : null,
+      timeZone:
+        typeof d.timezone === 'string' && d.timezone ? d.timezone : null,
     };
   } catch {
     return null;
@@ -86,7 +94,9 @@ async function loadIpCity(): Promise<IpCity | null> {
 }
 
 /** Just the visitor's country code, for ranking search results (null when the edge does not say). */
-export async function fetchHomeCountry(signal?: AbortSignal): Promise<string | null> {
+export async function fetchHomeCountry(
+  signal?: AbortSignal,
+): Promise<string | null> {
   return (await fetchIpCity(signal))?.country ?? null;
 }
 

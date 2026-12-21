@@ -14,8 +14,11 @@ describe('sheetDialog', () => {
   });
 
   it('ref-counts background inert across stacked dialogs and clears only when the last closes', () => {
-    document.body.innerHTML = '<div data-app-content="">main</div><div data-app-content="">dock</div>';
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-app-content]'));
+    document.body.innerHTML =
+      '<div data-app-content="">main</div><div data-app-content="">dock</div>';
+    const nodes = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-app-content]'),
+    );
 
     acquireBackgroundInert();
     expect(nodes.every((n) => n.hasAttribute('inert'))).toBe(true);
@@ -47,7 +50,10 @@ describe('elementScale', () => {
     Object.defineProperty(el, 'offsetWidth', { configurable: true, value: 0 });
     expect(elementScale(el)).toBe(1);
 
-    Object.defineProperty(el, 'offsetWidth', { configurable: true, value: 400 });
+    Object.defineProperty(el, 'offsetWidth', {
+      configurable: true,
+      value: 400,
+    });
     el.getBoundingClientRect = () => ({ width: 200 }) as DOMRect;
     expect(elementScale(el)).toBe(0.5);
   });

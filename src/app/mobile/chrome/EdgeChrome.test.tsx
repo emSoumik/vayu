@@ -1,7 +1,11 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EdgeChrome } from './EdgeChrome';
-import { acquireBackgroundInert, releaseBackgroundInert, resetDialogInertForTest } from './sheetDialog';
+import {
+  acquireBackgroundInert,
+  releaseBackgroundInert,
+  resetDialogInertForTest,
+} from './sheetDialog';
 import { MAP_GROUND, resolveEdgePalette } from './skyPalette';
 import { skyGate, skyLift, todayHeroH, todayScrollY } from './skyScroll';
 import { SHEET, COLORS } from '../theme';
@@ -56,7 +60,8 @@ describe('EdgeChrome', () => {
       viewportH: window.innerHeight,
       modalOpen: false,
     });
-    const top = () => (topStrip as HTMLElement).style.getPropertyValue('--edge-top-background');
+    const top = () =>
+      (topStrip as HTMLElement).style.getPropertyValue('--edge-top-background');
     const bottom = () => document.body.style.backgroundColor;
     const css = (c: string) => {
       const d = document.createElement('div');
@@ -67,7 +72,9 @@ describe('EdgeChrome', () => {
     expect(top()).toBe(expectedToday.top);
     expect(bottom()).toBe(css(expectedToday.bottom));
     expect(meta.content).toBe(expectedToday.top);
-    expect(document.documentElement.style.backgroundColor).not.toBe('rgb(1, 2, 3)');
+    expect(document.documentElement.style.backgroundColor).not.toBe(
+      'rgb(1, 2, 3)',
+    );
     expect(document.documentElement).toHaveClass('vy-locked');
 
     rerender(<EdgeChrome active aqi={27} tab="routes" onboarding={false} />);
@@ -91,7 +98,19 @@ describe('EdgeChrome', () => {
     render(<EdgeChrome active aqi={27} tab="trends" onboarding={false} />);
     const strip = document.body.querySelector<HTMLElement>('.edge-top')!;
     const at = (lift: number) =>
-      resolveEdgePalette({ theme: 'calm', aqi: 27, hour: 12, tab: 'trends', onboarding: false, scrollY: 0, heroH: 400, viewportH: window.innerHeight, modalOpen: false, lift, gate: 0 }).top;
+      resolveEdgePalette({
+        theme: 'calm',
+        aqi: 27,
+        hour: 12,
+        tab: 'trends',
+        onboarding: false,
+        scrollY: 0,
+        heroH: 400,
+        viewportH: window.innerHeight,
+        modalOpen: false,
+        lift,
+        gate: 0,
+      }).top;
     act(() => {
       skyGate.jump(0);
       skyLift.jump(10);
@@ -105,7 +124,9 @@ describe('EdgeChrome', () => {
   });
 
   it('does not touch document styles or portal strips when inactive', () => {
-    render(<EdgeChrome active={false} aqi={27} tab="today" onboarding={false} />);
+    render(
+      <EdgeChrome active={false} aqi={27} tab="today" onboarding={false} />,
+    );
     expect(document.body.querySelector('.edge-top')).toBeNull();
     expect(document.documentElement.style.backgroundColor).toBe('rgb(1, 2, 3)');
     expect(meta.content).toBe('#123456');

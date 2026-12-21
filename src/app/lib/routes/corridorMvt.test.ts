@@ -25,7 +25,10 @@ const ld = (field: number, data: number[]) => [
   ...varint(data.length),
   ...data,
 ];
-const vi = (field: number, val: number) => [...varint((field << 3) | 0), ...varint(val)];
+const vi = (field: number, val: number) => [
+  ...varint((field << 3) | 0),
+  ...varint(val),
+];
 const str = (field: number, s: string) => ld(field, Array.from(enc.encode(s)));
 const packedU32 = (field: number, vals: number[]) =>
   ld(
@@ -43,7 +46,11 @@ function encodeLayer(
   return ld(3, [
     ...str(1, name),
     ...features.flatMap((f) =>
-      ld(2, [...packedU32(2, f.tags), ...vi(3, f.type), ...packedU32(4, f.geom)]),
+      ld(2, [
+        ...packedU32(2, f.tags),
+        ...vi(3, f.type),
+        ...packedU32(4, f.geom),
+      ]),
     ),
     ...keys.flatMap((k) => str(3, k)),
     ...vals.flatMap((v) => mvtValStr(v)),
@@ -53,10 +60,25 @@ function encodeLayer(
 
 describe('rasterizeCorridorTile', () => {
   it('decodes LineString highways and Polygon wood with lazy tag decoding', () => {
-    const lineGeom = [9, zigzag(512), zigzag(2048), 10, zigzag(3072), zigzag(0)];
+    const lineGeom = [
+      9,
+      zigzag(512),
+      zigzag(2048),
+      10,
+      zigzag(3072),
+      zigzag(0),
+    ];
     const polyGeom = [
-      9, zigzag(0), zigzag(0),
-      26, zigzag(2048), zigzag(0), zigzag(0), zigzag(2048), zigzag(-2048), zigzag(0),
+      9,
+      zigzag(0),
+      zigzag(0),
+      26,
+      zigzag(2048),
+      zigzag(0),
+      zigzag(0),
+      zigzag(2048),
+      zigzag(-2048),
+      zigzag(0),
       15,
     ];
     const bytes = new Uint8Array([

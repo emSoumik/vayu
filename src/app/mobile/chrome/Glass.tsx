@@ -39,14 +39,16 @@ export const GlassStyles = memo(function GlassStyles() {
   );
 });
 
-export const Glass = forwardRef<HTMLDivElement, HTMLMotionProps<'div'> & { radius?: number | string }>(function Glass(
-  { radius = 28, className, style, children, ...rest },
-  ref,
-) {
+export const Glass = forwardRef<
+  HTMLDivElement,
+  HTMLMotionProps<'div'> & { radius?: number | string }
+>(function Glass({ radius = 28, className, style, children, ...rest }, ref) {
   return (
     <motion.div
       ref={ref}
-      className={className ? `app-glass-surface ${className}` : 'app-glass-surface'}
+      className={
+        className ? `app-glass-surface ${className}` : 'app-glass-surface'
+      }
       style={{ ...GLASS, borderRadius: radius, color: COLORS.ink, ...style }}
       {...rest}
     >
@@ -65,10 +67,10 @@ const controlBase: CSSProperties = {
 };
 
 /** Pressable top-level pill. */
-export const GlassPill = forwardRef<HTMLButtonElement, HTMLMotionProps<'button'>>(function GlassPill(
-  { style, children, className, ...rest },
-  ref,
-) {
+export const GlassPill = forwardRef<
+  HTMLButtonElement,
+  HTMLMotionProps<'button'>
+>(function GlassPill({ style, children, className, ...rest }, ref) {
   return (
     <motion.button
       ref={ref}
@@ -76,7 +78,16 @@ export const GlassPill = forwardRef<HTMLButtonElement, HTMLMotionProps<'button'>
       whileTap={{ scale: PRESS }}
       transition={PRESS_T}
       className={'app-focus app-glass-surface ' + (className ?? '')}
-      style={{ ...controlBase, display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 16px', borderRadius: 999, ...style }}
+      style={{
+        ...controlBase,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: 44,
+        padding: '0 16px',
+        borderRadius: 999,
+        ...style,
+      }}
       {...rest}
     >
       {children}

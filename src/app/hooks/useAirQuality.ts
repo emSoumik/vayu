@@ -10,7 +10,11 @@ import {
   type AirLocation,
   type AirQualityResult,
 } from '../lib/air';
-import { refreshAirHistory, useAirHistory, type AirHistoryState } from './useAirHistory';
+import {
+  refreshAirHistory,
+  useAirHistory,
+  type AirHistoryState,
+} from './useAirHistory';
 import { usePrefs } from './usePrefs';
 import { getAirReading, type AirReading } from '../components/now/airReading';
 
@@ -25,7 +29,11 @@ export interface UseAirQuality {
   refresh: () => void;
 }
 
-const isAt = (r: AirQualityResult | null, latitude: number, longitude: number) =>
+const isAt = (
+  r: AirQualityResult | null,
+  latitude: number,
+  longitude: number,
+) =>
   !!r &&
   Math.abs(r.reading.location.latitude - latitude) < 1e-6 &&
   Math.abs(r.reading.location.longitude - longitude) < 1e-6;
@@ -82,7 +90,13 @@ export function useAirQuality(location: AirLocation): UseAirQuality {
     (bypassCache: boolean) => {
       controller.current?.abort();
       if (sample) return;
-      const loc: AirLocation = { latitude, longitude, name, id, timeZone: placeZone };
+      const loc: AirLocation = {
+        latitude,
+        longitude,
+        name,
+        id,
+        timeZone: placeZone,
+      };
       if (bypassCache) clearAirQualityCache(loc);
       const next = new AbortController();
       controller.current = next;
@@ -92,17 +106,25 @@ export function useAirQuality(location: AirLocation): UseAirQuality {
           : (cachedResult(loc) ?? prev.result),
         loading: true,
       }));
-      void loadAirQuality(loc, { signal: next.signal, bypassCache }).then((r) => {
-        if (next.signal.aborted) return;
-        setState({ result: r, loading: false });
-      });
+      void loadAirQuality(loc, { signal: next.signal, bypassCache }).then(
+        (r) => {
+          if (next.signal.aborted) return;
+          setState({ result: r, loading: false });
+        },
+      );
     },
     [latitude, longitude, name, id, placeZone, sample],
   );
 
   const refresh = useCallback(() => {
     if (sample) return;
-    clearAirQualityCache({ latitude, longitude, name, id, timeZone: placeZone });
+    clearAirQualityCache({
+      latitude,
+      longitude,
+      name,
+      id,
+      timeZone: placeZone,
+    });
     setState((prev) => ({ ...prev, loading: true }));
     refreshAirHistory();
   }, [latitude, longitude, name, id, placeZone, sample]);
@@ -112,7 +134,13 @@ export function useAirQuality(location: AirLocation): UseAirQuality {
       controller.current?.abort();
       return;
     }
-    const loc: AirLocation = { latitude, longitude, name, id, timeZone: placeZone };
+    const loc: AirLocation = {
+      latitude,
+      longitude,
+      name,
+      id,
+      timeZone: placeZone,
+    };
     const ready = liveFromHistoryOrCache(loc, historyState);
     if (ready) {
       setState({ result: ready, loading: false });
@@ -132,12 +160,28 @@ export function useAirQuality(location: AirLocation): UseAirQuality {
       loading: true,
     }));
     return () => controller.current?.abort();
-  }, [sample, latitude, longitude, name, id, placeZone, online, historyState, fetchStandalone]);
+  }, [
+    sample,
+    latitude,
+    longitude,
+    name,
+    id,
+    placeZone,
+    online,
+    historyState,
+    fetchStandalone,
+  ]);
 
   const sampleResult = useMemo<AirQualityResult | null>(
     () =>
       sample
-        ? createSampleAir({ latitude, longitude, name, id, timeZone: placeZone })
+        ? createSampleAir({
+            latitude,
+            longitude,
+            name,
+            id,
+            timeZone: placeZone,
+          })
         : null,
     [sample, latitude, longitude, name, id, placeZone],
   );

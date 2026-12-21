@@ -192,8 +192,10 @@ export const onRequestPost = async ({
     [routeRequest.destination.longitude, routeRequest.destination.latitude],
   ];
   const center: RoutePoint = {
-    latitude: (routeRequest.origin.latitude + routeRequest.destination.latitude) / 2,
-    longitude: (routeRequest.origin.longitude + routeRequest.destination.longitude) / 2,
+    latitude:
+      (routeRequest.origin.latitude + routeRequest.destination.latitude) / 2,
+    longitude:
+      (routeRequest.origin.longitude + routeRequest.destination.longitude) / 2,
   };
 
   const { controller: enrichmentController, cleanup: cleanupAbort } =
@@ -247,7 +249,8 @@ export const onRequestPost = async ({
     orsPayload = cachedOrs;
   } else {
     const orsResult = await orsPromise;
-    if (!orsResult) return abortAndFail('Routing provider could not be reached.');
+    if (!orsResult)
+      return abortAndFail('Routing provider could not be reached.');
     if (!orsResult.response.ok || !orsResult.payload) {
       return abortAndFail('Routing provider is temporarily unavailable.');
     }
@@ -299,7 +302,9 @@ export const onRequestPost = async ({
   enrichmentController.abort();
   cleanupAbort();
 
-  const usedValhalla = selected.some((item) => item.candidate.provider === 'valhalla');
+  const usedValhalla = selected.some(
+    (item) => item.candidate.provider === 'valhalla',
+  );
   const attribution = usedValhalla
     ? `${orsAttribution} · Valhalla`
     : orsAttribution;

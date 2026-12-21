@@ -108,34 +108,48 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const placesRef = useRef(places);
   placesRef.current = places;
 
-  const updatePlace = useCallback((id: string, patch: Partial<Omit<SavedPlace, 'id'>>) => {
-    placesRef.current = placesRef.current.map((p) => (p.id === id ? { ...p, ...patch } : p));
-    setPlaces(placesRef.current);
-  }, []);
+  const updatePlace = useCallback(
+    (id: string, patch: Partial<Omit<SavedPlace, 'id'>>) => {
+      placesRef.current = placesRef.current.map((p) =>
+        p.id === id ? { ...p, ...patch } : p,
+      );
+      setPlaces(placesRef.current);
+    },
+    [],
+  );
 
-  const addAndActivate = useCallback((place: Omit<SavedPlace, 'id'>) => {
-    if (!isCoordinate(place)) return null;
-    const existing = findDuplicatePlace(placesRef.current, place);
-    if (existing) {
-      // A GPS pick on an old unnamed "My location" place names it; the visitor's own names are never touched.
-      const patch = gpsPatch(existing, place);
-      const result = patch ? { ...existing, ...patch } : existing;
-      if (patch) updatePlace(existing.id, patch);
-      setActiveId(existing.id);
-      return result;
-    }
-    const created = { ...place, id: `place-${Date.now().toString(36)}-${++placeSeq}` };
-    placesRef.current = [...placesRef.current, created];
-    setPlaces(placesRef.current);
-    setActiveId(created.id);
-    return created;
-  }, [updatePlace]);
+  const addAndActivate = useCallback(
+    (place: Omit<SavedPlace, 'id'>) => {
+      if (!isCoordinate(place)) return null;
+      const existing = findDuplicatePlace(placesRef.current, place);
+      if (existing) {
+        // A GPS pick on an old unnamed "My location" place names it; the visitor's own names are never touched.
+        const patch = gpsPatch(existing, place);
+        const result = patch ? { ...existing, ...patch } : existing;
+        if (patch) updatePlace(existing.id, patch);
+        setActiveId(existing.id);
+        return result;
+      }
+      const created = {
+        ...place,
+        id: `place-${Date.now().toString(36)}-${++placeSeq}`,
+      };
+      placesRef.current = [...placesRef.current, created];
+      setPlaces(placesRef.current);
+      setActiveId(created.id);
+      return created;
+    },
+    [updatePlace],
+  );
 
   const addPlace = useCallback((place: Omit<SavedPlace, 'id'>) => {
     if (!isCoordinate(place)) return null;
     const existing = findDuplicatePlace(placesRef.current, place);
     if (existing) return existing;
-    const created = { ...place, id: `place-${Date.now().toString(36)}-${++placeSeq}` };
+    const created = {
+      ...place,
+      id: `place-${Date.now().toString(36)}-${++placeSeq}`,
+    };
     placesRef.current = [...placesRef.current, created];
     setPlaces(placesRef.current);
     return created;

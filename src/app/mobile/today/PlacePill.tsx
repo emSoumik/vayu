@@ -9,23 +9,49 @@ import type { SavedPlace } from '../../data/profile';
 import { useI18n } from '../../i18n/useI18n';
 import { isCoordinateText, isMyLocationName } from '../../lib/geo/gpsPlace';
 import { placeTitle } from '../helpers';
-import { DUR, EASE, PRESS, PRESS_T, TYPE, bodyStyle, displayStyle } from '../theme';
+import {
+  DUR,
+  EASE,
+  PRESS,
+  PRESS_T,
+  TYPE,
+  bodyStyle,
+  displayStyle,
+} from '../theme';
 
-const ELLIPSIS = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+const ELLIPSIS = {
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+} as const;
 /** The text sits on the sky: it takes the colour (and legibility shadow) the hour dial below it uses. */
-const ON_SKY = { color: 'var(--arc-text, var(--sky-text, #fff))', textShadow: 'var(--sky-shadow, none)' } as const;
+const ON_SKY = {
+  color: 'var(--arc-text, var(--sky-text, #fff))',
+  textShadow: 'var(--sky-shadow, none)',
+} as const;
 
-export function PlacePill({ place, onClick }: { place: SavedPlace; onClick: () => void }) {
+export function PlacePill({
+  place,
+  onClick,
+}: {
+  place: SavedPlace;
+  onClick: () => void;
+}) {
   const { s, lang } = useI18n();
   const reduce = useReducedMotion();
   const { gps, title, detail } = placeTitle(place, s);
   // A GPS place leads with its locality and shows "My location · City" underneath; a saved place leads with its own name and shows its area.
   const name = gps && detail ? detail : title;
   const rawArea = place.area?.trim() ?? '';
-  const safeArea = isCoordinateText(rawArea) || isMyLocationName(rawArea) ? '' : rawArea;
-  const cityRegion = safeArea && safeArea !== name
-    ? (safeArea.startsWith(name + ', ') ? safeArea.slice(name.length + 2) : safeArea)
-    : '';
+  const safeArea =
+    isCoordinateText(rawArea) || isMyLocationName(rawArea) ? '' : rawArea;
+  const cityRegion =
+    safeArea && safeArea !== name
+      ? safeArea.startsWith(name + ', ')
+        ? safeArea.slice(name.length + 2)
+        : safeArea
+      : '';
   const quiet = gps ? (detail ? title : cityRegion) : cityRegion;
   const gpsCity = gps && detail ? cityRegion : '';
   return (
@@ -65,21 +91,91 @@ export function PlacePill({ place, onClick }: { place: SavedPlace; onClick: () =
         <motion.span
           key={place.id}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : DUR.swapIn, ease: EASE } }}
-          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: DUR.swapOut, ease: EASE } }}
-          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, maxWidth: '100%' }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: reduce ? 0 : DUR.swapIn, ease: EASE },
+          }}
+          exit={
+            reduce
+              ? { opacity: 0, transition: { duration: 0 } }
+              : {
+                  opacity: 0,
+                  y: -6,
+                  transition: { duration: DUR.swapOut, ease: EASE },
+                }
+          }
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, maxWidth: '100%' }}>
-            <span style={{ ...displayStyle(lang, 20, 600), color: 'inherit', ...ELLIPSIS }}>{name}</span>
-            <ChevronDown size={18} strokeWidth={2.4} aria-hidden="true" style={{ flexShrink: 0, opacity: 0.85 }} />
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              minWidth: 0,
+              maxWidth: '100%',
+            }}
+          >
+            <span
+              style={{
+                ...displayStyle(lang, 20, 600),
+                color: 'inherit',
+                ...ELLIPSIS,
+              }}
+            >
+              {name}
+            </span>
+            <ChevronDown
+              size={18}
+              strokeWidth={2.4}
+              aria-hidden="true"
+              style={{ flexShrink: 0, opacity: 0.85 }}
+            />
           </span>
           {quiet && (
-            <span style={{ ...bodyStyle(lang, TYPE.caption), fontWeight: 500, color: 'inherit', opacity: 0.92, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, maxWidth: '100%' }}>
-              {gps && <Navigation size={11} fill="currentColor" strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />}
-              <span style={gpsCity ? { flexShrink: 0, whiteSpace: 'nowrap' } : ELLIPSIS}>{quiet}</span>
+            <span
+              style={{
+                ...bodyStyle(lang, TYPE.caption),
+                fontWeight: 500,
+                color: 'inherit',
+                opacity: 0.92,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+                minWidth: 0,
+                maxWidth: '100%',
+              }}
+            >
+              {gps && (
+                <Navigation
+                  size={11}
+                  fill="currentColor"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  style={{ flexShrink: 0 }}
+                />
+              )}
+              <span
+                style={
+                  gpsCity ? { flexShrink: 0, whiteSpace: 'nowrap' } : ELLIPSIS
+                }
+              >
+                {quiet}
+              </span>
               {gpsCity && (
                 <>
-                  <span aria-hidden="true" style={{ flexShrink: 0, opacity: 0.7 }}>·</span>
+                  <span
+                    aria-hidden="true"
+                    style={{ flexShrink: 0, opacity: 0.7 }}
+                  >
+                    ·
+                  </span>
                   <span style={ELLIPSIS}>{gpsCity}</span>
                 </>
               )}

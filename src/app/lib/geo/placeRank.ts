@@ -5,7 +5,15 @@
  */
 import { distanceKm } from './distance';
 import type { PlaceCategory } from './photon';
-import { inMetroCity, isCategoryWord, nextMetroCity, parseQuery, tokensOf, type ParsedQuery, type PlaceIntent } from './placeIntent';
+import {
+  inMetroCity,
+  isCategoryWord,
+  nextMetroCity,
+  parseQuery,
+  tokensOf,
+  type ParsedQuery,
+  type PlaceIntent,
+} from './placeIntent';
 
 export interface RankablePlace {
   id: string;
@@ -40,7 +48,14 @@ const km = (a: Point, b: Point) => distanceKm(a, b);
 export function dedupeNearby<T extends RankablePlace>(rows: readonly T[]): T[] {
   const out: T[] = [];
   for (const row of rows) {
-    if (out.some((o) => o.id === row.id || (o.category === row.category && km(o, row) <= SAME_SPOT_KM))) continue;
+    if (
+      out.some(
+        (o) =>
+          o.id === row.id ||
+          (o.category === row.category && km(o, row) <= SAME_SPOT_KM),
+      )
+    )
+      continue;
     out.push(row);
   }
   return out;
@@ -56,7 +71,8 @@ function wordScore(t: string, words: string[]): number {
   }
   // "indiranagar" typed, "Indira Nagar" on the map.
   const joined = words.join('');
-  if (t.length >= 4 && words.length > 1 && joined.includes(t)) best = Math.max(best, joined.startsWith(t) ? 0.85 : 0.6);
+  if (t.length >= 4 && words.length > 1 && joined.includes(t))
+    best = Math.max(best, joined.startsWith(t) ? 0.85 : 0.6);
   return best;
 }
 
@@ -69,7 +85,11 @@ export function textScore(parsed: ParsedQuery, place: RankablePlace): number {
   if (!words.length) return 0;
   const name = tokensOf(place.name);
   const area = tokensOf(place.area.split(',')[0] ?? '');
-  const ofKind = !!parsed.intent && !!place.category && place.category !== 'place' && parsed.intent.categories.includes(place.category);
+  const ofKind =
+    !!parsed.intent &&
+    !!place.category &&
+    place.category !== 'place' &&
+    parsed.intent.categories.includes(place.category);
   let sum = 0;
   for (const t of words) {
     const category = ofKind && parsed.categoryWords.includes(t) ? 0.9 : 0;
@@ -78,13 +98,19 @@ export function textScore(parsed: ParsedQuery, place: RankablePlace): number {
   return sum / words.length;
 }
 
-const bucket = (score: number) => (score >= 0.95 ? 3 : score >= 0.75 ? 2 : score >= 0.45 ? 1 : 0);
+const bucket = (score: number) =>
+  score >= 0.95 ? 3 : score >= 0.75 ? 2 : score >= 0.45 ? 1 : 0;
 
 /**
  * A named query: text match first (in coarse buckets, so near-ties do not reorder), then nearby before far, then
  * nearest first among real matches (Photon's own order when nothing matches as text, e.g. a Hindi query over English names).
  */
-export function rankNamed<T extends RankablePlace>(rows: readonly T[], query: string | ParsedQuery, here: Point | null, limit = 8): T[] {
+export function rankNamed<T extends RankablePlace>(
+  rows: readonly T[],
+  query: string | ParsedQuery,
+  here: Point | null,
+  limit = 8,
+): T[] {
   const parsed = typeof query === 'string' ? parseQuery(query) : query;
   const distByRow = new Map<T, number>();
   const keyed = rows.map((row, index) => {
@@ -93,13 +119,26 @@ export function rankNamed<T extends RankablePlace>(rows: readonly T[], query: st
     if (d != null) distByRow.set(row, d);
     return { row, index, b, d, near: d != null && d <= NEAR_KM };
   });
-  keyed.sort((x, y) => y.b - x.b || Number(y.near) - Number(x.near) || (x.near && y.near && x.b > 0 ? (x.d ?? 0) - (y.d ?? 0) : 0) || x.index - y.index);
+  keyed.sort(
+    (x, y) =>
+      y.b - x.b ||
+      Number(y.near) - Number(x.near) ||
+      (x.near && y.near && x.b > 0 ? (x.d ?? 0) - (y.d ?? 0) : 0) ||
+      x.index - y.index,
+  );
   const unique = dedupeNearby(keyed.map((k) => k.row));
   if (!here) return unique.slice(0, limit);
-  const nearCount = unique.filter((r) => (distByRow.get(r) ?? Infinity) <= NEAR_KM).length;
+  const nearCount = unique.filter(
+    (r) => (distByRow.get(r) ?? Infinity) <= NEAR_KM,
+  ).length;
   let far = 0;
   return unique
-    .filter((r) => (distByRow.get(r) ?? Infinity) <= NEAR_KM || nearCount < NEAR_ENOUGH || (far += 1) <= FAR_TAIL)
+    .filter(
+      (r) =>
+        (distByRow.get(r) ?? Infinity) <= NEAR_KM ||
+        nearCount < NEAR_ENOUGH ||
+        (far += 1) <= FAR_TAIL,
+    )
     .slice(0, limit);
 }
 
@@ -110,19 +149,35 @@ export function rankNamed<T extends RankablePlace>(rows: readonly T[], query: st
  * Rows the category word usually does not mean (intent.demote) go last within their city. For "metro" in a town without
  * one (Mysuru), the nearby stations are mainline: the next metro city comes first.
  */
-export function rankNearest<T extends RankablePlace>(rows: readonly T[], intent: PlaceIntent, here: Point, limit = 8): T[] {
-  const ofKind = dedupeNearby(rows.filter((r) => !!r.category && intent.categories.includes(r.category)));
-  if (!ofKind.length) return rankNamed(rows, parseQuery(intent.text), here, limit);
+export function rankNearest<T extends RankablePlace>(
+  rows: readonly T[],
+  intent: PlaceIntent,
+  here: Point,
+  limit = 8,
+): T[] {
+  const ofKind = dedupeNearby(
+    rows.filter((r) => !!r.category && intent.categories.includes(r.category)),
+  );
+  if (!ofKind.length)
+    return rankNamed(rows, parseQuery(intent.text), here, limit);
   const distByRow = new Map<T, number>();
   for (const row of ofKind) distByRow.set(row, km(here, row));
   const order = (list: T[]) =>
     list
-      .map((row) => ({ row, d: distByRow.get(row) ?? Infinity, demoted: !!intent.demote?.test(row.name) }))
+      .map((row) => ({
+        row,
+        d: distByRow.get(row) ?? Infinity,
+        demoted: !!intent.demote?.test(row.name),
+      }))
       .sort((a, b) => Number(a.demoted) - Number(b.demoted) || a.d - b.d)
       .map((k) => k.row);
   const reach = Math.max(LOCAL_KM, intent.radiusKm);
-  const byDistance = [...ofKind].sort((a, b) => (distByRow.get(a) ?? Infinity) - (distByRow.get(b) ?? Infinity));
-  const local = order(byDistance.filter((r) => (distByRow.get(r) ?? Infinity) <= reach));
+  const byDistance = [...ofKind].sort(
+    (a, b) => (distByRow.get(a) ?? Infinity) - (distByRow.get(b) ?? Infinity),
+  );
+  const local = order(
+    byDistance.filter((r) => (distByRow.get(r) ?? Infinity) <= reach),
+  );
   const clusters: { seed: T; rows: T[] }[] = [];
   for (const row of byDistance) {
     if ((distByRow.get(row) ?? Infinity) <= reach) continue;
@@ -131,12 +186,21 @@ export function rankNearest<T extends RankablePlace>(rows: readonly T[], intent:
     else clusters.push({ seed: row, rows: [row] });
   }
   const farCount = clusters.reduce((n, c) => n + c.rows.length, 0);
-  const noMetroHere = !!intent.nextCity && farCount > 0 && !inMetroCity(here) && !!nextMetroCity(here);
-  const out = noMetroHere ? [] : local.slice(0, limit - Math.min(FAR_SLOTS, farCount));
+  const noMetroHere =
+    !!intent.nextCity &&
+    farCount > 0 &&
+    !inMetroCity(here) &&
+    !!nextMetroCity(here);
+  const out = noMetroHere
+    ? []
+    : local.slice(0, limit - Math.min(FAR_SLOTS, farCount));
   const seen = new Set<T>(out);
   for (const c of clusters) {
     if (out.length >= limit) break;
-    for (const row of order(c.rows).slice(0, Math.min(PER_FAR_CITY, limit - out.length))) {
+    for (const row of order(c.rows).slice(
+      0,
+      Math.min(PER_FAR_CITY, limit - out.length),
+    )) {
       out.push(row);
       seen.add(row);
     }
@@ -152,9 +216,15 @@ export function rankNearest<T extends RankablePlace>(rows: readonly T[], intent:
 }
 
 /** The server's ranking: nearest-first tiers for a bare category word near a point, text match otherwise. */
-export function rankPlaceHits<T extends RankablePlace>(rows: readonly T[], query: string, here: Point | null, limit = 8): T[] {
+export function rankPlaceHits<T extends RankablePlace>(
+  rows: readonly T[],
+  query: string,
+  here: Point | null,
+  limit = 8,
+): T[] {
   const parsed = parseQuery(query);
-  if (parsed.intent && !parsed.rest.length && here) return rankNearest(rows, parsed.intent, here, limit);
+  if (parsed.intent && !parsed.rest.length && here)
+    return rankNearest(rows, parsed.intent, here, limit);
   return rankNamed(rows, parsed, here, limit);
 }
 
@@ -198,23 +268,39 @@ export function frecency(score: number, lastAt: number, now: number): number {
  * its area: 0.6; its category's word, "metro" for a station: 0.7), else 0. `explicit`: the non-category words are
  * whole words of its name or area ("indiranagar", not "indira"): the visitor is naming that place, wherever they are.
  */
-export function pickRelevance(parsed: ParsedQuery, pick: PickSignal): { relevance: number; explicit: boolean; named: boolean } {
+export function pickRelevance(
+  parsed: ParsedQuery,
+  pick: PickSignal,
+): { relevance: number; explicit: boolean; named: boolean } {
   const words = [...parsed.rest, ...parsed.categoryWords];
   if (!words.length) return { relevance: 0, explicit: false, named: false };
   const name = tokensOf(pick.name);
   const area = tokensOf(pick.area.split(',')[0] ?? '');
-  const starts = (t: string, list: string[]) => list.some((w) => w.startsWith(t));
+  const starts = (t: string, list: string[]) =>
+    list.some((w) => w.startsWith(t));
   const joined = name.join('');
   let sum = 0;
   let named = false;
   for (const t of words) {
-    const s = starts(t, name) || starts(t, pick.tokens) ? 1 : t.length >= 4 && joined.includes(t) ? 0.9 : isCategoryWord(t, pick.category) ? 0.7 : starts(t, area) ? 0.6 : 0;
+    const s =
+      starts(t, name) || starts(t, pick.tokens)
+        ? 1
+        : t.length >= 4 && joined.includes(t)
+          ? 0.9
+          : isCategoryWord(t, pick.category)
+            ? 0.7
+            : starts(t, area)
+              ? 0.6
+              : 0;
     if (!s) return { relevance: 0, explicit: false, named: false };
     if (s >= 0.9) named = true;
     sum += s;
   }
   const rest = parsed.rest;
-  const explicit = rest.length > 0 && rest.join('').length >= 4 && rest.every((t) => name.includes(t) || area.includes(t) || joined === t);
+  const explicit =
+    rest.length > 0 &&
+    rest.join('').length >= 4 &&
+    rest.every((t) => name.includes(t) || area.includes(t) || joined === t);
   return { relevance: sum / words.length, explicit, named };
 }
 
@@ -226,14 +312,25 @@ export function distanceGuard(d: number): number {
 }
 
 /** 0..1: how much this past pick should lift a row for this query, here and now. */
-export function affinity(parsed: ParsedQuery, pick: PickSignal, here: Point | null, now: number): { value: number; relevance: number; named: boolean } {
+export function affinity(
+  parsed: ParsedQuery,
+  pick: PickSignal,
+  here: Point | null,
+  now: number,
+): { value: number; relevance: number; named: boolean } {
   const { relevance, explicit, named } = pickRelevance(parsed, pick);
   if (!relevance) return { value: 0, relevance: 0, named: false };
   const guard = explicit || !here ? 1 : distanceGuard(km(here, pick));
-  return { value: (1 - 2 ** -frecency(pick.score, pick.lastAt, now)) * relevance * guard, relevance, named };
+  return {
+    value:
+      (1 - 2 ** -frecency(pick.score, pick.lastAt, now)) * relevance * guard,
+    relevance,
+    named,
+  };
 }
 
-const samePlace = (a: RankablePlace, b: RankablePlace) => a.id === b.id || (a.category === b.category && km(a, b) <= SAME_SPOT_KM);
+const samePlace = (a: RankablePlace, b: RankablePlace) =>
+  a.id === b.id || (a.category === b.category && km(a, b) <= SAME_SPOT_KM);
 
 /**
  * Re-orders search results by the visitor's past picks (see the constants above). A picked row is boosted, never
@@ -243,12 +340,20 @@ const samePlace = (a: RankablePlace, b: RankablePlace) => a.id === b.id || (a.ca
 export function applyAffinity<T extends RankablePlace, P extends PickSignal>(
   results: readonly T[],
   picks: readonly P[],
-  opts: { query: string; here: Point | null; now: number; toRow: (pick: P) => T; limit?: number },
+  opts: {
+    query: string;
+    here: Point | null;
+    now: number;
+    toRow: (pick: P) => T;
+    limit?: number;
+  },
 ): T[] {
   const limit = opts.limit ?? 10;
   const parsed = parseQuery(opts.query);
   if (parsed.tokens.join('').length < 2) return results.slice(0, limit);
-  const scored = picks.map((pick) => ({ pick, ...affinity(parsed, pick, opts.here, opts.now) })).filter((p) => p.value > 0);
+  const scored = picks
+    .map((pick) => ({ pick, ...affinity(parsed, pick, opts.here, opts.now) }))
+    .filter((p) => p.value > 0);
   if (!scored.length) return results.slice(0, limit);
   const used = new Set<P>();
   const rows = results.map((row, pos) => {
@@ -261,14 +366,28 @@ export function applyAffinity<T extends RankablePlace, P extends PickSignal>(
     return { row, pos, value };
   });
   const promoted = scored
-    .filter((s) => !used.has(s.pick) && s.named && s.relevance >= PROMOTE_RELEVANCE && s.value >= PROMOTE_MIN)
+    .filter(
+      (s) =>
+        !used.has(s.pick) &&
+        s.named &&
+        s.relevance >= PROMOTE_RELEVANCE &&
+        s.value >= PROMOTE_MIN,
+    )
     .sort((a, b) => b.value - a.value)
-    .filter((s, i, list) => list.findIndex((o) => samePlace(o.pick, s.pick)) === i)
+    .filter(
+      (s, i, list) => list.findIndex((o) => samePlace(o.pick, s.pick)) === i,
+    )
     .slice(0, MAX_PROMOTED);
-  for (const s of promoted) rows.push({ row: opts.toRow(s.pick), pos: results.length, value: s.value });
+  for (const s of promoted)
+    rows.push({ row: opts.toRow(s.pick), pos: results.length, value: s.value });
   const top = (v: number) => v >= TOP;
   rows.sort((a, b) => {
-    if (top(a.value) || top(b.value)) return Number(top(b.value)) - Number(top(a.value)) || b.value - a.value || a.pos - b.pos;
+    if (top(a.value) || top(b.value))
+      return (
+        Number(top(b.value)) - Number(top(a.value)) ||
+        b.value - a.value ||
+        a.pos - b.pos
+      );
     return a.pos - a.value * LIFT - (b.pos - b.value * LIFT) || a.pos - b.pos;
   });
   return rows.map((r) => r.row).slice(0, limit);

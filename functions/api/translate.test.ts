@@ -18,8 +18,12 @@ describe('functions/api/translate', () => {
   });
 
   it('preserves newlines in polishTranslation so batch splitting never collapses items', () => {
-    expect(polishTranslation('one — two!\nthree   four', 'fr')).toBe('one, two\nthree four');
-    expect(polishTranslation('今日 。 \n 明日 、 元気', 'ja')).toBe('今日。\n明日、元気');
+    expect(polishTranslation('one — two!\nthree   four', 'fr')).toBe(
+      'one, two\nthree four',
+    );
+    expect(polishTranslation('今日 。 \n 明日 、 元気', 'ja')).toBe(
+      '今日。\n明日、元気',
+    );
   });
 
   it('batches MyMemory translations in a single fetch even with CRLF, spaces, and CJK punctuation', async () => {
@@ -29,7 +33,10 @@ describe('functions/api/translate', () => {
       const lines = q.split('\n');
       const translatedText = lines.map((l, i) => `訳${i} 。 `).join(' \r\n ');
       return new Response(
-        JSON.stringify({ responseStatus: 200, responseData: { translatedText } }),
+        JSON.stringify({
+          responseStatus: 200,
+          responseData: { translatedText },
+        }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       );
     });
@@ -44,7 +51,10 @@ describe('functions/api/translate', () => {
     });
 
     expect(res.status).toBe(200);
-    const data = (await res.json()) as { translations: string[]; engine: string };
+    const data = (await res.json()) as {
+      translations: string[];
+      engine: string;
+    };
     expect(data.engine).toBe('mymemory');
     expect(data.translations).toEqual(['訳0。', '訳1。', '訳2。']);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -75,11 +85,15 @@ describe('functions/api/translate', () => {
   });
 
   it('returns 429 when MyMemory reports quota exhaustion', async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response(
-        JSON.stringify({ responseStatus: 429, responseData: { translatedText: '' } }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            responseStatus: 429,
+            responseData: { translatedText: '' },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
     );
     vi.stubGlobal('fetch', fetchMock);
 

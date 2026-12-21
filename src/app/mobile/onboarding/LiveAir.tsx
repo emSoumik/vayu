@@ -11,16 +11,31 @@ export interface LiveReading {
   loading: boolean;
 }
 
-export function LiveAir({ place, onChange }: { place: SavedPlace; onChange: (v: LiveReading | null) => void }) {
+export function LiveAir({
+  place,
+  onChange,
+}: {
+  place: SavedPlace;
+  onChange: (v: LiveReading | null) => void;
+}) {
   const { id, name, latitude, longitude } = place;
-  const location = useMemo(() => ({ id, name, latitude, longitude }), [id, name, latitude, longitude]);
+  const location = useMemo(
+    () => ({ id, name, latitude, longitude }),
+    [id, name, latitude, longitude],
+  );
   const air = useAirQuality(location);
   // useAirQuality keeps the previous place's result while the next loads: never report it as this place's.
   const loc = air.result?.reading.location;
-  const sameSpot = !!loc && Math.abs(loc.latitude - latitude) < 1e-6 && Math.abs(loc.longitude - longitude) < 1e-6;
+  const sameSpot =
+    !!loc &&
+    Math.abs(loc.latitude - latitude) < 1e-6 &&
+    Math.abs(loc.longitude - longitude) < 1e-6;
   const reading = sameSpot ? air.reading : null;
   const kind = reading ? provenanceOf(reading) : null;
-  const aqi = reading && reading.aqi != null && (kind === 'modelled' || kind === 'cached') ? Math.round(reading.aqi) : null;
+  const aqi =
+    reading && reading.aqi != null && (kind === 'modelled' || kind === 'cached')
+      ? Math.round(reading.aqi)
+      : null;
   const loading = air.loading && !reading;
   useEffect(() => {
     onChange({ placeId: id, aqi, loading });

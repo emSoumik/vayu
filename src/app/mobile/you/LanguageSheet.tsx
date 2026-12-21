@@ -1,8 +1,21 @@
 /** Full language pack manager sheet: search, device suggestion, grouped Indian & world catalogs, download progress, updates, and removal. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Download, Globe, RefreshCw, Search, Sparkles, Trash2, X } from 'lucide-react';
-import { AVAILABLE_LANGS, BUILTIN_LANGS, suggestedDownloadableLang, type LangInfo } from '../../i18n/catalog';
+import {
+  Download,
+  Globe,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  AVAILABLE_LANGS,
+  BUILTIN_LANGS,
+  suggestedDownloadableLang,
+  type LangInfo,
+} from '../../i18n/catalog';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
 import { useI18n, useLanguageSync } from '../../i18n/useI18n';
@@ -66,9 +79,25 @@ export function LanguageSearch({
       <div
         className="you-find-wrap"
         onClick={() => field.current?.focus()}
-        style={{ display: 'flex', alignItems: 'center', gap: SP.sm, minHeight: 44, padding: `0 ${SP.md}px`, borderRadius: 14, background: 'rgba(16,22,43,0.05)', boxSizing: 'border-box', cursor: 'text' }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: SP.sm,
+          minHeight: 44,
+          padding: `0 ${SP.md}px`,
+          borderRadius: 14,
+          background: 'rgba(16,22,43,0.05)',
+          boxSizing: 'border-box',
+          cursor: 'text',
+        }}
       >
-        <Search aria-hidden="true" size={18} strokeWidth={1.75} color={COLORS.ink3} style={{ flexShrink: 0 }} />
+        <Search
+          aria-hidden="true"
+          size={18}
+          strokeWidth={1.75}
+          color={COLORS.ink3}
+          style={{ flexShrink: 0 }}
+        />
         <input
           ref={field}
           className="you-find"
@@ -85,7 +114,17 @@ export function LanguageSearch({
           data-1p-ignore=""
           data-lpignore="true"
           onChange={(e) => onChange(e.target.value)}
-          style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', padding: 0, outline: 'none', color: COLORS.ink, ...bodyStyle(lang, 16) }}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: 44,
+            border: 'none',
+            background: 'transparent',
+            padding: 0,
+            outline: 'none',
+            color: COLORS.ink,
+            ...bodyStyle(lang, 16),
+          }}
         />
         {value && (
           <button
@@ -98,9 +137,32 @@ export function LanguageSearch({
               field.current?.focus();
             }}
             className="app-focus app-tap"
-            style={{ flexShrink: 0, width: 44, height: 44, margin: `0 -${SP.md}px 0 0`, border: 'none', borderRadius: 22, background: 'transparent', display: 'grid', placeItems: 'center', cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+            style={{
+              flexShrink: 0,
+              width: 44,
+              height: 44,
+              margin: `0 -${SP.md}px 0 0`,
+              border: 'none',
+              borderRadius: 22,
+              background: 'transparent',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+            }}
           >
-            <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 10, background: 'rgba(16,22,43,0.62)', display: 'grid', placeItems: 'center' }}>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                background: 'rgba(16,22,43,0.62)',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
               <X size={12} strokeWidth={2.5} color="#fff" />
             </span>
           </button>
@@ -125,16 +187,43 @@ function AvailableRow({
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
   const loading = !!state && !state.error;
-  const sub = item.staticPack || item.corePack ? `${item.english} · ${t('langInstant')}` : item.english;
+  const sub =
+    item.staticPack || item.corePack
+      ? `${item.english} · ${t('langInstant')}`
+      : item.english;
 
   return (
-    <div style={{ position: 'relative', borderTop: first ? 'none' : `1px solid ${COLORS.hairline}` }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SP.sm, minHeight: 56, padding: `8px ${SP.md}px` }}>
+    <div
+      style={{
+        position: 'relative',
+        borderTop: first ? 'none' : `1px solid ${COLORS.hairline}`,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: SP.sm,
+          minHeight: 56,
+          padding: `8px ${SP.md}px`,
+        }}
+      >
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div lang={item.code} style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600, color: COLORS.ink, lineHeight: item.code === 'en' ? 1.25 : 1.45 }}>
+          <div
+            lang={item.code}
+            style={{
+              ...bodyStyle(lang, TYPE.bodyL),
+              fontWeight: 600,
+              color: COLORS.ink,
+              lineHeight: item.code === 'en' ? 1.25 : 1.45,
+            }}
+          >
             {item.native}
           </div>
-          <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>{sub}</div>
+          <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
+            {sub}
+          </div>
         </div>
         <motion.button
           type="button"
@@ -147,28 +236,60 @@ function AvailableRow({
           style={{
             ...PILL,
             minWidth: 92,
-            background: loading ? 'rgba(16,22,43,0.06)' : 'rgba(47,111,219,0.11)',
+            background: loading
+              ? 'rgba(16,22,43,0.06)'
+              : 'rgba(47,111,219,0.11)',
             color: loading ? COLORS.ink2 : ACCENT_TEXT,
             ...bodyStyle(lang, TYPE.caption),
             fontWeight: 600,
           }}
         >
           <Download size={13} aria-hidden="true" />
-          <span>{loading ? t('langDownloading', { pct: state.pct }) : state?.error ? t('langRetry') : t('langDownload')}</span>
+          <span>
+            {loading
+              ? t('langDownloading', { pct: state.pct })
+              : state?.error
+                ? t('langRetry')
+                : t('langDownload')}
+          </span>
         </motion.button>
       </div>
       {loading && (
-        <div aria-hidden="true" style={{ position: 'absolute', left: SP.md, right: SP.md, bottom: 0, height: 2, borderRadius: 1, background: 'rgba(16,22,43,0.06)', overflow: 'hidden' }}>
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: SP.md,
+            right: SP.md,
+            bottom: 0,
+            height: 2,
+            borderRadius: 1,
+            background: 'rgba(16,22,43,0.06)',
+            overflow: 'hidden',
+          }}
+        >
           <motion.div
             initial={false}
             animate={{ scaleX: Math.max(0.08, Math.min(1, state.pct / 100)) }}
             transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-            style={{ height: '100%', width: '100%', transformOrigin: 'left center', background: COLORS.accent }}
+            style={{
+              height: '100%',
+              width: '100%',
+              transformOrigin: 'left center',
+              background: COLORS.accent,
+            }}
           />
         </div>
       )}
       {state?.error && (
-        <div role="alert" style={{ ...bodyStyle(lang, TYPE.caption), color: '#B3261E', padding: `0 ${SP.md}px 10px` }}>
+        <div
+          role="alert"
+          style={{
+            ...bodyStyle(lang, TYPE.caption),
+            color: '#B3261E',
+            padding: `0 ${SP.md}px 10px`,
+          }}
+        >
           {state.error}
         </div>
       )}
@@ -176,8 +297,23 @@ function AvailableRow({
   );
 }
 
-export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { s, lang, setLang, installedPacks, catalogVersion, downloadLanguage, syncLanguageDetails, removeLanguage } = useI18n();
+export function LanguageManagerSheet({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const {
+    s,
+    lang,
+    setLang,
+    installedPacks,
+    catalogVersion,
+    downloadLanguage,
+    syncLanguageDetails,
+    removeLanguage,
+  } = useI18n();
   const bgSync = useLanguageSync();
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
@@ -190,11 +326,17 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
       mountedRef.current = false;
     };
   }, []);
-  const effectiveCatalogVersion = catalogVersion || (installedPacks.length > 0 ? getSourceCatalog().version : '');
+  const effectiveCatalogVersion =
+    catalogVersion ||
+    (installedPacks.length > 0 ? getSourceCatalog().version : '');
 
-  const packByCode = useMemo(() => new Map(installedPacks.map((p) => [p.code, p])), [installedPacks]);
+  const packByCode = useMemo(
+    () => new Map(installedPacks.map((p) => [p.code, p])),
+    [installedPacks],
+  );
   const needle = fold(q.trim());
-  const matches = (l: LangInfo) => !needle || fold(`${l.native} ${l.english} ${l.code}`).includes(needle);
+  const matches = (l: LangInfo) =>
+    !needle || fold(`${l.native} ${l.english} ${l.code}`).includes(needle);
 
   const suggested = useMemo(() => {
     if (needle) return null;
@@ -203,19 +345,36 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
   }, [needle, packByCode]);
 
   const installedList = useMemo(
-    () => [...BUILTIN_LANGS.filter(matches), ...AVAILABLE_LANGS.filter((l) => packByCode.has(l.code) && matches(l))],
+    () => [
+      ...BUILTIN_LANGS.filter(matches),
+      ...AVAILABLE_LANGS.filter((l) => packByCode.has(l.code) && matches(l)),
+    ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [packByCode, needle],
   );
 
   const indianList = useMemo(
-    () => AVAILABLE_LANGS.filter((l) => l.region === 'indian' && !packByCode.has(l.code) && l.code !== suggested?.code && matches(l)),
+    () =>
+      AVAILABLE_LANGS.filter(
+        (l) =>
+          l.region === 'indian' &&
+          !packByCode.has(l.code) &&
+          l.code !== suggested?.code &&
+          matches(l),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [packByCode, needle, suggested],
   );
 
   const worldList = useMemo(
-    () => AVAILABLE_LANGS.filter((l) => l.region === 'world' && !packByCode.has(l.code) && l.code !== suggested?.code && matches(l)),
+    () =>
+      AVAILABLE_LANGS.filter(
+        (l) =>
+          l.region === 'world' &&
+          !packByCode.has(l.code) &&
+          l.code !== suggested?.code &&
+          matches(l),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [packByCode, needle, suggested],
   );
@@ -226,7 +385,8 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
       await downloadLanguage(code, {
         update,
         onProgress: (pct) => {
-          if (mountedRef.current) setBusy((prev) => ({ ...prev, [code]: { pct } }));
+          if (mountedRef.current)
+            setBusy((prev) => ({ ...prev, [code]: { pct } }));
         },
       });
       if (!mountedRef.current) return;
@@ -238,7 +398,10 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
       setLang(code);
     } catch {
       if (!mountedRef.current) return;
-      setBusy((prev) => ({ ...prev, [code]: { pct: 0, error: t('langDownloadFailed') } }));
+      setBusy((prev) => ({
+        ...prev,
+        [code]: { pct: 0, error: t('langDownloadFailed') },
+      }));
     }
   };
 
@@ -250,7 +413,11 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
     margin: `${SP.md}px 0 ${SP.xs}px`,
   };
 
-  const empty = !suggested && installedList.length === 0 && indianList.length === 0 && worldList.length === 0;
+  const empty =
+    !suggested &&
+    installedList.length === 0 &&
+    indianList.length === 0 &&
+    worldList.length === 0;
 
   return (
     <Overlay>
@@ -260,23 +427,57 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
         title={s('setLanguage')}
         height={580}
         footer={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              ...bodyStyle(lang, TYPE.caption),
+              color: COLORS.ink2,
+            }}
+          >
             <Globe size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>{t('langOfflineNote')}</span>
           </div>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: SP.lg }}>
-          <LanguageSearch value={q} onChange={setQ} placeholder={t('langSearch')} clearLabel={t('langClear')} />
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            paddingBottom: SP.lg,
+          }}
+        >
+          <LanguageSearch
+            value={q}
+            onChange={setQ}
+            placeholder={t('langSearch')}
+            clearLabel={t('langClear')}
+          />
 
           {suggested && (
             <>
-              <div style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 5, color: ACCENT_TEXT }}>
+              <div
+                style={{
+                  ...labelStyle,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  color: ACCENT_TEXT,
+                }}
+              >
                 <Sparkles size={13} aria-hidden="true" />
                 <span>{t('langSuggested')}</span>
               </div>
-              <div style={{ ...GROUP_CARD, borderColor: 'rgba(47,111,219,0.22)' }}>
-                <AvailableRow item={suggested} first state={busy[suggested.code]} onDownload={(c) => void runDownload(c, false)} />
+              <div
+                style={{ ...GROUP_CARD, borderColor: 'rgba(47,111,219,0.22)' }}
+              >
+                <AvailableRow
+                  item={suggested}
+                  first
+                  state={busy[suggested.code]}
+                  onDownload={(c) => void runDownload(c, false)}
+                />
               </div>
             </>
           )}
@@ -289,9 +490,12 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                   const pack = packByCode.get(item.code);
                   const bg = bgSync[item.code];
                   const bgRunning = !!bg && !bg.error;
-                  const outdated = !!pack && isPackOutdated(pack, effectiveCatalogVersion);
+                  const outdated =
+                    !!pack && isPackOutdated(pack, effectiveCatalogVersion);
                   const state = busy[item.code];
-                  const rowError = state?.error ?? (bg?.error ? t('langDownloadFailed') : undefined);
+                  const rowError =
+                    state?.error ??
+                    (bg?.error ? t('langDownloadFailed') : undefined);
                   const active = lang === item.code;
                   const sub =
                     item.code === 'en'
@@ -310,7 +514,8 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                       key={item.code}
                       style={{
                         position: 'relative',
-                        borderTop: idx > 0 ? `1px solid ${COLORS.hairline}` : 'none',
+                        borderTop:
+                          idx > 0 ? `1px solid ${COLORS.hairline}` : 'none',
                       }}
                     >
                       <div
@@ -342,13 +547,39 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                             fontFamily: 'inherit',
                           }}
                         >
-                          <span lang={item.code} style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600, color: COLORS.ink, lineHeight: item.code === 'en' ? 1.25 : 1.45 }}>
+                          <span
+                            lang={item.code}
+                            style={{
+                              ...bodyStyle(lang, TYPE.bodyL),
+                              fontWeight: 600,
+                              color: COLORS.ink,
+                              lineHeight: item.code === 'en' ? 1.25 : 1.45,
+                            }}
+                          >
                             {item.native}
                           </span>
-                          <span style={{ ...bodyStyle(lang, TYPE.caption), color: bgRunning || outdated ? ACCENT_TEXT : COLORS.ink2, fontVariantNumeric: 'tabular-nums' }}>{sub}</span>
+                          <span
+                            style={{
+                              ...bodyStyle(lang, TYPE.caption),
+                              color:
+                                bgRunning || outdated
+                                  ? ACCENT_TEXT
+                                  : COLORS.ink2,
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {sub}
+                          </span>
                         </button>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            flexShrink: 0,
+                          }}
+                        >
                           {outdated && !bgRunning && (
                             <motion.button
                               type="button"
@@ -357,12 +588,25 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                               transition={PRESS_T}
                               disabled={!!state && !state.error}
                               onClick={() =>
-                                void (pack?.stage === 'core' ? syncLanguageDetails(item.code) : runDownload(item.code, true))
+                                void (pack?.stage === 'core'
+                                  ? syncLanguageDetails(item.code)
+                                  : runDownload(item.code, true))
                               }
-                              style={{ ...PILL, minWidth: 88, background: 'rgba(47,111,219,0.11)', color: ACCENT_TEXT, ...bodyStyle(lang, TYPE.caption), fontWeight: 600 }}
+                              style={{
+                                ...PILL,
+                                minWidth: 88,
+                                background: 'rgba(47,111,219,0.11)',
+                                color: ACCENT_TEXT,
+                                ...bodyStyle(lang, TYPE.caption),
+                                fontWeight: 600,
+                              }}
                             >
                               <RefreshCw size={13} aria-hidden="true" />
-                              <span>{state && !state.error ? t('langDownloading', { pct: state.pct }) : t('langUpdate')}</span>
+                              <span>
+                                {state && !state.error
+                                  ? t('langDownloading', { pct: state.pct })
+                                  : t('langUpdate')}
+                              </span>
                             </motion.button>
                           )}
                           {!item.builtIn && (
@@ -373,7 +617,13 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                               transition={PRESS_T}
                               aria-label={`${t('langRemove')} ${item.english}`}
                               onClick={() => removeLanguage(item.code)}
-                              style={{ ...PILL, width: 44, padding: 0, background: 'rgba(16,22,43,0.05)', color: COLORS.ink2 }}
+                              style={{
+                                ...PILL,
+                                width: 44,
+                                padding: 0,
+                                background: 'rgba(16,22,43,0.05)',
+                                color: COLORS.ink2,
+                              }}
                             >
                               <Trash2 size={15} aria-hidden="true" />
                             </motion.button>
@@ -382,17 +632,46 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                         </div>
                       </div>
                       {rowError && (
-                        <div role="alert" style={{ ...bodyStyle(lang, TYPE.caption), color: '#B3261E', padding: `0 ${SP.md}px 10px` }}>
+                        <div
+                          role="alert"
+                          style={{
+                            ...bodyStyle(lang, TYPE.caption),
+                            color: '#B3261E',
+                            padding: `0 ${SP.md}px 10px`,
+                          }}
+                        >
                           {rowError}
                         </div>
                       )}
                       {bgRunning && (
-                        <div aria-hidden="true" style={{ position: 'absolute', left: SP.md, right: SP.md, bottom: 0, height: 2, borderRadius: 1, background: 'rgba(16,22,43,0.06)', overflow: 'hidden' }}>
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: SP.md,
+                            right: SP.md,
+                            bottom: 0,
+                            height: 2,
+                            borderRadius: 1,
+                            background: 'rgba(16,22,43,0.06)',
+                            overflow: 'hidden',
+                          }}
+                        >
                           <motion.div
                             initial={false}
-                            animate={{ scaleX: Math.max(0.08, Math.min(1, bg.pct / 100)) }}
-                            transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-                            style={{ height: '100%', width: '100%', transformOrigin: 'left center', background: COLORS.accent }}
+                            animate={{
+                              scaleX: Math.max(0.08, Math.min(1, bg.pct / 100)),
+                            }}
+                            transition={{
+                              duration: reduce ? 0 : 0.25,
+                              ease: EASE,
+                            }}
+                            style={{
+                              height: '100%',
+                              width: '100%',
+                              transformOrigin: 'left center',
+                              background: COLORS.accent,
+                            }}
                           />
                         </div>
                       )}
@@ -408,7 +687,13 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
               <div style={labelStyle}>{t('langIndian')}</div>
               <div style={GROUP_CARD}>
                 {indianList.map((item, idx) => (
-                  <AvailableRow key={item.code} item={item} first={idx === 0} state={busy[item.code]} onDownload={(c) => void runDownload(c, false)} />
+                  <AvailableRow
+                    key={item.code}
+                    item={item}
+                    first={idx === 0}
+                    state={busy[item.code]}
+                    onDownload={(c) => void runDownload(c, false)}
+                  />
                 ))}
               </div>
             </>
@@ -419,15 +704,37 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
               <div style={labelStyle}>{t('langWorld')}</div>
               <div style={GROUP_CARD}>
                 {worldList.map((item, idx) => (
-                  <AvailableRow key={item.code} item={item} first={idx === 0} state={busy[item.code]} onDownload={(c) => void runDownload(c, false)} />
+                  <AvailableRow
+                    key={item.code}
+                    item={item}
+                    first={idx === 0}
+                    state={busy[item.code]}
+                    onDownload={(c) => void runDownload(c, false)}
+                  />
                 ))}
               </div>
             </>
           )}
 
           {empty && (
-            <div role="status" aria-live="polite" style={{ display: 'grid', justifyItems: 'center', gap: SP.sm, margin: `${SP.xl}px 0` }}>
-              <p style={{ ...bodyStyle(lang, TYPE.body), color: COLORS.ink2, textAlign: 'center', margin: 0 }}>
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                display: 'grid',
+                justifyItems: 'center',
+                gap: SP.sm,
+                margin: `${SP.xl}px 0`,
+              }}
+            >
+              <p
+                style={{
+                  ...bodyStyle(lang, TYPE.body),
+                  color: COLORS.ink2,
+                  textAlign: 'center',
+                  margin: 0,
+                }}
+              >
                 {t('langNone')}
               </p>
               {q && (
@@ -435,7 +742,13 @@ export function LanguageManagerSheet({ open, onClose }: { open: boolean; onClose
                   type="button"
                   className="app-focus app-tap"
                   onClick={() => setQ('')}
-                  style={{ ...PILL, background: 'rgba(47,111,219,0.11)', color: ACCENT_TEXT, ...bodyStyle(lang, TYPE.caption), fontWeight: 600 }}
+                  style={{
+                    ...PILL,
+                    background: 'rgba(47,111,219,0.11)',
+                    color: ACCENT_TEXT,
+                    ...bodyStyle(lang, TYPE.caption),
+                    fontWeight: 600,
+                  }}
                 >
                   {t('langClear')}
                 </button>

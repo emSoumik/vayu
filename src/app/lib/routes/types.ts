@@ -60,9 +60,7 @@ export type RouteHighlight =
   | 'high-uv-shade';
 
 export type RouteEnvironmentSource =
-  | 'osm-tiles'
-  | 'ors-waytype'
-  | 'open-meteo-context';
+  'osm-tiles' | 'ors-waytype' | 'open-meteo-context';
 
 export interface RouteAirContext {
   pm10: number | null;

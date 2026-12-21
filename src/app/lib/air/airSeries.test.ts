@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AirHistory, AirHistoryPoint } from './history';
-import { bandForAqi, buildAirSeries, buildSeriesView, type AirSeries } from './airSeries';
+import {
+  bandForAqi,
+  buildAirSeries,
+  buildSeriesView,
+  type AirSeries,
+} from './airSeries';
 import { HOUR_MS, localHourString, startOfLocalDay } from './time';
 
 const utc = (s: string) => Date.parse(s);
@@ -29,7 +34,10 @@ function hourly(
   return out;
 }
 
-const history = (tz: string | undefined, points: AirHistoryPoint[]): AirHistory => ({
+const history = (
+  tz: string | undefined,
+  points: AirHistoryPoint[],
+): AirHistory => ({
   location: { latitude: 1, longitude: 2 },
   fetchedAt: '2026-11-18T00:00:00Z',
   source: 'live',
@@ -42,7 +50,14 @@ const history = (tz: string | undefined, points: AirHistoryPoint[]): AirHistory 
 describe('buildAirSeries', () => {
   it('turns local wall-clock hours into epoch hour starts (Kolkata is on :30 UTC)', () => {
     const h = history('Asia/Kolkata', [
-      { time: '2026-11-18T09:00', usAqi: 80, pm25: 30, pm10: 50, no2: 20, o3: 40 },
+      {
+        time: '2026-11-18T09:00',
+        usAqi: 80,
+        pm25: 30,
+        pm10: 50,
+        no2: 20,
+        o3: 40,
+      },
     ]);
     const s = buildAirSeries(h, new Date('2026-11-18T04:12:00Z'));
     expect(s.timeZone).toBe('Asia/Kolkata');
@@ -54,7 +69,10 @@ describe('buildAirSeries', () => {
 
   it('marks past, now and forecast by epoch', () => {
     const pts = hourly('Asia/Kolkata', '2026-11-18', '2026-11-19', () => 60);
-    const s = buildAirSeries(history('Asia/Kolkata', pts), new Date('2026-11-18T04:12:00Z'));
+    const s = buildAirSeries(
+      history('Asia/Kolkata', pts),
+      new Date('2026-11-18T04:12:00Z'),
+    );
     expect(s.points.filter((p) => p.kind === 'now')).toHaveLength(1);
     expect(s.points.findIndex((p) => p.kind === 'now')).toBe(9);
     expect(s.points[8].kind).toBe('past');
@@ -63,8 +81,22 @@ describe('buildAirSeries', () => {
 
   it('names the pollutant furthest above its guide', () => {
     const h = history('UTC', [
-      { time: '2026-11-18T00:00', usAqi: 90, pm25: 30, pm10: 150, no2: 20, o3: 40 },
-      { time: '2026-11-18T01:00', usAqi: 90, pm25: 90, pm10: 100, no2: 20, o3: 40 },
+      {
+        time: '2026-11-18T00:00',
+        usAqi: 90,
+        pm25: 30,
+        pm10: 150,
+        no2: 20,
+        o3: 40,
+      },
+      {
+        time: '2026-11-18T01:00',
+        usAqi: 90,
+        pm25: 90,
+        pm10: 100,
+        no2: 20,
+        o3: 40,
+      },
       { time: '2026-11-18T02:00', usAqi: 90, pm25: null },
     ]);
     const s = buildAirSeries(h, new Date('2026-11-18T00:30:00Z'));
@@ -75,7 +107,9 @@ describe('buildAirSeries', () => {
   });
 
   it('treats a history with no zone as the device zone', () => {
-    const s = buildAirSeries(history(undefined, [{ time: '2026-11-18T09:00', usAqi: 1, pm25: 1 }]));
+    const s = buildAirSeries(
+      history(undefined, [{ time: '2026-11-18T09:00', usAqi: 1, pm25: 1 }]),
+    );
     expect(s.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 });
@@ -88,7 +122,12 @@ describe('buildSeriesView, Asia/Kolkata', () => {
   const aqiAt = (t: number) => {
     const day = Math.floor((t - startOfLocalDay('2026-11-18', tz)!) / HOUR_MS);
     const hour = ((day % 24) + 24) % 24;
-    return 100 + (hour === 20 ? 80 : 0) - (hour === 3 ? 60 : 0) + (hour >= 12 && hour <= 14 ? -30 : 0);
+    return (
+      100 +
+      (hour === 20 ? 80 : 0) -
+      (hour === 3 ? 60 : 0) +
+      (hour >= 12 && hour <= 14 ? -30 : 0)
+    );
   };
   const series = buildAirSeries(
     history(tz, hourly(tz, '2026-11-14', '2026-11-21', aqiAt)),
@@ -116,7 +155,11 @@ describe('buildSeriesView, Asia/Kolkata', () => {
 
   it('day: best window is the cleanest two upcoming hours, from now on', () => {
     const v = buildSeriesView(series, 'day', now);
-    expect(v.bestWindow).toEqual({ from: v.points[12].t, to: v.points[14].t, meanAqi: 70 });
+    expect(v.bestWindow).toEqual({
+      from: v.points[12].t,
+      to: v.points[14].t,
+      meanAqi: 70,
+    });
     expect(v.bestWindow!.to - v.bestWindow!.from).toBe(2 * HOUR_MS);
   });
 
@@ -128,7 +171,8 @@ describe('buildSeriesView, Asia/Kolkata', () => {
     expect(v.runs[0].from).toBe(v.points[0].t);
     expect(v.runs.at(-1)!.to).toBe(v.points.at(-1)!.t + HOUR_MS);
     // Runs tile the day with no gap or overlap.
-    for (let i = 1; i < v.runs.length; i++) expect(v.runs[i].from).toBe(v.runs[i - 1].to);
+    for (let i = 1; i < v.runs.length; i++)
+      expect(v.runs[i].from).toBe(v.runs[i - 1].to);
   });
 
   it('3d: 72 hours back through the end of tomorrow', () => {
@@ -138,8 +182,12 @@ describe('buildSeriesView, Asia/Kolkata', () => {
     expect(v.points[0].t).toBe(utc('2026-11-18T03:30:00Z') - 72 * HOUR_MS);
     // From 09:00 on the 18th to 00:00 on the 20th is 39 hours.
     expect(v.points).toHaveLength(72 + 39);
-    expect(v.points.at(-1)!.t).toBe(startOfLocalDay('2026-11-20', tz)! - HOUR_MS);
-    expect(v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS)).toBe(true);
+    expect(v.points.at(-1)!.t).toBe(
+      startOfLocalDay('2026-11-20', tz)! - HOUR_MS,
+    );
+    expect(
+      v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS),
+    ).toBe(true);
   });
 
   it('holds its shape in a stale view: later "now" moves the kinds, not the data', () => {
@@ -156,8 +204,14 @@ describe('buildSeriesView, missing hours and no data', () => {
   const now = new Date('2026-11-18T04:12:00Z');
 
   it('keeps gaps as null, never interpolates, and breaks band runs at a gap', () => {
-    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) => (i === 5 || i === 11 || i === 12 ? null : 60));
-    const v = buildSeriesView(buildAirSeries(history(tz, pts), now), 'day', now);
+    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) =>
+      i === 5 || i === 11 || i === 12 ? null : 60,
+    );
+    const v = buildSeriesView(
+      buildAirSeries(history(tz, pts), now),
+      'day',
+      now,
+    );
     expect(v.points).toHaveLength(24);
     expect(v.points[5].aqi).toBeNull();
     expect(v.points[5].driver).toBeNull();
@@ -171,22 +225,56 @@ describe('buildSeriesView, missing hours and no data', () => {
 
   it('fills hours the series does not cover with empty points', () => {
     const pts = hourly(tz, '2026-11-18', '2026-11-18', () => 1);
-    const v = buildSeriesView(buildAirSeries(history(tz, [...pts, ...hourly(tz, '2026-11-18', '2026-11-19', (_t, i) => (i >= 8 && i <= 10 ? 70 : null)).filter((p) => p.usAqi != null)]), now), 'day', now);
+    const v = buildSeriesView(
+      buildAirSeries(
+        history(tz, [
+          ...pts,
+          ...hourly(tz, '2026-11-18', '2026-11-19', (_t, i) =>
+            i >= 8 && i <= 10 ? 70 : null,
+          ).filter((p) => p.usAqi != null),
+        ]),
+        now,
+      ),
+      'day',
+      now,
+    );
     expect(v.points).toHaveLength(24);
     expect(v.points.filter((p) => p.aqi != null)).toHaveLength(3);
-    expect(v.points[0]).toMatchObject({ aqi: null, pm25: null, driver: null, kind: 'past' });
+    expect(v.points[0]).toMatchObject({
+      aqi: null,
+      pm25: null,
+      driver: null,
+      kind: 'past',
+    });
     expect(v.average).toBe(70);
   });
 
   it('returns nulls for an empty series', () => {
-    const v = buildSeriesView({ points: [], timeZone: tz, fetchedAt: '', source: 'live' }, 'day', now);
+    const v = buildSeriesView(
+      { points: [], timeZone: tz, fetchedAt: '', source: 'live' },
+      'day',
+      now,
+    );
     expect(v.points).toHaveLength(24);
-    expect(v).toMatchObject({ average: null, peak: null, low: null, bestWindow: null, runs: [], trend: 'unknown' });
+    expect(v).toMatchObject({
+      average: null,
+      peak: null,
+      low: null,
+      bestWindow: null,
+      runs: [],
+      trend: 'unknown',
+    });
   });
 
   it('has no best window when fewer than two upcoming hours have data', () => {
-    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) => (i === 9 || i === 12 ? 50 : null));
-    const v = buildSeriesView(buildAirSeries(history(tz, pts), now), 'day', now);
+    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) =>
+      i === 9 || i === 12 ? 50 : null,
+    );
+    const v = buildSeriesView(
+      buildAirSeries(history(tz, pts), now),
+      'day',
+      now,
+    );
     expect(v.bestWindow).toBeNull();
   });
 });
@@ -196,7 +284,8 @@ describe('buildSeriesView, trend', () => {
   const now = new Date('2026-11-18T05:30:00Z');
   const trendFor = (f: (h: number) => number | null, at = now) => {
     const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) => f(i));
-    return buildSeriesView(buildAirSeries(history(tz, pts), at), 'day', at).trend;
+    return buildSeriesView(buildAirSeries(history(tz, pts), at), 'day', at)
+      .trend;
   };
   it('detects rising, falling and steady', () => {
     expect(trendFor((h) => (h < 3 ? 50 : 90))).toBe('worsening');
@@ -208,19 +297,39 @@ describe('buildSeriesView, trend', () => {
   });
   it('looks across midnight early in the day', () => {
     const early = new Date('2026-11-18T01:30:00Z');
-    const pts = hourly(tz, '2026-11-17', '2026-11-19', (t) => (t < Date.parse('2026-11-18T00:00:00Z') ? 50 : 90));
-    const v = buildSeriesView(buildAirSeries(history(tz, pts), early), 'day', early);
+    const pts = hourly(tz, '2026-11-17', '2026-11-19', (t) =>
+      t < Date.parse('2026-11-18T00:00:00Z') ? 50 : 90,
+    );
+    const v = buildSeriesView(
+      buildAirSeries(history(tz, pts), early),
+      'day',
+      early,
+    );
     expect(v.trend).toBe('worsening');
   });
   it('is unknown when the latest data is old', () => {
-    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) => (i <= 8 ? 70 : null));
-    expect(buildSeriesView(buildAirSeries(history(tz, pts), now), 'day', new Date('2026-11-18T14:00:00Z')).trend).toBe('unknown');
+    const pts = hourly(tz, '2026-11-18', '2026-11-19', (_t, i) =>
+      i <= 8 ? 70 : null,
+    );
+    expect(
+      buildSeriesView(
+        buildAirSeries(history(tz, pts), now),
+        'day',
+        new Date('2026-11-18T14:00:00Z'),
+      ).trend,
+    ).toBe('unknown');
   });
 });
 
 describe('buildSeriesView, other timezones', () => {
   const full = (tz: string, from: string, to: string): AirSeries =>
-    buildAirSeries(history(tz, hourly(tz, from, to, () => 70)), new Date('2026-11-18T00:00:00Z'));
+    buildAirSeries(
+      history(
+        tz,
+        hourly(tz, from, to, () => 70),
+      ),
+      new Date('2026-11-18T00:00:00Z'),
+    );
 
   it('Europe/London: the local day, not the device day', () => {
     const s = full('Europe/London', '2026-01-08', '2026-01-14');
@@ -249,11 +358,15 @@ describe('buildSeriesView, other timezones', () => {
 
   it('spring-forward day has 23 real hours and no gap (London, 29 March 2026)', () => {
     const s = full('Europe/London', '2026-03-27', '2026-04-02');
-    expect(s.points.find((p) => p.t === utc('2026-03-29T00:30:00Z'))).toBeUndefined();
+    expect(
+      s.points.find((p) => p.t === utc('2026-03-29T00:30:00Z')),
+    ).toBeUndefined();
     const v = buildSeriesView(s, 'day', new Date('2026-03-29T12:00:00Z'));
     expect(v.points).toHaveLength(23);
     expect(v.points.every((p) => p.aqi === 70)).toBe(true);
-    expect(v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS)).toBe(true);
+    expect(
+      v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS),
+    ).toBe(true);
     expect(v.nowIndex).toBe(12);
   });
 
@@ -273,12 +386,16 @@ describe('buildSeriesView, other timezones', () => {
     const v = buildSeriesView(s, '3d', new Date('2026-11-02T20:00:00Z'));
     expect(v.nowIndex).toBe(72);
     expect(v.points.every((p) => p.aqi === 70)).toBe(true);
-    expect(v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS)).toBe(true);
+    expect(
+      v.points.every((p, i) => i === 0 || p.t - v.points[i - 1].t === HOUR_MS),
+    ).toBe(true);
   });
 });
 
 describe('bandForAqi', () => {
   it('uses the US cutpoints', () => {
-    expect([0, 50, 51, 100, 101, 150, 151, 200, 201, 300, 301, 500].map(bandForAqi)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(
+      [0, 50, 51, 100, 101, 150, 151, 200, 201, 300, 301, 500].map(bandForAqi),
+    ).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
 });

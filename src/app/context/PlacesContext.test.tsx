@@ -183,19 +183,55 @@ describe('PlacesContext IP city on first visit', () => {
     window.localStorage.setItem(
       PLACE_STORAGE_KEY,
       JSON.stringify([
-        { id: 'gps', name: 'My location', area: '12.902, 77.478', kind: 'other', latitude: 12.902, longitude: 77.478 },
-        { id: 'home', name: 'Home', area: 'Indiranagar, Bengaluru', kind: 'home', latitude: 12.9784, longitude: 77.6408 },
+        {
+          id: 'gps',
+          name: 'My location',
+          area: '12.902, 77.478',
+          kind: 'other',
+          latitude: 12.902,
+          longitude: 77.478,
+        },
+        {
+          id: 'home',
+          name: 'Home',
+          area: 'Indiranagar, Bengaluru',
+          kind: 'home',
+          latitude: 12.9784,
+          longitude: 77.6408,
+        },
       ]),
     );
     const { result } = renderHook(() => usePlaces(), { wrapper });
     act(() => {
-      result.current.addAndActivate({ name: 'Kengeri', area: 'Kengeri, Bengaluru', kind: 'other', latitude: 12.902, longitude: 77.478, fromGps: true });
+      result.current.addAndActivate({
+        name: 'Kengeri',
+        area: 'Kengeri, Bengaluru',
+        kind: 'other',
+        latitude: 12.902,
+        longitude: 77.478,
+        fromGps: true,
+      });
     });
-    expect(result.current.places[0]).toMatchObject({ id: 'gps', name: 'Kengeri', area: 'Kengeri, Bengaluru', fromGps: true });
+    expect(result.current.places[0]).toMatchObject({
+      id: 'gps',
+      name: 'Kengeri',
+      area: 'Kengeri, Bengaluru',
+      fromGps: true,
+    });
     expect(result.current.activePlace.id).toBe('gps');
     act(() => {
-      result.current.addAndActivate({ name: 'Somewhere', area: 'Somewhere, Bengaluru', kind: 'other', latitude: 12.9784, longitude: 77.6408, fromGps: true });
+      result.current.addAndActivate({
+        name: 'Somewhere',
+        area: 'Somewhere, Bengaluru',
+        kind: 'other',
+        latitude: 12.9784,
+        longitude: 77.6408,
+        fromGps: true,
+      });
     });
-    expect(result.current.places[1]).toMatchObject({ name: 'Home', area: 'Indiranagar, Bengaluru' });
+    expect(result.current.places[1]).toMatchObject({
+      name: 'Home',
+      area: 'Indiranagar, Bengaluru',
+    });
   });
 });

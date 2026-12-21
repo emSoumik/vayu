@@ -2,7 +2,12 @@
 import type { Lang, StringKey } from '../../../i18n/useI18n';
 import type { Vars } from '../../../i18n/translate';
 import type { AirPollutant } from '../../../components/now/airReading';
-import type { AirSeriesState, SeriesPoint, SeriesRange, SeriesView } from '../../../lib/air/airSeries';
+import type {
+  AirSeriesState,
+  SeriesPoint,
+  SeriesRange,
+  SeriesView,
+} from '../../../lib/air/airSeries';
 import type { Hue } from '../../pigments';
 
 export interface BottomProps {
