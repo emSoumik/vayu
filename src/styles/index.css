@@ -54,27 +54,19 @@ html.vy-locked body {
   overflow: hidden;
 }
 
-/* Fixed edge strips, portalled to body outside every transformed ancestor, so mobile Safari extends their colour behind its status bar and
-   toolbar. Each strip paints its own background. Checked in the iOS 27 Simulator: Safari re-samples a strip whose own background changes
+/* Fixed top edge strip, portalled to body outside every transformed ancestor, so mobile Safari extends its colour behind the status bar. It
+   paints its own background. Checked in the iOS 27 Simulator: Safari re-samples a strip whose own background changes
    (and even eases between the two colours), but it samples a strip painted only by ::after once and never again, and it skips a strip whose
    host is visibility: hidden. theme-color does not tint Safari's bars at all; it still drives Chrome on Android and installed apps. */
-.edge-top,
-.edge-bottom {
+.edge-top {
   position: fixed;
   left: 0;
   right: 0;
   z-index: 45;
   pointer-events: none;
-}
-.edge-top {
   top: 0;
   height: max(12px, env(safe-area-inset-top, 0px));
   background: var(--edge-top-background);
-}
-.edge-bottom {
-  bottom: 0;
-  height: max(12px, env(safe-area-inset-bottom, 0px));
-  background: var(--edge-bottom-background);
 }
 /* A short fade below the top strip, in its colour: whatever scrolls up dissolves into the status bar instead of being cut at the strip's
    edge. 12px fits the gap above every header (--vw-top = strip + 12px); over the sky it is the sky's own colour, so it is invisible at rest. */

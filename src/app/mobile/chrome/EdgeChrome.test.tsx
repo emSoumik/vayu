@@ -33,18 +33,17 @@ describe('EdgeChrome', () => {
     document.documentElement.style.removeProperty('--edge-bottom-background');
   });
 
-  it('portals aria-hidden .edge-top and .edge-bottom to document.body and syncs all chrome surfaces', () => {
+  it('portals an aria-hidden .edge-top to document.body, adds no bottom strip, and syncs all chrome surfaces', () => {
     const { container, rerender, unmount } = render(
       <EdgeChrome active aqi={27} tab="today" onboarding={false} />,
     );
 
     expect(container.querySelector('.edge-top')).toBeNull();
     const topStrip = document.body.querySelector('.edge-top');
-    const bottomStrip = document.body.querySelector('.edge-bottom');
     expect(topStrip?.parentElement).toBe(document.body);
-    expect(bottomStrip?.parentElement).toBe(document.body);
     expect(topStrip).toHaveAttribute('aria-hidden', 'true');
-    expect(bottomStrip).toHaveAttribute('aria-hidden', 'true');
+    // Safari's toolbar is glass: the page shows through it, so nothing paints a band there.
+    expect(document.body.querySelector('.edge-bottom')).toBeNull();
 
     const expectedToday = resolveEdgePalette({
       theme: 'calm',
@@ -58,26 +57,30 @@ describe('EdgeChrome', () => {
       modalOpen: false,
     });
     const top = () => (topStrip as HTMLElement).style.getPropertyValue('--edge-top-background');
-    const bottom = () => (bottomStrip as HTMLElement).style.getPropertyValue('--edge-bottom-background');
-    // One palette, five surfaces: both strips, html, body, theme-color.
+    const bottom = () => document.body.style.backgroundColor;
+    const css = (c: string) => {
+      const d = document.createElement('div');
+      d.style.backgroundColor = c;
+      return d.style.backgroundColor;
+    };
+    // One palette, four surfaces: the top strip, html, body, theme-color.
     expect(top()).toBe(expectedToday.top);
-    expect(bottom()).toBe(expectedToday.bottom);
+    expect(bottom()).toBe(css(expectedToday.bottom));
     expect(meta.content).toBe(expectedToday.top);
     expect(document.documentElement.style.backgroundColor).not.toBe('rgb(1, 2, 3)');
     expect(document.documentElement).toHaveClass('vy-locked');
 
     rerender(<EdgeChrome active aqi={27} tab="routes" onboarding={false} />);
     expect(top()).toBe(MAP_GROUND.toLowerCase());
-    expect(bottom()).toBe(COLORS.white.toLowerCase());
+    expect(bottom()).toBe(css(COLORS.white));
     expect(meta.content).toBe(MAP_GROUND.toLowerCase());
 
     act(() => acquireBackgroundInert());
-    expect(bottom()).toBe(SHEET.surface.background.toLowerCase());
+    expect(bottom()).toBe(css(SHEET.surface.background));
     act(() => releaseBackgroundInert());
 
     unmount();
     expect(document.body.querySelector('.edge-top')).toBeNull();
-    expect(document.body.querySelector('.edge-bottom')).toBeNull();
     expect(document.documentElement.style.backgroundColor).toBe('rgb(1, 2, 3)');
     expect(document.body.style.backgroundColor).toBe('rgb(4, 5, 6)');
     expect(document.documentElement).not.toHaveClass('vy-locked');

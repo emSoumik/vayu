@@ -2,17 +2,16 @@
  * The dock: a hugging pill of Liquid Glass with one ink capsule. The capsule holds the current tab's icon and name; the other tabs are quiet icons.
  * Tap a tab and the capsule glides to it; press and slide along the dock and it follows the finger tab by tab, committing on release.
  * Scrolling down minimises it (the pill steps back to a smaller scale); scrolling up restores it.
- * At night on an iPhone set to dark, the glass becomes a piece of Vayu's own night sky: the band's night zenith, with its horizon glow as the capsule.
+ * On an iPhone set to dark, the glass is the system's dark material: neutral graphite with a frosted capsule, never tinted by the band.
  * Layout never moves: the shell, track, slots and capsule have fixed sizes from one geometry (dockConfig); a switch, press, minimise, theme or AQI
  * change only animates transform and opacity. Glides are hardware-accelerated transform strings on springs, so a tap mid-glide retargets from where
  * the capsule is, with its velocity.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import { motion, useReducedMotion, type Transition } from 'motion/react';
 import { Route, Sun, TrendingUp, User } from 'lucide-react';
 import { useI18n, type StringKey } from '../../i18n/useI18n';
 import { useDockCondensed, useVirtualKeyboardOpen } from './dockScroll';
-import { dockNight } from './skyPalette';
 import { BODY_FAMILY } from '../theme';
 import { DOCK_ICON, DOCK_MINIMISED, DOCK_LABEL_GAP as LABEL_GAP, DOCK_PAD, TABS, dockBottom, dockGeom, dockHeight, scrubIndex, slotX, trackW, type Tab } from './dockConfig';
 
@@ -78,13 +77,11 @@ export function Dock({
   onTab,
   onIntent,
   framed,
-  aqi = null,
 }: {
   tab: Tab;
   onTab: (t: Tab) => void;
   onIntent?: (t: Tab) => void;
   framed: boolean;
-  aqi?: number | null;
 }) {
   const { s } = useI18n();
   const reduce = !!useReducedMotion();
@@ -117,7 +114,6 @@ export function Dock({
   useLayoutEffect(() => {
     geomRef.current = geomKey;
   }, [geomKey]);
-  const { night, glow } = useMemo(() => dockNight(aqi), [aqi]);
 
   const select = (next: Tab) => {
     if (next !== tab) onTab(next);
@@ -226,8 +222,6 @@ export function Dock({
           pointerEvents: 'none',
           opacity: hidden ? 0 : 1,
           fontFamily: BODY_FAMILY,
-          '--dock-night': night,
-          '--dock-glow': glow,
           '--dock-r': `${h / 2}px`,
           '--dock-cap-r': `${h / 2 - DOCK_PAD}px`,
         } as CSSProperties

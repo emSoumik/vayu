@@ -32,43 +32,43 @@
   transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Night: on an iPhone in dark mode, beside Safari's dark toolbar, the dock becomes a piece of Vayu's night sky. The shell is the current band's
-   night zenith and the capsule its horizon glow (both from the Horizon palette, set inline per band), so even the dark dock says what the air is. */
+/* Dark: the system's own dark material, the same in every band and theme. Translucent graphite glass with a frosted white capsule, the way iOS
+   draws its dark tab bars; the page colour shows through the glass instead of being painted onto it. */
 @media (prefers-color-scheme: dark) and (display-mode: browser) {
   @supports (-webkit-touch-callout: none) {
     .app-dock[data-framed='false'] {
-      --dock-fill: color-mix(in oklab, var(--dock-night) 88%, transparent);
-      --dock-solid: var(--dock-night);
-      --dock-blur: blur(22px) saturate(1.5);
-      --dock-hairline: rgb(255 255 255 / 0.08);
-      --dock-rim: linear-gradient(155deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.14) 24%, rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.05) 72%, rgb(255 255 255 / 0.26) 100%);
-      --dock-sheen: radial-gradient(120% 90% at 30% -30%, color-mix(in oklab, var(--dock-glow) 22%, transparent), transparent 62%);
-      --dock-glow-in: color-mix(in oklab, var(--dock-glow) 18%, transparent);
-      --dock-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.3);
-      --dock-icon: rgb(255 255 255 / 0.72);
-      --dock-cap: linear-gradient(180deg, color-mix(in oklab, var(--dock-glow) 82%, white) 0%, var(--dock-glow) 70%);
-      --dock-cap-ink: var(--dock-night);
-      --dock-cap-edge: rgb(255 255 255 / 0.6);
-      --dock-cap-shadow: 0 6px 16px -6px color-mix(in oklab, var(--dock-glow) 45%, transparent);
-      --dock-focus: #ffffff;
+    --dock-fill: rgb(28 28 30 / 0.58);
+    --dock-solid: rgb(28 28 30 / 0.96);
+    --dock-blur: blur(24px) saturate(1.8);
+    --dock-hairline: rgb(255 255 255 / 0.1);
+    --dock-rim: linear-gradient(155deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.1) 24%, rgb(255 255 255 / 0.02) 50%, rgb(255 255 255 / 0.04) 72%, rgb(255 255 255 / 0.18) 100%);
+    --dock-sheen: radial-gradient(120% 90% at 30% -30%, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 62%);
+    --dock-glow-in: rgb(255 255 255 / 0.04);
+    --dock-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.16);
+    --dock-icon: rgb(255 255 255 / 0.68);
+    --dock-cap: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.15) 100%);
+    --dock-cap-ink: #ffffff;
+    --dock-cap-edge: rgb(255 255 255 / 0.2);
+    --dock-cap-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.35);
+    --dock-focus: #ffffff;
     }
   }
 }
-/* Dev preview of the night dock in any browser (?night=1). Keep in step with the block above. */
+/* Dev preview of the dark dock in any browser (?night=1). Keep in step with the block above. */
 .app-dock[data-night='force'] {
-  --dock-fill: color-mix(in oklab, var(--dock-night) 88%, transparent);
-  --dock-solid: var(--dock-night);
-  --dock-blur: blur(22px) saturate(1.5);
-  --dock-hairline: rgb(255 255 255 / 0.08);
-  --dock-rim: linear-gradient(155deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.14) 24%, rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.05) 72%, rgb(255 255 255 / 0.26) 100%);
-  --dock-sheen: radial-gradient(120% 90% at 30% -30%, color-mix(in oklab, var(--dock-glow) 22%, transparent), transparent 62%);
-  --dock-glow-in: color-mix(in oklab, var(--dock-glow) 18%, transparent);
-  --dock-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.3);
-  --dock-icon: rgb(255 255 255 / 0.72);
-  --dock-cap: linear-gradient(180deg, color-mix(in oklab, var(--dock-glow) 82%, white) 0%, var(--dock-glow) 70%);
-  --dock-cap-ink: var(--dock-night);
-  --dock-cap-edge: rgb(255 255 255 / 0.6);
-  --dock-cap-shadow: 0 6px 16px -6px color-mix(in oklab, var(--dock-glow) 45%, transparent);
+  --dock-fill: rgb(28 28 30 / 0.58);
+  --dock-solid: rgb(28 28 30 / 0.96);
+  --dock-blur: blur(24px) saturate(1.8);
+  --dock-hairline: rgb(255 255 255 / 0.1);
+  --dock-rim: linear-gradient(155deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.1) 24%, rgb(255 255 255 / 0.02) 50%, rgb(255 255 255 / 0.04) 72%, rgb(255 255 255 / 0.18) 100%);
+  --dock-sheen: radial-gradient(120% 90% at 30% -30%, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 62%);
+  --dock-glow-in: rgb(255 255 255 / 0.04);
+  --dock-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.16);
+  --dock-icon: rgb(255 255 255 / 0.68);
+  --dock-cap: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.15) 100%);
+  --dock-cap-ink: #ffffff;
+  --dock-cap-edge: rgb(255 255 255 / 0.2);
+  --dock-cap-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.35);
   --dock-focus: #ffffff;
 }
 

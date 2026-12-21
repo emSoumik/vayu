@@ -35,7 +35,6 @@ export function PlacePill({ place, onClick }: { place: SavedPlace; onClick: () =
       onClick={onClick}
       onPointerDown={(e) => e.currentTarget.setAttribute('data-pointer', '')}
       onKeyDown={(e) => e.currentTarget.removeAttribute('data-pointer')}
-      onBlur={(e) => e.currentTarget.removeAttribute('data-pointer')}
       aria-haspopup="dialog"
       aria-label={`${s('locChange')}: ${detail ? `${title}, ${detail}` : title}`}
       whileTap={{ scale: PRESS, opacity: 0.7 }}

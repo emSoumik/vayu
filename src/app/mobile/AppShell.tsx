@@ -15,7 +15,7 @@ import { ONBOARDED_KEY } from './onboardingKey';
 import { Safe } from './chrome/Safe';
 import { Today } from './today/Today';
 import { LanguageSyncPill } from './chrome/LanguageSyncPill';
-import { DUR, EASE, INNER_FILL, PAGE_X, SP, COLORS, Z, ensureFonts, rgbaHex } from './theme';
+import { DUR, EASE, INNER_FILL, PAGE_X, SP, COLORS, Z, ensureFonts } from './theme';
 // Lazy + boundary: a half-edited file in one of these must not blank the whole app.
 const Onboarding = lazy(() => import('./onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
 const loadPreviewBar = () => import('./themes/PreviewBar').then((m) => ({ default: m.PreviewBar }));
@@ -91,27 +91,6 @@ function ListFallback() {
       {bar(320)}
       {bar(180)}
     </div>
-  );
-}
-
-/** Eased fade under the dock, in the tab's bottom surface colour. It reaches solid paper exactly where the bottom edge strip begins, so content
- * dissolves before it meets the strip (which Safari extends behind its toolbar) and never shows a cut line there. */
-function DockScrim({ surface }: { surface: string }) {
-  const c = (a: number) => rgbaHex(surface, a);
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: 'calc(120px + var(--vw-edge-bottom, 0px))',
-        zIndex: 1,
-        pointerEvents: 'none',
-        background: `linear-gradient(to bottom, ${c(0)} 0px, ${c(0.06)} 22px, ${c(0.2)} 43px, ${c(0.46)} 65px, ${c(0.76)} 86px, ${c(0.94)} 106px, ${c(1)} 120px)`,
-      }}
-    />
   );
 }
 
@@ -303,8 +282,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
                 {...(picker.preview ? { inert: '' as unknown as boolean } : {})}
                 style={{ position: 'absolute', inset: 0, zIndex: Z.dock, pointerEvents: 'none' }}
               >
-                <DockScrim surface={tab === 'routes' ? COLORS.white : COLORS.ground} />
-                <Dock tab={tab} onTab={setTab} onIntent={prefetchTab} framed={framed} aqi={aqi} />
+                <Dock tab={tab} onTab={setTab} onIntent={prefetchTab} framed={framed} />
               </motion.div>
             )}
             <LanguageSyncPill />

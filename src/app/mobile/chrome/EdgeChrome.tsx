@@ -17,17 +17,16 @@ export interface EdgeChromeProps {
 
 /**
  * Seamless browser edges (the fixed-strip technique, joshpuckett.me/seamless-mobile-safari). One palette, computed here every frame anything
- * that moves the sky changes, goes to five places at once: the top and bottom strips (fixed, outside every transformed ancestor, so Safari
- * extends their colour behind its status bar and toolbar), html (top colour: overscroll and Safari's own sampling), body (bottom colour) and
- * theme-color (top colour: Chrome's and the installed app's status bar). The strip colours are set on the strips themselves so a scroll frame
- * restyles two elements, not the document.
+ * that moves the sky changes, goes to four places: the top strip (fixed, outside every transformed ancestor, so Safari extends its colour
+ * behind the status bar), html (top colour: overscroll and Safari's own sampling), body (bottom colour, only ever seen in overscroll) and
+ * theme-color (top colour: Chrome's and the installed app's status bar). There is no bottom strip on purpose: Safari's floating toolbar is
+ * glass, and the page itself should show through it, not a band of flat colour.
  */
 export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   const theme = useHomeTheme();
   const hour = useSkyHour();
   const modalOpen = useModalOpen();
   const topRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
 
   const stateRef = useRef({ theme, aqi, hour, tab, onboarding, modalOpen });
   stateRef.current = { theme, aqi, hour, tab, onboarding, modalOpen };
@@ -84,7 +83,6 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
       }
       if (bottom !== lastBottom) {
         lastBottom = bottom;
-        bottomRef.current?.style.setProperty('--edge-bottom-background', bottom);
         body.style.backgroundColor = bottom;
       }
     };
@@ -152,7 +150,6 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   return createPortal(
     <>
       <div ref={topRef} className="edge-top" aria-hidden="true" />
-      <div ref={bottomRef} className="edge-bottom" aria-hidden="true" />
     </>,
     document.body,
   );
