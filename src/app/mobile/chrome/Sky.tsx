@@ -4,7 +4,7 @@
  *  bloom: an aura of light in three hues opens behind the number (see BLOOM).
  *  horizon: one sky lit by the local hour and coloured by the air (see HORIZON, LIGHT).
  * Bands and themes crossfade (opacity only); the whole sky slides up per tab and rides up with Today's scroll. */
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useReducedMotion, useTransform } from 'motion/react';
 import { EASE_DRAWER, COLORS, bandIndex, rgbaHex } from '../theme';
 import { skyLift, useSkyFollow } from './skyScroll';
@@ -44,6 +44,47 @@ function LiveHorizonBackdrop({ band }: { band: number }) {
 }
 
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky keeps warmed looks mounted; thumbnails draw the same code smaller (`still` keeps Bloom from breathing). */
+/** How long the sky crossfades to a new theme and to a new band. EdgeChrome tweens Safari's top strip on the same curve and duration, so
+ * the status bar moves with the page frame by frame instead of jumping ahead of it (Safari then eases its bar for about four frames, which
+ * showed as a band of the old colour above the new sky). */
+export const SKY_FADE_THEME_MS = 420;
+export const SKY_FADE_BAND_MS = 450;
+/** The crossfade curve: a gentle ease-in-out. Safari eases its own bar toward each new strip colour over about four frames, so the
+ * smaller the step per frame, the closer the bar stays to the page; this curve never moves more than about 8% of the way in one frame,
+ * where an ease-out moved 20% in the first. */
+export const SKY_FADE_EASE = [0.45, 0, 0.25, 1] as const;
+const SKY_FADE_CSS = `cubic-bezier(${SKY_FADE_EASE.join(', ')})`;
+
+/** A new band fades in over the old one (opacity only), so a new place's sky arrives in the same 450 ms the top strip takes. */
+function BandFade({ band, ms, children }: { band: number; ms: number; children: (band: number) => ReactNode }) {
+  const [layers, setLayers] = useState(() => [{ band, id: 0 }]);
+  const top = layers[layers.length - 1];
+  if (top.band !== band) {
+    const next = ms > 0 ? [top, { band, id: top.id + 1 }] : [{ band, id: top.id + 1 }];
+    setLayers(next);
+    return null;
+  }
+  return (
+    <>
+      {layers.map((l, i) => {
+        const fresh = i === layers.length - 1 && layers.length > 1;
+        return (
+          <motion.div
+            key={l.id}
+            style={{ position: 'absolute', inset: 0 }}
+            initial={fresh ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: ms / 1000, ease: SKY_FADE_EASE }}
+            onAnimationComplete={fresh ? () => setLayers((ls) => ls.slice(-1)) : undefined}
+          >
+            {children(l.band)}
+          </motion.div>
+        );
+      })}
+    </>
+  );
+}
+
 export const SkyBackdrop = memo(function SkyBackdrop({ theme, band, still = false, hour, active = true }: { theme: HomeTheme; band: number; still?: boolean; hour?: number; active?: boolean }) {
   // Fixed at mount: recomputing it on a re-render would shift the running breath.
   const [phase] = useState(bloomPhase);
@@ -152,7 +193,7 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
   const { warmed, prevTheme, zOrder } = activeState;
 
   const grainUrl = useMemo(getGrainUrl, []);
-  const fadeMs = !settled || reduce ? 0 : themeChanged || previewing ? 140 : 450;
+  const fadeMs = !settled || reduce ? 0 : themeChanged || previewing ? SKY_FADE_THEME_MS : SKY_FADE_BAND_MS;
 
   return (
     // --sky-play: the slow drifts stop while another tab covers or lifts the sky.
@@ -175,12 +216,14 @@ export function Sky({ aqi, tab = 0, follow = false }: { aqi: number | null; tab?
                   zIndex: zOrder[t],
                   opacity: isActive ? 1 : 0,
                   visibility: keepVisible ? 'visible' : 'hidden',
-                  transition: `opacity ${fadeMs}ms cubic-bezier(0.23,1,0.32,1)`,
+                  transition: `opacity ${fadeMs}ms ${SKY_FADE_CSS}`,
                   willChange: previewing ? 'opacity' : undefined,
                   contain: 'paint',
                 }}
               >
-                <SkyBackdrop theme={t} band={band} active={isActive} />
+                <BandFade band={band} ms={reduce || !settled ? 0 : SKY_FADE_BAND_MS}>
+                  {(b) => <SkyBackdrop theme={t} band={b} active={isActive} />}
+                </BandFade>
               </div>
             );
           })}

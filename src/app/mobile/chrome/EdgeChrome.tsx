@@ -1,12 +1,16 @@
 import { useEffect, useRef } from 'react';
+import { animate, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import type { Tab } from './dockConfig';
 import { useModalOpen } from './sheetDialog';
 import { useSkyHour } from './skyClock';
 import { getGrainUrl } from './skyGrain';
-import { resolveEdgePalette } from './skyPalette';
+import { blendSrgb, resolveEdgePalette } from './skyPalette';
+import { SKY_FADE_BAND_MS, SKY_FADE_EASE, SKY_FADE_THEME_MS } from './Sky';
 import { skyGate, skyLift, todayHeroH, todayScrollY } from './skyScroll';
 import { useHomeTheme } from '../themes/store';
+
+const HEX = /^#[0-9a-f]{6}$/i;
 
 export interface EdgeChromeProps {
   active: boolean;
@@ -33,6 +37,8 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   stateRef.current = { theme, aqi, hour, tab, onboarding, modalOpen };
 
   const applyRef = useRef<() => void>(() => {});
+  const fadeRef = useRef<(ms: number) => void>(() => {});
+  const reduce = !!useReducedMotion();
 
   useEffect(() => {
     if (!active || typeof document === 'undefined') return;
@@ -63,10 +69,14 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     let lastTop = '';
     let lastBottom = '';
     let raf = 0;
+    // A theme or band change crossfades the sky (Sky.tsx); the edges follow on the same curve, mixed in sRGB as the opacity crossfade
+    // mixes, so Safari's bar never sits a step ahead of or behind the page. Scroll and lift keep following frame by frame through it.
+    let fade = { fromTop: '', fromBottom: '', t: 1 };
+    let fadeStop: (() => void) | null = null;
 
     const apply = () => {
       raf = 0;
-      const { top, bottom } = resolveEdgePalette({
+      const target = resolveEdgePalette({
         ...stateRef.current,
         scrollY: todayScrollY.get(),
         heroH: todayHeroH.get(),
@@ -76,6 +86,8 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
         gate: skyGate.get(),
         grain,
       });
+      const top = fade.t < 1 && HEX.test(fade.fromTop) && HEX.test(target.top) ? blendSrgb(fade.fromTop, target.top, fade.t) : target.top;
+      const bottom = fade.t < 1 && HEX.test(fade.fromBottom) && HEX.test(target.bottom) ? blendSrgb(fade.fromBottom, target.bottom, fade.t) : target.bottom;
       if (top !== lastTop) {
         lastTop = top;
         topRef.current?.style.setProperty('--edge-top-background', top);
@@ -110,6 +122,27 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     };
 
     applyRef.current = apply;
+    fadeRef.current = (ms: number) => {
+      fadeStop?.();
+      if (ms <= 0 || !lastTop) return apply();
+      fade = { fromTop: lastTop, fromBottom: lastBottom, t: 0 };
+      const c = animate(0, 1, {
+        duration: ms / 1000,
+        ease: SKY_FADE_EASE as unknown as [number, number, number, number],
+        onUpdate: (v) => {
+          fade.t = v;
+          apply();
+        },
+        onComplete: () => {
+          fade.t = 1;
+          apply();
+        },
+      });
+      fadeStop = () => {
+        c.stop();
+        fade.t = 1;
+      };
+    };
     readStrip();
     apply();
 
@@ -126,7 +159,9 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
+      fadeStop?.();
       applyRef.current = () => {};
+      fadeRef.current = () => {};
       offs.forEach((off) => off());
       window.removeEventListener('resize', resized);
       window.removeEventListener('orientationchange', resized);
@@ -148,7 +183,23 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
 
   useEffect(() => {
     if (active) applyRef.current();
-  }, [active, theme, aqi, hour, tab, onboarding, modalOpen]);
+  }, [active, hour, tab, onboarding, modalOpen]);
+  // The sky crossfades on these two: match its duration.
+  const firstRef = useRef(true);
+  useEffect(() => {
+    if (!active) return;
+    if (firstRef.current) {
+      firstRef.current = false;
+      return applyRef.current();
+    }
+    fadeRef.current(reduce ? 0 : SKY_FADE_THEME_MS);
+  }, [active, theme, reduce]);
+  const bandRef = useRef(aqi);
+  useEffect(() => {
+    if (!active || bandRef.current === aqi) return;
+    bandRef.current = aqi;
+    fadeRef.current(reduce ? 0 : SKY_FADE_BAND_MS);
+  }, [active, aqi, reduce]);
 
   if (!active || typeof document === 'undefined') return null;
   return createPortal(
@@ -158,3 +209,4 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     document.body,
   );
 }
+
