@@ -47,6 +47,7 @@ import {
 import { RouteSheet } from './RouteSheet';
 import { StripSkeleton, Shim } from './Skeleton';
 import { bandOf, buildStretches, type Stretch } from './stretches';
+import { useBasemapCredit } from '../../hooks/useBasemap';
 import { TimeStrip } from './TimeStrip';
 import { usePress } from './usePress';
 import type { Detent } from './sheetMath';
@@ -73,6 +74,9 @@ const ERR_KEYS: Record<string, [StringKey, StringKey]> = {
   'service-unavailable': ['rtErrSetupT', 'rtErrSetupB'],
   'same-place': ['rtErrSameT', 'rtErrSameB'],
   unavailable: ['rtErrFailT', 'rtErrFailB'],
+  limited: ['rtErrLimitedT', 'rtErrLimitedB'],
+  busy: ['rtErrBusyT', 'rtErrBusyB'],
+  off: ['rtErrOffT', 'rtErrOffB'],
 };
 const PAD = SP.page;
 const NO_ROUTES: RouteOption[] = [];
@@ -422,6 +426,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
   const { s, lang } = useI18n();
   const t = useCopy(ROUTE_COPY) as T;
   const cover = useCopy(ROUTES_COVERAGE_COPY);
+  const basemapCredit = useBasemapCredit();
   const [target, setTarget] = useState<Target | null>(null);
   const [root, H] = useSize<HTMLDivElement>();
   const [topBar, topH] = useSize<HTMLDivElement>();
@@ -948,12 +953,10 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
                   background: COLORS.white,
                   boxShadow: '0 0 0 0.5px rgba(16,22,43,0.1)',
                   minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  textWrap: 'balance',
                 }}
               >
-                {'© OpenStreetMap · CARTO' +
+                {basemapCredit +
                   (attribution
                     ? ' · ' +
                       attribution

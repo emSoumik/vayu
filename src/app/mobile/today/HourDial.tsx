@@ -96,12 +96,15 @@ export function HourDial({
   selected,
   onSelect,
   label,
+  measuredHour = null,
 }: {
   slots: (DaySlot | undefined)[] | null;
   nowHour: number;
   selected: number;
   onSelect: (h: number) => void;
   label: string;
+  /** An hour holding a station reading that disagrees with the model around it. No trend is drawn to or from it: the gap is between two sources, not a change in the air. */
+  measuredHour?: number | null;
 }) {
   const { s, lang } = useI18n();
   const reduce = useReducedMotion() ?? false;
@@ -482,8 +485,10 @@ export function HourDial({
   const isNow = center === nowHour;
   // The number row's trend face looks three hours ahead
   const deltaOf = (h: number): number | null => {
+    const later = Math.min(LAST, h + 3);
+    if (h === measuredHour || later === measuredHour) return null;
     const a = aqiOf(h);
-    const b = aqiOf(Math.min(LAST, h + 3));
+    const b = aqiOf(later);
     return a != null && b != null && h < LAST ? b - a : null;
   };
 

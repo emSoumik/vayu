@@ -116,6 +116,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // The owner's page always comes from the network, so its no-store headers apply.
+        navigateFallbackDenylist: [/^\/admin/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // MapLibre's lazy vendor and worker bundles are intentionally fetched on
         // demand. They are large and versioned, while live tiles and provider
@@ -124,6 +126,7 @@ export default defineConfig({
           '**/assets/map-vendor-*.js',
           '**/assets/map-vendor-*.css',
           '**/assets/maplibre-gl-worker-*.js',
+          '**/assets/Admin-*.js',
         ],
         runtimeCaching: [
           {

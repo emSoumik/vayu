@@ -1,8 +1,16 @@
-/** Guards every /api route: only this site's own pages may call it, only the methods each route serves, small bodies, and a per-IP request budget. Keeps the OpenRouteService key from being spent by other sites or scripts. */
+/** Guards every /api route: only this site's own pages may call it, only the methods each route serves, small bodies, and a per-IP request budget kept in memory (so a flood never reaches the database). Keeps the OpenRouteService key from being spent by other sites or scripts. */
+
+import { isOpenHouse } from '../../src/shared/control';
+import type { Env } from '../../src/server/control/db';
+import { maybePrune } from '../../src/server/control/limits';
+import { networkOf } from '../../src/server/control/person';
+import { getSettings } from '../../src/server/control/settings';
 
 interface Ctx {
   request: Request;
+  env: Env;
   next: () => Promise<Response>;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 const WINDOW_MS = 60_000;
@@ -10,8 +18,13 @@ const WINDOW_MS = 60_000;
 const BUDGET: Record<string, number> = {
   '/api/routes': 20,
   '/api/translate': 40,
+  // The admin panel: sign-in is strict, the rest is for one person.
+  '/api/admin/login': 10,
+  admin: 60,
   default: 120,
 };
+/** While open house is on, the budgets grow this much. Never removed. */
+const OPEN_HOUSE_FACTOR = 10;
 const MAX_BODY = 16 * 1024;
 const hits = new Map<string, { n: number; reset: number }>();
 
@@ -35,16 +48,26 @@ function crossSite(request: Request, url: URL): boolean {
   if (site && site !== 'same-origin' && site !== 'none') return true;
   const origin = request.headers.get('origin');
   if (origin && origin !== url.origin) return true;
-  // Writes must prove they come from a page: a POST with no Origin is a script.
-  return request.method === 'POST' && !origin;
+  // Writes must prove they come from a page: a POST or PUT with no Origin is a script.
+  return request.method !== 'GET' && request.method !== 'HEAD' && !origin;
 }
 
 const MAX_HIT_ENTRIES = 5000;
 let lastPruneAt = 0;
 
-function overBudget(ip: string, path: string, now: number): number {
-  const limit = BUDGET[path] ?? BUDGET.default;
-  const key = `${ip}|${path in BUDGET ? path : 'default'}`;
+/** Which budget a path draws from. */
+function budgetName(path: string): string {
+  if (path in BUDGET) return path;
+  return path.startsWith('/api/admin/') ? 'admin' : 'default';
+}
+
+/** Counts a request. Returns its place in this minute and when the minute ends. */
+function countHit(
+  ip: string,
+  name: string,
+  now: number,
+): { n: number; reset: number } {
+  const key = `${ip}|${name}`;
   const slot = hits.get(key);
   if (!slot || now >= slot.reset) {
     if (hits.size >= MAX_HIT_ENTRIES && !hits.has(key)) {
@@ -57,21 +80,33 @@ function overBudget(ip: string, path: string, now: number): number {
         if (oldest !== undefined) hits.delete(oldest);
       }
     }
-    hits.set(key, { n: 1, reset: now + WINDOW_MS });
-    return 0;
+    const fresh = { n: 1, reset: now + WINDOW_MS };
+    hits.set(key, fresh);
+    return fresh;
   }
   slot.n += 1;
-  return slot.n > limit ? Math.ceil((slot.reset - now) / 1000) : 0;
+  return slot;
 }
 
-export const onRequest = async ({ request, next }: Ctx): Promise<Response> => {
+export const onRequest = async ({
+  request,
+  env,
+  next,
+  waitUntil,
+}: Ctx): Promise<Response> => {
   const url = new URL(request.url);
+  // Pages matches paths in any case and with a trailing slash, so the budgets must too.
+  const path = url.pathname.toLowerCase().replace(/\/+$/, '');
+  const admin = path.startsWith('/api/admin/');
   if (
     request.method !== 'GET' &&
     request.method !== 'POST' &&
-    request.method !== 'HEAD'
+    request.method !== 'HEAD' &&
+    !(admin && request.method === 'PUT')
   )
-    return deny(405, 'Method not allowed', { allow: 'GET, POST' });
+    return deny(405, 'Method not allowed', {
+      allow: admin ? 'GET, POST, PUT' : 'GET, POST',
+    });
   if (crossSite(request, url)) return deny(403, 'Forbidden');
   const rawLen = request.headers.get('content-length');
   if (rawLen !== null) {
@@ -80,11 +115,25 @@ export const onRequest = async ({ request, next }: Ctx): Promise<Response> => {
       return deny(413, 'Request too large');
   }
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
-  const wait = overBudget(ip, url.pathname, Date.now());
-  if (wait)
-    return deny(429, 'Too many requests', { 'retry-after': String(wait) });
+  const ip = networkOf(request.headers.get('cf-connecting-ip') ?? 'local');
+  const now = Date.now();
+  const name = budgetName(path);
+  const limit = BUDGET[name];
+  const slot = countHit(ip, name, now);
+  if (slot.n > limit) {
+    // Only a request already over budget asks whether open house is on, so a flood never reaches D1.
+    const lifted =
+      name !== '/api/admin/login' &&
+      name !== 'admin' &&
+      slot.n <= limit * OPEN_HOUSE_FACTOR &&
+      isOpenHouse(await getSettings(env), now);
+    if (!lifted)
+      return deny(429, 'Too many requests', {
+        'retry-after': String(Math.ceil((slot.reset - now) / 1000)),
+      });
+  }
 
+  await maybePrune(env, waitUntil);
   const res = await next();
   const out = new Response(res.body, res);
   out.headers.set('x-content-type-options', 'nosniff');

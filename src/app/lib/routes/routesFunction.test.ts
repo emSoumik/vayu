@@ -23,6 +23,12 @@ const feature = (duration: number, distance: number, offset = 0) => ({
   properties: { summary: { duration, distance } },
 });
 
+/** Moves fake time in small steps: the handler awaits real crypto, which a single big jump would skip past. */
+async function advance(ms: number) {
+  for (let done = 0; done < ms; done += 250)
+    await vi.advanceTimersByTimeAsync(250);
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -162,7 +168,9 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    const orsUrl = String(fetcher.mock.calls[0][0]);
+    const orsUrl = fetcher.mock.calls
+      .map((call) => String(call[0]))
+      .find((url) => url.includes('openrouteservice'));
     expect(orsUrl).toBe(
       'https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',
     );
@@ -228,7 +236,7 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    await vi.advanceTimersByTimeAsync(8_000);
+    await advance(20_000);
     const response = await pending;
     const body = (await response.json()) as {
       routes: Array<{
@@ -250,7 +258,9 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    expect(noGeometry.status).toBe(502);
+    // Both providers failed: a calm "busy", never a 502.
+    expect(noGeometry.status).toBe(503);
+    await expect(noGeometry.json()).resolves.toMatchObject({ code: 'busy' });
 
     fetcher.mockClear();
     const largeRequest = new Request('https://vayu.local/api/routes', {
@@ -295,10 +305,8 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    expect(response.status).toBe(502);
-    await expect(response.json()).resolves.toMatchObject({
-      error: 'Routing provider returned no usable road geometry.',
-    });
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ code: 'busy' });
   });
 
   it('times out an ORS JSON body that never settles', async () => {
@@ -316,9 +324,9 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    await vi.advanceTimersByTimeAsync(12_000 + 20_000);
+    await advance(12_000 + 20_000);
     const response = await pending;
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(503);
   });
 
   it('serves subsequent identical routing requests from in-memory cache to protect ORS quota', async () => {

@@ -25,7 +25,14 @@ export interface RouteChip {
 }
 
 export interface RouteErrorView {
-  kind: 'not-configured' | 'same-place' | 'unavailable' | 'service-unavailable';
+  kind:
+    | 'not-configured'
+    | 'same-place'
+    | 'unavailable'
+    | 'service-unavailable'
+    | 'limited'
+    | 'busy'
+    | 'off';
   title: string;
   body: string;
   retryable: boolean;
@@ -140,6 +147,28 @@ export function describeRouteError(message: string): RouteErrorView {
       retryable: true,
     };
   }
+  // The server names the reason; these are calm words for the person, no blame.
+  if (/\[limited\]/.test(message))
+    return {
+      kind: 'limited',
+      title: 'Take a short break',
+      body: "You've planned a lot of trips just now. Try again in a minute.",
+      retryable: true,
+    };
+  if (/\[busy\]/.test(message))
+    return {
+      kind: 'busy',
+      title: 'Routes are busy',
+      body: 'Routes are busy right now. Try again in a minute.',
+      retryable: true,
+    };
+  if (/\[off\]/.test(message))
+    return {
+      kind: 'off',
+      title: 'Routes are paused',
+      body: 'Routes are paused for now. Please check back soon.',
+      retryable: true,
+    };
   if (/\(503\)/.test(message)) {
     return {
       kind: 'not-configured',

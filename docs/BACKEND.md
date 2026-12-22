@@ -1,6 +1,7 @@
 # Backend guide
 
-Vayu has no database, accounts, or analytics service. The "backend" is a few
+Vayu has no accounts or analytics. A small D1 database holds the owner's
+settings, usage counts and the station list, and the app works without it. The "backend" is a few
 [Cloudflare Pages Functions](https://developers.cloudflare.com/pages/functions/)
 that hold the provider key, validate input, and normalise upstream data, plus
 a set of typed browser clients in `src/app/lib` that call them.
@@ -9,6 +10,10 @@ a set of typed browser clients in `src/app/lib` that call them.
 functions/api/routes.ts         POST /api/routes         road routes + air rating
 functions/api/places.ts         GET  /api/places         any place (station, café, street, area)
 functions/api/reverse.ts        GET  /api/reverse        popular area name for a point
+functions/api/stations.ts       GET  /api/stations       nearest fresh CPCB station
+functions/api/config.ts         GET  /api/config         public settings: map, routes, stations
+functions/api/admin/            /api/admin/*             the owner's controls, signed in only
+src/server/control/             settings, limits, sessions, usage counts
 src/app/lib/routes/             client loader, sampling, scoring, classification
 src/app/lib/map-data/           platform-neutral route overlay contract (v1)
 src/app/lib/air/                Open-Meteo client, history, connectivity
@@ -205,18 +210,25 @@ No key contains credentials. See [DATA_AND_PRIVACY.md](../DATA_AND_PRIVACY.md).
 
 ## Secrets and deployment
 
-| Secret                     | Used by       | Without it                       |
-| -------------------------- | ------------- | -------------------------------- |
-| `OPENROUTESERVICE_API_KEY` | `/api/routes` | `503`; Routes screen explains it |
+| Secret                            | Used by         | Without it                     |
+| --------------------------------- | --------------- | ------------------------------ |
+| `OPENROUTESERVICE_API_KEY`        | `/api/routes`   | Routes come from Valhalla only |
+| `DATA_GOV_IN_API_KEY`             | `/api/stations` | Today shows the model estimate |
+| `ADMIN_PASSWORD` (16+ characters) | `/api/admin/*`  | `/admin` stays locked          |
 
-The key is server-side only. Never prefix it with `VITE_`.
+Secrets are server-side only. Never prefix one with `VITE_`.
+
+The database is bound as `DB` in `wrangler.toml`. Create its tables once:
+
+```bash
+npx wrangler d1 migrations apply vayu-control --remote
+```
 
 - **Local, frontend only:** `npm run dev` (Functions are not emulated).
 - **Local, full stack:** copy `.dev.vars.example` to `.dev.vars`, then
   `npm run dev:api` (Wrangler serves Functions on `:8788` and proxies Vite).
-- **Production:** connect the repo to Cloudflare Pages (build `npm run build`,
-  output `dist`, Node 20), add the secret, and add a WAF rate-limit rule on
-  `/api/routes`.
+- **Production:** connect the repo to Cloudflare Pages (build `npm run verify`,
+  output `dist`, Node 24), add the secrets and create the database tables.
 
 ## Testing the backend
 

@@ -269,6 +269,30 @@ export const STRINGS = {
     en: 'Routes could not be loaded',
     hi: 'रास्ते लोड नहीं हो सके',
   },
+  rtErrLimitedT: {
+    en: 'Take a short break',
+    hi: 'थोड़ा रुकिए',
+  },
+  rtErrLimitedB: {
+    en: "You've planned a lot of trips just now. Try again in a minute.",
+    hi: 'अभी आपने बहुत सारे रास्ते माँगे हैं। एक मिनट बाद फिर कोशिश करें।',
+  },
+  rtErrBusyT: {
+    en: 'Routes are busy',
+    hi: 'रास्ते अभी व्यस्त हैं',
+  },
+  rtErrBusyB: {
+    en: 'Routes are busy right now. Try again in a minute.',
+    hi: 'रास्ते अभी व्यस्त हैं। एक मिनट बाद फिर कोशिश करें।',
+  },
+  rtErrOffT: {
+    en: 'Routes are paused',
+    hi: 'रास्ते अभी रुके हुए हैं',
+  },
+  rtErrOffB: {
+    en: 'Routes are paused for now. Please check back soon.',
+    hi: 'रास्ते अभी रुके हैं। कृपया थोड़ी देर बाद देखें।',
+  },
   rtErrFailB: {
     en: 'Check your connection and try again.',
     hi: 'अपना कनेक्शन जाँचें और फिर कोशिश करें।',
@@ -366,8 +390,8 @@ export const STRINGS = {
     hi: 'मॉडल अनुमान।',
   },
   yoAbModB: {
-    en: 'Air quality and PM2.5 for a place come from the Open-Meteo atmospheric model at that point. They are estimates, not a street-level sensor.',
-    hi: 'किसी जगह की वायु गुणवत्ता और PM2.5 उस बिंदु पर Open-Meteo वायुमंडलीय मॉडल से आते हैं। ये अनुमान हैं, गली-स्तर का सेंसर नहीं।',
+    en: 'Forecasts, and air readings where no official station is near, come from the Open-Meteo atmospheric model at that point. They are estimates, not a street-level sensor.',
+    hi: 'पूर्वानुमान, और जहाँ पास में सरकारी स्टेशन नहीं है वहाँ हवा की रीडिंग, उस बिंदु पर Open-Meteo वायुमंडलीय मॉडल से आते हैं। ये अनुमान हैं, गली-स्तर का सेंसर नहीं।',
   },
   yoAbSampleH: {
     en: 'Sample.',

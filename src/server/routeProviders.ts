@@ -155,13 +155,20 @@ function buildOrsBody(
   });
 }
 
+export type OrsResult = {
+  response: Response;
+  payload: OrsResponse | null;
+} | null;
+
+/** `takeSlot` is asked before every real call, the retry included; when it says no, no call is made. */
 export async function fetchOrsPayload(
   orsUrl: string,
   apiKey: string,
   coordinates: RouteCoordinate[],
   maxAlternatives: number,
   signal: AbortSignal,
-): Promise<{ response: Response; payload: OrsResponse | null } | null> {
+  takeSlot: () => Promise<boolean>,
+): Promise<OrsResult> {
   const callOrs = (withAlternatives: boolean, timeoutMs: number) =>
     fetchJsonWithTimeout<OrsResponse>(
       orsUrl,
@@ -180,10 +187,12 @@ export async function fetchOrsPayload(
 
   if (maxAlternatives > 1) {
     try {
+      if (!(await takeSlot())) return null;
       const candidate = await callOrs(true, ORS_ALTERNATIVES_TIMEOUT_MS);
       if (candidate.response.ok && candidate.payload) return candidate;
-      // Auth/quota errors affect the single-route endpoint identically; skip the doomed retry.
+      // Auth and quota errors, and "no road near this point" (404), hit the single-route call too; skip the doomed retry.
       if (
+        candidate.response.status === 404 ||
         candidate.response.status === 401 ||
         candidate.response.status === 403 ||
         candidate.response.status === 429
@@ -195,6 +204,7 @@ export async function fetchOrsPayload(
     }
   }
   try {
+    if (!(await takeSlot())) return null;
     return await callOrs(false, ORS_SINGLE_TIMEOUT_MS);
   } catch {
     return null;
@@ -249,7 +259,12 @@ export async function fetchValhallaRoutes(
   points: readonly RoutePoint[],
   mode: RouteTravelMode,
   signal: AbortSignal,
-  opts: { alternates?: number; idPrefix: string },
+  opts: {
+    alternates?: number;
+    idPrefix: string;
+    /** Asked before the call; when it says no, nothing is sent. */
+    gate?: () => Promise<boolean>;
+  },
 ): Promise<RouteCandidate[]> {
   const costing = mode === 'walk' ? 'pedestrian' : 'bicycle';
   const costingOptions =
@@ -273,6 +288,7 @@ export async function fetchValhallaRoutes(
         };
 
   try {
+    if (opts.gate && !(await opts.gate())) return [];
     const { response, payload } = await fetchJsonWithTimeout<ValhallaResponse>(
       VALHALLA_URL,
       {

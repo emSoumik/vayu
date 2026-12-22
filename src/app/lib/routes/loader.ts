@@ -274,13 +274,23 @@ export async function loadRoutes(
       }),
       signal: request.signal,
     });
-    if (!response.ok)
+    if (!response.ok) {
+      // The server says why in `code`: limited, busy or off. Kept in the message so it reaches describeRouteError.
+      const code = await response
+        .json()
+        .then((body: { code?: unknown }) =>
+          body.code === 'limited' || body.code === 'busy' || body.code === 'off'
+            ? ` [${body.code}]`
+            : '',
+        )
+        .catch(() => '');
       return {
         status: 'error',
         routes: [],
         fetchedAt,
-        message: `Route request failed (${response.status}).`,
+        message: `Route request failed (${response.status})${code}.`,
       };
+    }
     const payload: unknown = await response.json();
     if (!validResponse(payload))
       return {

@@ -15,6 +15,8 @@ import {
   usePrefersReducedMotion,
 } from '../../../components/ui/map';
 import type { RouteOption } from '../../lib/routes';
+import { NOISE_LAYER } from '../../lib/basemap';
+import { useBasemap } from '../../hooks/useBasemap';
 import { bandHue } from './colors';
 import { COLORS } from '../theme';
 import { bandOf, type Band } from './stretches';
@@ -76,8 +78,6 @@ const LAYERS: { id: string; source: string; paint: Record<string, unknown> }[] =
       paint: { 'line-color': ['get', 'color'], 'line-width': 8 },
     },
   ];
-/** Basemap layers that only add noise under a route (shops, house numbers, transit icons). */
-const NOISE = /poi|housenumber|aeroway|transit|rail_station|building/i;
 
 const lineOf = (
   id: string,
@@ -141,7 +141,7 @@ function RouteLayers({
   useEffect(() => {
     if (!map || !isLoaded) return;
     for (const layer of map.getStyle().layers ?? []) {
-      if (NOISE.test(layer.id) && layer.type !== 'fill')
+      if (NOISE_LAYER.test(layer.id) && layer.type !== 'fill')
         map.setLayoutProperty(layer.id, 'visibility', 'none');
     }
     for (const id of Object.values(SRC))
@@ -384,9 +384,14 @@ export default function AirMapGL({
         }
       : { center: [77.5946, 12.9716] as [number, number], zoom: 13 };
   });
+  const basemap = useBasemap();
   return (
     <Map
       theme="light"
+      styles={basemap.styles}
+      transformRequest={basemap.transformRequest}
+      onMapError={basemap.onMapError}
+      onStyleLoad={basemap.onStyleLoad}
       {...initial}
       minZoom={3}
       maxZoom={19}

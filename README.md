@@ -40,14 +40,15 @@ Vayu speaks English and Hindi, and you can download more languages. You can inst
 
 ## Every reading says where it came from
 
-Vayu shows estimates from an atmospheric model, not sensors on your street, and it labels them that way.
+In India, Today shows the nearest official station when one is close and its reading is fresh. Everywhere else, and for every forecast and route, Vayu shows estimates from an atmospheric model. It always tells you which one you are looking at.
 
-| Label                     | What it means                                                             |
-| :------------------------ | :------------------------------------------------------------------------ |
-| **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                |
-| **Cached** or **Offline** | It is your last good reading, with its original time.                     |
-| **Demo**                  | It is sample data, shown when nothing real is available.                  |
-| **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean. |
+| Label                     | What it means                                                                                    |
+| :------------------------ | :----------------------------------------------------------------------------------------------- |
+| **Station**               | A CPCB station measured it. It is a 24-hour average, with the station's name, distance and time. |
+| **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                                       |
+| **Cached** or **Offline** | It is your last good reading, with its original time.                                            |
+| **Demo**                  | It is sample data, shown when nothing real is available.                                         |
+| **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean.                        |
 
 Vayu is not a medical device. A route rating compares routes. It doesn't measure what you breathe in.
 
@@ -81,14 +82,23 @@ Vayu checks the air at 12 evenly spaced points on each route, then averages them
   <img src="docs/images/flow-light.svg" width="100%" alt="The phone reads Open-Meteo directly. Everything else goes through Cloudflare, which holds the API key and rates the routes.">
 </picture>
 
-There is no database and no analytics. Your places and settings stay on your phone. The API key stays on Cloudflare, so the browser never sees it.
+There are no accounts and no analytics. Your places and settings stay on your phone. The API keys stay on Cloudflare, so the browser never sees them.
+
+### Free for everyone, and hard to break
+
+Vayu runs on free plans, and those have limits. This is how it copes with a crowd:
+
+- **Repeat trips are free.** Finished routes are cached and shared, so two people asking for the same trip cost one call.
+- **Nobody can use it all up.** Each person has a fair limit, and the whole app stays under the routing provider's daily and per-minute quota.
+- **There is always a backup.** If OpenRouteService runs out, Valhalla finds the route. If CARTO's map runs out, the map moves to OpenFreeMap by itself.
+- **The limits are live.** A private page at `/admin` shows today's usage and changes any limit without a deploy. "Open house" lifts the personal limits for an event and ends by itself.
 
 ### Built with
 
 | Part   | Tools                                                      |
 | :----- | :--------------------------------------------------------- |
 | App    | React 18, TypeScript, Vite, Tailwind CSS, Motion, MapLibre |
-| Server | Cloudflare Pages Functions                                 |
+| Server | Cloudflare Pages Functions, D1                             |
 | Tests  | Vitest, Playwright                                         |
 
 ### Run it yourself
@@ -108,6 +118,8 @@ Open http://localhost:5173. Today and Trends work without any keys. Routes need 
 2. Run `cp .dev.vars.example .dev.vars`.
 3. Paste the key into `.dev.vars`.
 4. Restart `npm run dev`.
+
+Two more settings are optional, and `.dev.vars.example` explains both: a free data.gov.in key for station readings, and a password for `/admin`. Please use your own keys, not someone else's.
 
 <details>
 <summary><b>Commands</b></summary>
@@ -142,7 +154,8 @@ Open http://localhost:5173. Today and Trends work without any keys. Routes need 
 
 ```text
 functions/api/     Routes, place search and translation endpoints
-src/server/        Provider calls and route rating behind those endpoints
+src/server/        Provider calls, limits and route rating behind those endpoints
+src/admin/         The private control page at /admin
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/watch/     The watch companion
 src/app/lib/       Air, route and place logic, shared by app and server
@@ -159,7 +172,13 @@ tests/e2e/         Browser tests
 
 Cloudflare Pages is connected to this repository. When you push to `main`, Cloudflare runs `npm run verify` and publishes `dist` if it passes. A failed check leaves the live site as it was.
 
-Set `OPENROUTESERVICE_API_KEY` as a secret in the Pages project. Never give it a `VITE_` prefix, because Vite would put it in the public bundle.
+Set the keys from `.dev.vars.example` as secrets in the Pages project. Never give one a `VITE_` prefix, because Vite would put it in the public bundle.
+
+The controls need a small database. Create it once with `npx wrangler d1 create vayu-control`, put its id in `wrangler.toml`, then run:
+
+```bash
+npx wrangler d1 migrations apply vayu-control --remote
+```
 
 </details>
 
@@ -171,4 +190,8 @@ Set `OPENROUTESERVICE_API_KEY` as a secret in the Pages project. Never give it a
 - [Data and privacy](DATA_AND_PRIVACY.md)
 - [Credits](ATTRIBUTIONS.md)
 
-Built by [Soumik](https://soumik.design) with open data from Open-Meteo, OpenRouteService and OpenStreetMap contributors. All rights reserved.
+## Licence
+
+Vayu's code is open source under the [MIT licence](LICENSE). The data and maps keep [their own terms](ATTRIBUTIONS.md). Open-Meteo's free plan, for one, doesn't allow ads or subscriptions.
+
+Built by [Soumik](https://soumik.design) with open data from Open-Meteo, CPCB, OpenRouteService and OpenStreetMap contributors.

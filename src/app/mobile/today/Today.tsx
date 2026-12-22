@@ -14,6 +14,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { useDayTimeline } from '../../hooks/useDayTimeline';
 import { useAirSeries } from '../../hooks/useAirSeries';
+import { useStation } from '../../hooks/useStation';
 import {
   buildSeriesView,
   type SeriesPoint,
@@ -44,6 +45,8 @@ import { PullRefresh } from './PullRefresh';
 import { aheadOf, composeHeadline } from './headline';
 import { TodayBottom } from './sections/TodaySections';
 import { FreshnessLine, FreshnessSheet, type Fresh } from './Freshness';
+import { StationCard } from './StationCard';
+import { stationLead } from './stationLead';
 import {
   DUR,
   EASE,
@@ -201,6 +204,13 @@ export function Today({
     [id, name, latitude, longitude, timeZone],
   );
   const air = useAirQuality(location);
+  const stationState = useStation(location);
+  const refreshStation = stationState.refresh;
+  const refreshAir = air.refresh;
+  const refreshAll = useCallback(() => {
+    refreshAir();
+    refreshStation();
+  }, [refreshAir, refreshStation]);
   const day = useDayTimeline(location);
   const [chooser, setChooser] = useState(false);
   const [chooserMounted, setChooserMounted] = useState(false);
@@ -239,8 +249,17 @@ export function Today({
     const n = Number(q.get('aqi'));
     return q.has('aqi') && Number.isFinite(n) ? n : null;
   }, []);
-  // One truth for "now": the live reading (or the dev override), not the timeline's current-hour slot.
-  const nowAqi = devAqi ?? reading?.aqi ?? null;
+  const kind = reading ? provenanceOf(reading) : 'modelled';
+  // The official station leads only beside a live modelled reading, and never as a stand-in for demo, cached or offline data.
+  const station = kind === 'modelled' && reading ? stationState.station : null;
+  const stationNow = stationLead({
+    station,
+    lead: stationState.lead,
+    model: reading?.aqi ?? null,
+    live: !!reading && kind === 'modelled',
+  });
+  // One truth for "now": the dev override, the leading station, or the live model reading, not the timeline's current-hour slot.
+  const nowAqi = devAqi ?? stationNow.aqi ?? reading?.aqi ?? null;
   const timeline = useMemo(() => {
     const tl = day.status === 'available' ? day.timeline : null;
     if (!tl || nowAqi == null) return tl;
@@ -251,10 +270,7 @@ export function Today({
       ),
     };
   }, [day, nowAqi, nowHour]);
-  const shown =
-    scrub != null
-      ? (timeline?.slots[scrub]?.aqi ?? null)
-      : (devAqi ?? reading?.aqi ?? null);
+  const shown = scrub != null ? (timeline?.slots[scrub]?.aqi ?? null) : nowAqi;
   const live = !!reading || devAqi != null;
   useEffect(
     () => onAqi(live || scrub != null ? shown : null),
@@ -263,7 +279,6 @@ export function Today({
   useEffect(() => {
     landed = true;
   }, []);
-  const kind = reading ? provenanceOf(reading) : 'modelled';
   const rd = air.result?.reading;
   const seriesZone =
     seriesState.status === 'available' ? seriesState.series.timeZone : null;
@@ -277,6 +292,14 @@ export function Today({
       locationLabel: areaName(area, placeLabel(name, s)),
       timeZone: seriesZone,
       hasForecast,
+      station: station
+        ? {
+            name: station.name,
+            distanceKm: station.distanceKm,
+            measuredAt: station.measuredAt,
+            leading: stationNow.aqi != null,
+          }
+        : null,
     }),
     [
       kind,
@@ -288,6 +311,8 @@ export function Today({
       s,
       seriesZone,
       hasForecast,
+      station,
+      stationNow.aqi,
     ],
   );
   const place = areaName(area, placeLabel(name, s));
@@ -316,9 +341,11 @@ export function Today({
   const selectedHour = scrub ?? nowHour;
   const nowMs = minuteKey * 60_000;
   const isPastScrub = scrub != null && scrub < nowHour;
+  // A station that disagrees with the model gets a headline with no forecast and no modelled pollutant, so it never says "rising to 120" or blames ozone beside a measured 180.
+  const quiet = stationNow.disagree;
   const ahead = useMemo(
     () =>
-      isPastScrub
+      isPastScrub || quiet
         ? []
         : aheadOf(
             activeSeries,
@@ -327,7 +354,15 @@ export function Today({
             nowMs,
             day.timeZone,
           ),
-    [isPastScrub, activeSeries, timeline, selectedHour, nowMs, day.timeZone],
+    [
+      isPastScrub,
+      quiet,
+      activeSeries,
+      timeline,
+      selectedHour,
+      nowMs,
+      day.timeZone,
+    ],
   );
   const { lead, detail } = useMemo(
     () =>
@@ -341,9 +376,9 @@ export function Today({
         lang,
         s,
         hourLabel: (h) => hourLabel(h, lang),
-        series: activeSeries,
-        slots: timeline?.slots ?? null,
-        pollutants: pols,
+        series: quiet ? null : activeSeries,
+        slots: quiet ? null : (timeline?.slots ?? null),
+        pollutants: quiet ? null : pols,
         nowMs,
         timeZone: day.timeZone,
       }),
@@ -360,6 +395,7 @@ export function Today({
       s,
       activeSeries,
       timeline,
+      quiet,
       pols,
       nowMs,
       day.timeZone,
@@ -460,7 +496,7 @@ export function Today({
     <ScreenScroll onScroll={trackTodayScroll}>
       <h1 style={srOnly}>{s('tabToday')}</h1>
       <PullRefresh
-        onRefresh={air.refresh}
+        onRefresh={refreshAll}
         loading={air.loading}
         color={primarySkyText}
         label={s('refresh')}
@@ -534,6 +570,7 @@ export function Today({
               selected={scrub ?? nowHour}
               onSelect={select}
               label={s('dayDialLabel')}
+              measuredHour={quiet && devAqi == null ? nowHour : null}
             />
           </Block>
 
@@ -580,6 +617,7 @@ export function Today({
               <Skel h={12} w={164} r={6} />
             </div>
           )}
+          {station && <StationCard station={station} />}
         </Block>
 
         <Block i={5} style={{ marginTop: SP.xl, padding: 0 }}>
@@ -609,7 +647,7 @@ export function Today({
         open={freshOpen}
         onClose={() => setFreshOpen(false)}
         fresh={fresh}
-        onRefresh={air.refresh}
+        onRefresh={refreshAll}
       />
 
       {chooserMounted && (

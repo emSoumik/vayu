@@ -1,6 +1,6 @@
 # Data and privacy
 
-Vayu is a local-first PWA with no accounts or Vayu-managed user database in the
+Vayu is a local-first PWA with no accounts, profiles or analytics in the
 current scope. This page explains browser storage, request recipients, and the
 limits of the local-first claim.
 
@@ -49,22 +49,40 @@ and clearing the site's storage remove them.
 The following recipients can receive request data when the related feature is
 used:
 
-| Recipient                                  | Purpose                                                                               | Data relevant to the request                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Cloudflare Pages                           | Serves the app and runs same-origin API adapters.                                     | Standard web-request metadata; route endpoints, mode, alternatives, and place search queries. |
-| OpenRouteService                           | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.        |
-| Open-Meteo                                 | Supplies modeled PM2.5 point context and route sample context.                        | Requested coordinates and air-quality query parameters.                                       |
-| CARTO and OpenStreetMap map infrastructure | Supplies MapLibre basemap styles, tiles, and attribution-linked map data.             | Standard style and tile requests based on the viewed map area.                                |
+| Recipient            | Purpose                                                                               | Data relevant to the request                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Cloudflare Pages     | Serves the app and runs same-origin API adapters.                                     | Standard web-request metadata; route endpoints, mode, alternatives, and place search queries. |
+| OpenRouteService     | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.        |
+| Open-Meteo           | Supplies modeled PM2.5 point context and route sample context.                        | Requested coordinates and air-quality query parameters.                                       |
+| CARTO or OpenFreeMap | Serves the basemap styles and tiles.                                                  | Standard style and tile requests based on the viewed map area.                                |
+| Valhalla (FOSSGIS)   | Supplies backup and extra routes.                                                     | Origin, destination and travel profile, sent server-to-server.                                |
+| data.gov.in          | Supplies one list of CPCB station readings for everyone.                              | Nothing about the visitor.                                                                    |
 
 These providers have their own terms, privacy practices, logging, rate limits,
 availability, and retention rules. Read their current policies before a
 production deployment or sensitive use. Local browser storage doesn't remove the
 network metadata a third-party request can expose.
 
+## What the server keeps
+
+Vayu has a small Cloudflare D1 database for its live controls. It holds:
+
+- the owner's settings and a log of changes to them;
+- daily totals per provider, kept for about 60 days;
+- request counts for the abuse limits. The key is an HMAC of the date and the IP
+  address, so it changes daily. The raw IP address is never stored. Rows are
+  deleted after about two days;
+- one shared copy of CPCB's station list.
+
+Cloudflare's cache also holds finished routes and air estimates for up to a day,
+under hashed keys. Nothing in either place is linked to a person.
+
 ## Credentials and secrets
 
-`OPENROUTESERVICE_API_KEY` is a server-side Cloudflare Pages secret used only by
-`/api/routes`. It must never be placed in `VITE_*`, committed to
+`OPENROUTESERVICE_API_KEY`, `DATA_GOV_IN_API_KEY` and `ADMIN_PASSWORD` are
+server-side Cloudflare Pages secrets. The CARTO key is different: browsers must
+send it, so it is public, and CARTO limits it by website. A server-side secret
+must never be placed in `VITE_*`, committed to
 source control, stored in `localStorage`, embedded in a client bundle, or copied
 into support screenshots. A missing or invalid secret must return an unavailable
 state, never a demo or fabricated road route, rating, or
@@ -72,7 +90,7 @@ recommendation.
 
 ## Retention and deletion
 
-There is no Vayu account record to delete in the current architecture. To clear
+There is no Vayu account to delete. To clear
 Vayu data from a device, clear the site's storage in browser settings; this
 removes local preferences, saved places, and cached client data for that origin.
 It can also remove offline app assets and require an app reload or reinstall.

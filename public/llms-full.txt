@@ -30,7 +30,7 @@ Vayu supports **walking** (`walk`) and **cycling** (`cycle`) routes only:
 No. Air readings, alerts, guidance strips, and route ratings are comparative decision-support context only. They are not diagnostic tools, clinical advice, treatment instructions, emergency alerts, or personal exposure measurements.
 
 ### What data does Vayu store?
-Vayu has no user accounts and no Vayu-managed user database. All state lives in browser `localStorage` on the user's device:
+Vayu has no user accounts, profiles or analytics. Personal state lives in browser `localStorage` on the user's device:
 - Onboarding completion, profile name, language choice, units, alert thresholds, sample-data switch, and active home sky theme.
 - Saved places, active place, cached air readings, recent search picks, and downloaded language packs.
 - `vayu.lastFix`: last GPS fix rounded to 2 decimals (~1 km), with timestamp; used to rank nearby search results and ignored after 24 hours.
@@ -42,15 +42,20 @@ Clearing site data in browser settings or using **Clear data** in the You tab de
 ### What leaves the device when I use live features?
 - **Cloudflare Pages**: hosts the app and runs same-origin `/api/*` adapters.
 - **OpenRouteService**: receives route origin, destination, travel mode (`walk` or `cycle`), and alternatives server-to-server.
+- **Valhalla (FOSSGIS)**: receives the same route details server-to-server, for backup and extra routes.
 - **Open-Meteo**: receives coordinates for modeled PM2.5, air-quality context, and forecasts.
 - **Photon (komoot)**: receives search queries and a ranking point rounded to 2 decimals server-side.
-- **CARTO & OpenStreetMap**: serve basemap styles and tiles for the viewed map area.
+- **CARTO or OpenFreeMap**: serve basemap styles and tiles for the viewed map area.
+- **data.gov.in (CPCB)**: Vayu's server fetches one station list for everyone; it receives nothing about the user.
+
+Vayu's server keeps daily request totals, per-person request counts under a scrambled daily form of the IP address (deleted after about two days), and a shared cache of routes for up to a day.
 
 ### How are API keys protected?
-`OPENROUTESERVICE_API_KEY` is a Cloudflare Pages server-side secret. It is never bundled in client code, `VITE_*` variables, or browser storage.
+`OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` are Cloudflare Pages server-side secrets. They are never bundled in client code, `VITE_*` variables, or browser storage.
 
 ## Evidence taxonomy
 
+- **Station**: A CPCB station's 24-hour average, with its name, distance and time. The US AQI shown is worked out from CPCB's index.
 - **Modeled**: Open-Meteo coordinate-based grid estimate. Never presented as a physical sensor or station.
 - **Cached**: Prior browser or HTTP cached result that keeps its original model time.
 - **Demo**: Static illustrative fixture, never live environmental data.
@@ -79,7 +84,7 @@ All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origi
 
 ## Privacy & terms summary
 
-- **Local-first**: no login, no account tracking, no Vayu-managed user database.
+- **Local-first**: no login, no account tracking, no analytics.
 - **Location permission**: requested only after an explicit user tap; silent ranking reads occur only when permission is already granted.
 - **Not medical or navigation advice**: informational decision support only; do not rely on Vayu for clinical care, emergencies, road legality, live traffic, or turn-by-turn navigation.
 - **Provided as-is**: upstream outages or rate limits may leave readings or routes unavailable.
@@ -87,11 +92,14 @@ All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origi
 ## Attributions
 
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+- [Central Pollution Control Board, through data.gov.in (GODL-India)](https://www.data.gov.in/Godl)
 - [OpenRouteService](https://openrouteservice.org/)
+- [Valhalla, hosted by FOSSGIS](https://valhalla.github.io/valhalla/)
 - [Photon by komoot](https://photon.komoot.io/)
 - [MapLibre GL JS (BSD 3-Clause)](https://maplibre.org/maplibre-gl-js/docs/)
 - [MapCN](https://mapcn.dev/)
 - [CARTO attributions](https://carto.com/attributions)
+- [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/)
 - [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright)
 
 ## Key URLs

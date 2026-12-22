@@ -2,7 +2,7 @@
 
 > Vayu is a local-first progressive web app (PWA) for reading current US AQI, tracking hourly clarity windows and 7-day trends, and comparing walking or cycling routes by rated PM2.5 and corridor greenery with explicit source labels. It is decision support only, not a medical device or turn-by-turn navigation service.
 
-Vayu is designed and built by [Soumik](https://soumik.design/) and hosted at [vayu.soumik.design](https://vayu.soumik.design/). There are no user accounts and no Vayu-managed user database: preferences, saved places, downloaded language packs, cached air readings, and search-ranking state stay in browser `localStorage` on the user's device. English (`en`) and Hindi (`hi`) are built in, with 20 downloadable offline packs covering regional Indian and world languages (including RTL Arabic and Urdu). Same-origin Cloudflare Pages Functions under `/api/*` power the web app only and are not a public third-party API; provider API keys remain strictly server-side.
+Vayu is designed and built by [Soumik](https://soumik.design/) and hosted at [vayu.soumik.design](https://vayu.soumik.design/). There are no user accounts, profiles or analytics: preferences, saved places, downloaded language packs, cached air readings, and search-ranking state stay in browser `localStorage` on the user's device. English (`en`) and Hindi (`hi`) are built in, with 20 downloadable offline packs covering regional Indian and world languages (including RTL Arabic and Urdu). Same-origin Cloudflare Pages Functions under `/api/*` power the web app only and are not a public third-party API; provider API keys remain strictly server-side.
 
 ## App views
 
@@ -22,15 +22,17 @@ Vayu is designed and built by [Soumik](https://soumik.design/) and hosted at [va
 ## Data & routing sources
 
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api): Coordinate-based modeled PM2.5, hourly/3-day forecasts, and route samples (never labeled as a physical station).
+- [CPCB through data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations): Official station readings in India, a 24-hour average, shown on Today when a fresh one is close (GODL-India).
 - [OpenRouteService](https://openrouteservice.org/): Walking and cycling road geometry, distance, duration, and up to three alternatives.
 - [Photon by komoot](https://photon.komoot.io/): OpenStreetMap-based place search and reverse-locality naming.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/): Interactive WebGL vector map engine (BSD 3-Clause).
 - [MapCN](https://mapcn.dev/): Vendored map UI component layer.
-- [CARTO](https://carto.com/attributions): Basemap styles and tile service.
+- [CARTO](https://carto.com/attributions): Main basemap.
+- [OpenFreeMap](https://openfreemap.org/): Backup basemap, used when CARTO is unavailable or out of quota.
 - [OpenStreetMap contributors](https://www.openstreetmap.org/copyright): Underlying road, park, tree, and land-use map data (ODbL).
 
 ## Optional
 
 - [Sitemap](https://vayu.soumik.design/sitemap.xml): XML sitemap of indexable Vayu URLs.
 - [Creator — Soumik](https://soumik.design/): Portfolio and contact site of Vayu's creator.
-- [Source repository](https://github.com/emSoumik/vayu): Project documentation, architecture notes, and source code.
+- [Source repository](https://github.com/emSoumik/vayu): Project documentation, architecture notes, and source code (MIT).

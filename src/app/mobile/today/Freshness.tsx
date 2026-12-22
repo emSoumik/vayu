@@ -11,6 +11,12 @@ import { Overlay, Tray } from '../chrome/Tray';
 import { SwapText } from '../chrome/Ui';
 import { useSteady } from './useSteady';
 import {
+  STATION_COPY,
+  distanceShort,
+  distanceText,
+  stationName,
+} from './stationText';
+import {
   DUR,
   EASE_INOUT,
   EASE,
@@ -37,6 +43,14 @@ export interface Fresh {
   timeZone?: string | null;
   /** True when hours after now are a model forecast. */
   hasForecast?: boolean;
+  /** The official station near this place, when there is one. `leading`: its reading is the main number (else it only sits beside the estimate). */
+  station?: {
+    name: string;
+    distanceKm: number;
+    /** ISO time the 24-hour window ended. */
+    measuredAt: string;
+    leading: boolean;
+  } | null;
 }
 
 const COPY = {
@@ -184,7 +198,13 @@ export function FreshnessLine({
   const when = relativeTime(fresh.fetchedAt, lang);
   const kindLabel = s(PROV_KEY[fresh.kind]);
   const t = useCopy(COPY);
+  const st = useCopy(STATION_COPY);
   const updating = useSteady(refreshing);
+  const lead = fresh.station?.leading ? fresh.station : null;
+  const leadAt = lead ? clock(lead.measuredAt, lang, fresh.timeZone) : null;
+  const leadText = lead
+    ? `${st('measuredAt', { name: stationName(lead.name).split(',')[0] })}, ${distanceShort(lead.distanceKm, st)}${leadAt ? ` · ${leadAt}` : ''}`
+    : null;
   const scrubText =
     scrubHour != null
       ? t(nowHour != null && scrubHour < nowHour ? 'earlierAt' : 'forecastAt', {
@@ -194,6 +214,7 @@ export function FreshnessLine({
   const text = updating
     ? t('updating')
     : (scrubText ??
+      leadText ??
       (fresh.kind === 'demo'
         ? kindLabel
         : when
@@ -311,19 +332,32 @@ export function FreshnessSheet({
 }) {
   const { s, lang } = useI18n();
   const t = useCopy(COPY);
+  const st = useCopy(STATION_COPY);
+  const station = fresh.station ?? null;
+  const lead = station?.leading ? station : null;
+  const stationVars = station
+    ? {
+        name: stationName(station.name),
+        dist: distanceText(station.distanceKm, st),
+      }
+    : undefined;
   const fetched = open ? clock(fresh.fetchedAt, lang, fresh.timeZone) : null;
   const rel = open ? relativeTime(fresh.fetchedAt, lang) : null;
-  const reading = open ? clock(fresh.readingAt, lang, fresh.timeZone) : null;
+  const reading = open
+    ? clock(lead ? lead.measuredAt : fresh.readingAt, lang, fresh.timeZone)
+    : null;
   const modelled = fresh.kind === 'modelled';
-  const head = modelled
-    ? rel
-      ? s('updatedWhen', { when: rel })
-      : t('unknown')
-    : fresh.kind === 'offline'
-      ? t('headOffline')
-      : fresh.kind === 'cached'
-        ? t('headCached')
-        : t('headDemo');
+  const head = lead
+    ? (relativeTime(lead.measuredAt, lang) ?? t('unknown'))
+    : modelled
+      ? rel
+        ? s('updatedWhen', { when: rel })
+        : t('unknown')
+      : fresh.kind === 'offline'
+        ? t('headOffline')
+        : fresh.kind === 'cached'
+          ? t('headCached')
+          : t('headDemo');
   const what =
     fresh.kind === 'demo'
       ? t('demo')
@@ -332,8 +366,9 @@ export function FreshnessSheet({
         : fresh.kind === 'cached'
           ? t('cached')
           : t('modelled');
-  const source =
-    fresh.kind === 'demo'
+  const source = lead
+    ? 'CPCB'
+    : fresh.kind === 'demo'
       ? s(PROV_KEY.demo)
       : providerName(fresh.source) || s(PROV_KEY[fresh.kind]);
   return (
@@ -363,7 +398,7 @@ export function FreshnessSheet({
           <div style={{ marginTop: SP.lg }}>
             {modelled && (
               <div style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600 }}>
-                {t('trustModelled')}
+                {lead ? st('trustMeasured') : t('trustModelled')}
               </div>
             )}
             <p
@@ -374,8 +409,20 @@ export function FreshnessSheet({
                 lineHeight: 1.45,
               }}
             >
-              {what}
+              {lead ? st('measuredBody', stationVars) : what}
             </p>
+            {station && !lead && (
+              <p
+                style={{
+                  ...bodyStyle(lang, TYPE.body),
+                  color: COLORS.ink2,
+                  margin: '10px 0 0',
+                  lineHeight: 1.45,
+                }}
+              >
+                {st('measuredBodyBeside', stationVars)}
+              </p>
+            )}
           </div>
           <div
             style={{

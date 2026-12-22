@@ -3,3 +3,10 @@
 
 # https://openrouteservice.org/dev/#/signup  (free tier is enough for development)
 OPENROUTESERVICE_API_KEY=replace-with-your-openrouteservice-api-key
+
+# Optional: official CPCB station readings on Today.
+# Free key: sign in at https://www.data.gov.in, then My Account.
+# DATA_GOV_IN_API_KEY=replace-with-your-data-gov-in-api-key
+
+# Optional: turns on the live controls at /admin. At least 16 characters.
+# ADMIN_PASSWORD=replace-with-a-long-random-password

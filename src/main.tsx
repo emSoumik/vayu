@@ -12,12 +12,22 @@ const Agentation =
     ? lazy(() => import('agentation').then((m) => ({ default: m.Agentation })))
     : null;
 
+// The owner's controls live at /admin and load apart from the app, so visitors never download them.
+const isAdmin = /^\/admin\/?$/.test(window.location.pathname);
+const Admin = lazy(() => import('./admin/Admin'));
+
 // Before the first render: the shell reads the onboarding key right away.
 migrateStorageKeys();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {isAdmin ? (
+      <Suspense fallback={null}>
+        <Admin />
+      </Suspense>
+    ) : (
+      <App />
+    )}
     {Agentation && (
       <Suspense fallback={null}>
         <Agentation endpoint="http://localhost:4747" />

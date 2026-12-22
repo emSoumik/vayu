@@ -7,6 +7,7 @@ import {
   nonNegativeRounded,
   raceAbortSignal,
 } from './http';
+import { sharedGet, sharedPut } from './sharedCache';
 
 interface OpenMeteoCurrent {
   pm2_5?: unknown;
@@ -38,6 +39,9 @@ const OPEN_METEO_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const OPEN_METEO_GRID_DEG = 0.08;
 
 const openMeteoCache = new TtlCache<OpenMeteoCell>(10 * 60 * 1000, 300);
+const SHARED_SECONDS = 30 * 60;
+/** The free plan allows 50 subrequests, and each cached cell costs up to two. Longer trips go straight to one batched call. */
+const SHARED_MAX_CELLS = 10;
 const inFlightOpenMeteo = new Map<string, Promise<OpenMeteoCell | null>>();
 
 export function clearOpenMeteoGridCache(): void {
@@ -120,6 +124,28 @@ async function fetchOpenMeteoCells(
     results.set(cell.key, null);
   }
 
+  // Cells another request in this data centre already fetched cost no upstream call.
+  const useShared = missing.length <= SHARED_MAX_CELLS;
+  if (missing.length > 0 && useShared) {
+    const shared = await Promise.all(
+      missing.map(async (cell) => {
+        try {
+          const text = await sharedGet('meteo', cell.key);
+          return text ? (JSON.parse(text) as OpenMeteoCell) : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    for (let i = missing.length - 1; i >= 0; i -= 1) {
+      const hit = shared[i];
+      if (!hit || !isFiniteNumber(hit.pm25)) continue;
+      openMeteoCache.set(missing[i].key, hit, now);
+      results.set(missing[i].key, hit);
+      missing.splice(i, 1);
+    }
+  }
+
   if (missing.length > 0) {
     const url = new URL(OPEN_METEO_URL);
     url.searchParams.set('latitude', missing.map((c) => c.latitude).join(','));
@@ -147,7 +173,16 @@ async function fetchOpenMeteoCells(
         const writeTime = Date.now();
         missing.forEach((cell, index) => {
           const val = parsed[index];
-          if (val) openMeteoCache.set(cell.key, val, writeTime);
+          if (val) {
+            openMeteoCache.set(cell.key, val, writeTime);
+            if (useShared)
+              void sharedPut(
+                'meteo',
+                cell.key,
+                JSON.stringify(val),
+                SHARED_SECONDS,
+              );
+          }
         });
         return parsed;
       } catch {

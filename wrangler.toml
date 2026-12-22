@@ -2,4 +2,12 @@
 # Secrets are NOT stored here. Locally they live in .dev.vars; in Cloudflare they are Pages secrets.
 name = "vayu"
 pages_build_output_dir = "dist"
-compatibility_date = "2026-12-19"
+# Keep this at or below the newest date the installed Wrangler supports, or local Functions will not start.
+compatibility_date = "2026-11-17"
+
+# The live controls, limits and station list. Everything visitors use still works without it.
+[[d1_databases]]
+binding = "DB"
+database_name = "vayu-control"
+database_id = "5ad983fc-74c6-4f46-8452-f115204a0724"
+migrations_dir = "migrations"

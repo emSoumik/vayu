@@ -21,11 +21,15 @@ const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Network recipients',
-    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Open-Meteo, Photon (OpenStreetMap), and CARTO map tiles. API keys stay strictly server-side.',
+    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Valhalla, Open-Meteo, Photon (OpenStreetMap), and CARTO or OpenFreeMap for the map. CPCB station readings come through Vayu, so data.gov.in never sees you.',
+  },
+  {
+    heading: 'On our server',
+    body: 'Vayu counts how many route requests it handles each day. To stop abuse, it also counts requests per person under a scrambled form of your IP address that changes every day and is deleted after about two days. Finished routes are cached for up to a day without your name or address.',
   },
   {
     heading: 'Deleting data',
-    body: 'There is no Vayu account or user database. Tap Clear data below or clear site storage in your browser settings to remove everything stored on this device.',
+    body: 'There is no Vayu account or profile. Tap Clear data below or clear site storage in your browser settings to remove everything stored on this device.',
   },
 ] as const;
 
@@ -55,9 +59,19 @@ const SOURCES = [
     href: 'https://open-meteo.com/en/docs/air-quality-api',
   },
   {
+    name: 'CPCB, through data.gov.in',
+    detail: 'Official station readings in India (GODL-India)',
+    href: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations',
+  },
+  {
     name: 'OpenRouteService',
     detail: 'Road geometry, distance, and duration for routes',
     href: 'https://openrouteservice.org/',
+  },
+  {
+    name: 'Valhalla (FOSSGIS)',
+    detail: 'Backup and extra routes',
+    href: 'https://valhalla.github.io/valhalla/',
   },
   {
     name: 'Photon (komoot)',
@@ -66,13 +80,18 @@ const SOURCES = [
   },
   {
     name: 'MapLibre GL JS & MapCN',
-    detail: 'Interactive map rendering (BSD 3-Clause)',
+    detail: 'Interactive map rendering (BSD 3-Clause, MIT)',
     href: 'https://maplibre.org/maplibre-gl-js/docs/',
   },
   {
     name: 'CARTO & OpenStreetMap',
     detail: 'Basemap styles and map data (ODbL)',
     href: 'https://www.openstreetmap.org/copyright',
+  },
+  {
+    name: 'OpenFreeMap & OpenMapTiles',
+    detail: 'Backup map',
+    href: 'https://openfreemap.org/',
   },
 ] as const;
 

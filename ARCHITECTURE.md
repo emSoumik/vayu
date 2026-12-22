@@ -16,7 +16,7 @@ the UI.
 ┌──────────────────────────── Browser ────────────────────────────┐
 │ React PWA: Today, Routes, Trends, You; Watch page                │
 │ Vendored MapCN registry component → MapLibre GL JS               │
-│ CARTO streets with OpenStreetMap and CARTO attribution           │
+│ CARTO streets, moving to OpenFreeMap if CARTO fails              │
 │ localStorage: preferences, saved places, cached client results   │
 └───────────────┬───────────────────────┬──────────────────────────┘
                 │ same-origin POST      │ modeled point samples
@@ -35,14 +35,31 @@ the UI.
 The Vite entry point mounts `src/app/App.tsx`, which mounts `PhoneStage` and, in
 it, the app shell (`src/app/mobile/AppShell.tsx`). The shell coordinates the
 Today, Routes, Trends and You tabs, first-run onboarding, the watch companion
-page and the home-theme preview. It has no backend database, accounts, or
-analytics service.
+page and the home-theme preview. It has no accounts or analytics. A small
+database holds the live controls (see below).
 
 `src/components/ui/map.tsx` is a vendored MapCN registry component. It renders
-with MapLibre GL JS and uses CARTO's Positron or Dark Matter style endpoints.
-The route map supplies visible OpenStreetMap and CARTO attribution. The basemap,
+with MapLibre GL JS. `src/app/lib/basemap.ts` picks the provider: CARTO first,
+then OpenFreeMap when CARTO refuses, times out or keeps failing, remembered on
+that device for a while. The map credits whichever provider is showing. The basemap,
 labels, markers, and route line provide geographic context only; they do not
 prove a route is navigable or that air measurements apply to every point.
+
+## Limits and live controls
+
+`src/shared/control.ts` defines every setting, its default and its allowed range.
+The owner changes them at `/admin`, which loads apart from the app. They live in
+Cloudflare D1 (`env.DB`).
+
+- **Visitors fail open.** Without the database, or if it is down, the app uses
+  the defaults and an in-memory limiter.
+- **The panel fails closed.** Without the database or an `ADMIN_PASSWORD` of at
+  least 16 characters, nobody can sign in.
+- **A trip costs as little as possible.** The shared cache answers first. Then
+  come the per-person limits, then one slot from the day and minute budget. With
+  no slot left, or if OpenRouteService fails, Valhalla answers.
+- **Open house** lifts the per-person limits for an event. The provider budgets
+  stay, so a crowd moves to the backup instead of breaking the key.
 
 ## Home themes
 

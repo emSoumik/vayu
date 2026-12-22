@@ -11,7 +11,7 @@
     <meta name="robots" content="index, follow" />
     <meta
       name="description"
-      content="How Vayu handles local browser storage, optional location access, third-party data providers, and data deletion. No accounts, no Vayu user database."
+      content="How Vayu handles local browser storage, optional location access, third-party data providers, and data deletion. No accounts, no profiles, no analytics."
     />
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://vayu.soumik.design/privacy" />
@@ -198,8 +198,8 @@
 
       <h1>Privacy policy</h1>
       <p class="lead">
-        Vayu is a local-first web app with no accounts and no Vayu-managed user
-        database. Here is what stays on your device, what goes to third-party
+        Vayu is a local-first web app with no accounts, no profiles and no
+        analytics. Here is what stays on your device, what goes to third-party
         services, and how to clear it.
       </p>
 
@@ -251,6 +251,10 @@
             destination, travel mode, and alternatives server-to-server.
           </li>
           <li>
+            <strong>Valhalla (FOSSGIS)</strong>: receives the same route
+            details, server-to-server, for backup and extra routes.
+          </li>
+          <li>
             <strong>Open-Meteo</strong>: receives coordinates for modeled PM2.5
             and air-quality context.
           </li>
@@ -259,8 +263,32 @@
             ranking point rounded to two decimals server-side.
           </li>
           <li>
-            <strong>CARTO and OpenStreetMap</strong>: serve map styles and tiles
+            <strong>CARTO or OpenFreeMap</strong>: serve map styles and tiles
             for the area you view.
+          </li>
+          <li>
+            <strong>data.gov.in (CPCB)</strong>: Vayu's server fetches one list
+            of stations for everyone. It receives nothing about you.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>What Vayu's server keeps</h2>
+        <ul>
+          <li>
+            <strong>Daily totals</strong>: how many route requests were handled,
+            with nothing about who made them.
+          </li>
+          <li>
+            <strong>Abuse limits</strong>: a count of requests under a scrambled
+            form of your IP address. It changes every day, your IP address is
+            not stored with it, and it is deleted after about two days.
+          </li>
+          <li>
+            <strong>Shared cache</strong>: finished routes and air estimates,
+            for up to a day, so repeat trips load faster. They are not linked to
+            you.
           </li>
         </ul>
       </section>

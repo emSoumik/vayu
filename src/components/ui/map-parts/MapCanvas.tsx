@@ -66,6 +66,10 @@ type MapProps = {
    * and other non-map tasks on unsupported devices.
    */
   fallback?: ReactNode;
+  /** Called for every MapLibre error event (failed tiles, styles, sprites). */
+  onMapError?: (event: { error?: unknown } & Record<string, unknown>) => void;
+  /** Called each time a style finishes loading, including after a swap. */
+  onStyleLoad?: () => void;
 } & Omit<MapLibreGL.MapOptions, 'container' | 'style'>;
 
 function DefaultLoader() {
@@ -102,6 +106,8 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     onViewportChange,
     loading = false,
     fallback,
+    onMapError,
+    onStyleLoad,
     ...props
   },
   ref,
@@ -121,6 +127,10 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
 
   const onViewportChangeRef = useRef(onViewportChange);
   onViewportChangeRef.current = onViewportChange;
+  const onMapErrorRef = useRef(onMapError);
+  onMapErrorRef.current = onMapError;
+  const onStyleLoadRef = useRef(onStyleLoad);
+  onStyleLoadRef.current = onStyleLoad;
 
   const stableStyles = useStableValue(styles);
 
@@ -185,6 +195,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     const styleLoadHandler = () => {
       styleSwapInFlightRef.current = false;
       setIsStyleLoaded(true);
+      onStyleLoadRef.current?.();
     };
     const loadHandler = () => setIsLoaded(true);
     const contextLostHandler = (event: Event) => {
@@ -192,6 +203,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       failMap('Map unavailable because its graphics context was lost.');
     };
     const errorHandler = (event: MapLibreGL.ErrorEvent) => {
+      onMapErrorRef.current?.(event as unknown as Record<string, unknown>);
       if (isFatalMapError(event.error)) {
         failMap('Map unavailable because its graphics renderer stopped.');
       }
