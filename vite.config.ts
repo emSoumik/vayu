@@ -42,7 +42,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Registered in src/pwa.ts, which also checks for a new version whenever the app comes back to the foreground.
       injectRegister: false,
-      includeAssets: ['icons/vayu-icon.svg'],
+      includeAssets: ['favicon.ico'],
       manifest: {
         name: 'Vayu · Clear AQI readings, hours ahead',
         short_name: 'Vayu',
@@ -99,6 +99,12 @@ export default defineConfig({
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
+          },
+          {
+            src: '/icons/vayu-maskable-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
           },
           {
             src: '/icons/vayu-maskable-512.png',

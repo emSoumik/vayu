@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img">
-  <title>Vayu</title>
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D7BE5"/><stop offset="1" stop-color="#78B2F1"/></linearGradient></defs>
-  <rect width="512" height="512" fill="url(#sky)"/>
-  <path d="M70 372C176 384 300 350 376 286C438 232 428 130 358 122C300 116 270 186 318 214" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
