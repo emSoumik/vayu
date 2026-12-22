@@ -89,25 +89,25 @@ export default defineConfig({
         ],
         icons: [
           {
-            src: '/icons/vayu-192.png',
+            src: '/icons/gust-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/vayu-512.png',
+            src: '/icons/gust-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/vayu-maskable-192.png',
+            src: '/icons/gust-maskable-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable',
           },
           {
-            src: '/icons/vayu-maskable-512.png',
+            src: '/icons/gust-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

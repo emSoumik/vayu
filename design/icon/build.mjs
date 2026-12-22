@@ -93,14 +93,14 @@ const ico = (images) => {
 const save = (path, data) => writeFileSync(path, data);
 save(join(here, 'vayu-icon-1024.png'), await square(full, 1024));
 // Square and opaque: iOS and Android cut the corners themselves.
-save(join(pub, 'icons/vayu-apple-180.png'), await square(full, 180));
-save(join(pub, 'icons/vayu-maskable-192.png'), await square(full, 192));
-save(join(pub, 'icons/vayu-maskable-512.png'), await square(full, 512));
+save(join(pub, 'icons/gust-apple-180.png'), await square(full, 180));
+save(join(pub, 'icons/gust-maskable-192.png'), await square(full, 192));
+save(join(pub, 'icons/gust-maskable-512.png'), await square(full, 512));
 // Rounded: shown as is.
-save(join(pub, 'icons/vayu-192.png'), await rounded(full, 192));
-save(join(pub, 'icons/vayu-512.png'), await rounded(full, 512));
-save(join(pub, 'icons/vayu-32.png'), await rounded(small, 32));
-save(join(pub, 'icons/vayu-48.png'), await rounded(small, 48));
+save(join(pub, 'icons/gust-192.png'), await rounded(full, 192));
+save(join(pub, 'icons/gust-512.png'), await rounded(full, 512));
+save(join(pub, 'icons/gust-32.png'), await rounded(small, 32));
+save(join(pub, 'icons/gust-48.png'), await rounded(small, 48));
 save(
   join(pub, 'favicon.ico'),
   ico(

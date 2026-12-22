@@ -1,4 +1,4 @@
-// Builds public/og-image.png (1200 x 630) from live app captures.
+// Builds public/cover.png (1200 x 630) from live app captures.
 // Run: VAYU_URL=http://localhost:5173 node design/cover/capture.mjs && node design/cover/build.mjs
 //
 // Three upright phones on a clear sky. Today is centred on the canvas;
@@ -45,7 +45,7 @@ h1{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-.045em;margin-
 .side::after{content:'';position:absolute;inset:0;background:rgb(24 84 190/.13)}
 .left{left:104px}.right{right:104px}
 </style>
-<header><div class="brand"><img src="${uri(readFileSync(join(pub, 'icons/vayu-192.png')))}">Vayu</div>
+<header><div class="brand"><img src="${uri(readFileSync(join(pub, 'icons/gust-192.png')))}">Vayu</div>
 <h1>Clear AQI readings. Hours ahead.</h1></header>
 ${await phone('side left', 'trends')}${await phone('side right', 'hours')}${await phone('front', 'today')}`;
 
@@ -61,4 +61,4 @@ await browser.close();
 await sharp(shot)
   .resize(W, H, { kernel: 'lanczos3' })
   .png({ compressionLevel: 9 })
-  .toFile(join(pub, 'og-image.png'));
+  .toFile(join(pub, 'cover.png'));

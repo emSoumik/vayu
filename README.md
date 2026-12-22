@@ -144,7 +144,10 @@ tests/e2e/                Playwright smoke tests
 | Node.js          | `20` (see `.nvmrc`)                               |
 | Secrets          | `OPENROUTESERVICE_API_KEY`, `DATA_GOV_IN_API_KEY` |
 
-Or from the CLI: `npm run build && npx wrangler pages deploy dist`. Add a
+Every push to `main` that passes CI is deployed by the `deploy` job in
+`.github/workflows/ci.yml`. It needs one repository secret,
+`CLOUDFLARE_API_TOKEN` (permission: Account, Cloudflare Pages, Edit). To deploy
+by hand: `npm run build && npx wrangler pages deploy dist`. Add a
 Cloudflare WAF rate-limit rule on `/api/routes` before public traffic. Never
 expose either key as a `VITE_` variable.
 
