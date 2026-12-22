@@ -15,14 +15,12 @@ const valid = () =>
         progress: 0,
         weight: 0.5,
         evidence: {
-          selectedSource: 'observed',
-          observed: {
-            kind: 'observed',
+          modelled: {
+            kind: 'modelled',
             pm25: 18,
-            measuredAt: '2026-08-13T05:00:00.000Z',
-            sourceIds: ['cpcb-1'],
+            timestamp: '2026-08-13T05:00:00.000Z',
+            sourceIds: ['open-meteo'],
           },
-          modelled: null,
         },
       },
       {
@@ -30,8 +28,6 @@ const valid = () =>
         progress: 1,
         weight: 0.5,
         evidence: {
-          selectedSource: 'modelled',
-          observed: null,
           modelled: {
             kind: 'modelled',
             pm25: 22,
@@ -43,7 +39,7 @@ const valid = () =>
     ],
     generatedAt: '2026-08-13T05:05:00.000Z',
     expiresAt: '2026-08-13T06:35:00.000Z',
-    uncertaintyLevel: 'medium',
+    uncertaintyLevel: 'low',
   });
 
 describe('isRouteMapData', () => {
@@ -51,7 +47,7 @@ describe('isRouteMapData', () => {
     expect(isRouteMapData(valid())).toBe(true);
   });
 
-  it('rejects unknown versions and contradictory evidence', () => {
+  it('rejects unknown versions and malformed evidence', () => {
     expect(isRouteMapData({ ...valid(), schemaVersion: 2 })).toBe(false);
     const original = valid();
     const data = {
@@ -60,8 +56,7 @@ describe('isRouteMapData', () => {
         {
           ...original.samples[0],
           evidence: {
-            ...original.samples[0].evidence,
-            selectedSource: 'unrated',
+            modelled: { ...original.samples[0].evidence.modelled, pm25: -1 },
           },
         },
         ...original.samples.slice(1),
@@ -107,29 +102,5 @@ describe('isRouteMapData', () => {
         [77.61, 12.98],
       ]),
     ).toBe(false);
-  });
-
-  it('enforces observed-first evidence selection', () => {
-    const original = valid();
-    const contradictory = {
-      ...original,
-      samples: [
-        {
-          ...original.samples[0],
-          evidence: {
-            ...original.samples[0].evidence,
-            selectedSource: 'modelled',
-            modelled: {
-              kind: 'modelled',
-              pm25: 20,
-              timestamp: '2026-08-13T05:05:00.000Z',
-              sourceIds: ['open-meteo'],
-            },
-          },
-        },
-        original.samples[1],
-      ],
-    };
-    expect(isRouteMapData(contradictory)).toBe(false);
   });
 });

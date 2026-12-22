@@ -35,9 +35,7 @@ export type RouteKey =
   | 'more'
   | 'moreVsClean'
   | 'similar'
-  | 'noteObserved'
   | 'noteModelled'
-  | 'noteMixed'
   | 'stripTitle'
   | 'routeN'
   | 'routeOnly'
@@ -145,10 +143,6 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
     en: 'similar PM2.5 exposure',
     hi: 'PM2.5 लगभग बराबर',
   },
-  noteObserved: {
-    en: 'Air from nearby monitors, not street-level readings.',
-    hi: 'पास के मॉनिटरों की हवा, गली-स्तर की माप नहीं।',
-  },
   noteModelled: {
     en: 'Modelled air for the area, not street-level readings.',
     hi: 'इलाके का मॉडल अनुमान, गली-स्तर की माप नहीं।',
@@ -176,10 +170,6 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
   recenter: {
     en: 'Show the whole trip',
     hi: 'पूरी यात्रा दिखाएँ',
-  },
-  noteMixed: {
-    en: 'Monitors and modelled air, not street-level readings.',
-    hi: 'मॉनिटर और मॉडल अनुमान, गली-स्तर की माप नहीं।',
   },
   hlTrees: { en: 'Tree-lined', hi: 'पेड़ों से भरा' },
   hlParks: { en: 'Near parks', hi: 'पार्कों के पास' },

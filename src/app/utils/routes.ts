@@ -95,18 +95,3 @@ export function hasClearRouteWinner<T extends RoutableSummary>(
     priority === 'fastest' ? 3 : priority === 'lower-exposure' ? 6 : 4;
   return difference >= threshold;
 }
-
-export function sourceMixLabel(
-  mix: 'observed' | 'modelled' | 'mixed' | 'unrated',
-): string {
-  switch (mix) {
-    case 'observed':
-      return 'Observed monitor readings';
-    case 'modelled':
-      return 'Modelled along route';
-    case 'mixed':
-      return 'Observed + modelled';
-    case 'unrated':
-      return 'No route air rating';
-  }
-}

@@ -21,9 +21,7 @@ Vayu is designed and built by [Soumik](https://soumik.design/) and hosted at [va
 
 ## Data & routing sources
 
-- [data.gov.in real-time AQI](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations): Official Government of India / CPCB monitor records fetched server-side through `/api/air-monitors`.
-- [CPCB NAAQS 2019](https://cpcb.nic.in/upload/NAAQS_2019.pdf): Regulatory ambient air quality reference used as context.
-- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api): Coordinate-based modeled PM2.5, hourly/3-day forecasts, and fallback route samples (never labeled as a physical station).
+- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api): Coordinate-based modeled PM2.5, hourly/3-day forecasts, and route samples (never labeled as a physical station).
 - [OpenRouteService](https://openrouteservice.org/): Walking and cycling road geometry, distance, duration, and up to three alternatives.
 - [Photon by komoot](https://photon.komoot.io/): OpenStreetMap-based place search and reverse-locality naming.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/): Interactive WebGL vector map engine (BSD 3-Clause).

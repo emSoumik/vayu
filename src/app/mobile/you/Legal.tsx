@@ -21,7 +21,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Network recipients',
-    body: 'Live features talk to Cloudflare Pages, OpenRouteService, data.gov.in / CPCB, Open-Meteo, Photon (OpenStreetMap), and CARTO map tiles. API keys stay strictly server-side.',
+    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Open-Meteo, Photon (OpenStreetMap), and CARTO map tiles. API keys stay strictly server-side.',
   },
   {
     heading: 'Deleting data',
@@ -36,7 +36,7 @@ const TERMS_SECTIONS = [
   },
   {
     heading: 'Route and air limits',
-    body: 'Values may be observed, modeled, cached, delayed, unavailable, or labeled Demo. "Cleanest" refers only to the lowest rated returned alternative, never a guarantee of safety, legality, traffic, or lower personal exposure.',
+    body: 'Values may be modeled, cached, delayed, unavailable, or labeled Demo. "Cleanest" refers only to the lowest rated returned alternative, never a guarantee of safety, legality, traffic, or lower personal exposure.',
   },
   {
     heading: 'No turn-by-turn navigation',
@@ -49,11 +49,6 @@ const TERMS_SECTIONS = [
 ] as const;
 
 const SOURCES = [
-  {
-    name: 'data.gov.in / CPCB',
-    detail: 'Official real-time air quality monitor records',
-    href: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations',
-  },
   {
     name: 'Open-Meteo',
     detail: 'Modeled PM2.5 and air-quality forecast context',

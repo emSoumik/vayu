@@ -1,22 +1,21 @@
 # Backend guide
 
-Vayu has no database, accounts, or analytics service. The "backend" is four
+Vayu has no database, accounts, or analytics service. The "backend" is a few
 [Cloudflare Pages Functions](https://developers.cloudflare.com/pages/functions/)
-that hold provider credentials, validate input, and normalise upstream data, plus
+that hold the provider key, validate input, and normalise upstream data, plus
 a set of typed browser clients in `src/app/lib` that call them.
 
 ```
 functions/api/routes.ts         POST /api/routes         road routes + air rating
-functions/api/air-monitors.ts   GET  /api/air-monitors   CPCB monitors near a point
 functions/api/places.ts         GET  /api/places         any place (station, café, street, area)
 functions/api/reverse.ts        GET  /api/reverse        popular area name for a point
 src/app/lib/routes/             client loader, sampling, scoring, classification
 src/app/lib/map-data/           platform-neutral route overlay contract (v1)
-src/app/lib/air/                Open-Meteo client, history, CPCB client, connectivity
+src/app/lib/air/                Open-Meteo client, history, connectivity
 src/app/lib/storage.ts          fail-safe localStorage helpers
 ```
 
-Both Functions import shared pure code from `src/app/lib`, so scoring and
+The Functions import shared pure code from `src/app/lib`, so scoring and
 sampling are tested once (Vitest) and run identically in the browser and on the
 edge.
 
@@ -27,18 +26,13 @@ sequenceDiagram
   participant UI as Browser (Routes screen)
   participant FN as POST /api/routes
   participant ORS as OpenRouteService
-  participant CPCB as data.gov.in (CPCB)
   participant OM as Open-Meteo
   UI->>FN: origin, destination, mode, maxAlternatives
   FN->>FN: validate (coords, distinct, mode, body ≤ 8 KB)
   FN->>ORS: directions (GeoJSON) per profile
   ORS-->>FN: up to 3 road routes
   FN->>FN: sample ≤ 12 equal-distance points per route
-  par observed
-    FN->>CPCB: monitors near trip centre (15 km)
-  and modelled
-    FN->>OM: PM2.5 for each sample coordinate
-  end
+  FN->>OM: PM2.5 for each sample coordinate
   FN->>FN: score route, classify cleanest / fastest / direct, derive mapData v1
   FN-->>UI: routes[], fetchedAt, attribution (no-store)
 ```
@@ -51,15 +45,13 @@ sequenceDiagram
    `LineString` or summary are discarded; if none remain the response is `502`.
 3. **Sampling.** Up to 12 samples at equal intervals of cumulative distance
    (`sampling.ts`).
-4. **Evidence per sample.** A CPCB PM2.5 observation within **15 km** and no
-   older than **90 minutes** wins. Otherwise Open-Meteo modelled PM2.5 fills the
-   gap. Otherwise the sample is _unrated_.
+4. **Evidence per sample.** Open-Meteo modelled PM2.5 for the sample's
+   coordinates. Without a value the sample is _unrated_.
 5. **Score** (`scoring.ts`). Every sample carries equal weight (a constant-speed
    approximation of the ORS duration). The route PM2.5 is the weighted mean of
    rated samples. At least **60 %** weighted coverage is required, otherwise the
-   route is `unrated`. Source mix is `observed`, `modelled`, `mixed`, or
-   `unrated`; confidence is `high` only when fresh observations cover nearly
-   all journey time and stays `low` for fully modelled routes.
+   route is `unrated`. Source mix is `modelled` or `unrated`; confidence is
+   `low` for every rated route, because no street-level reading backs it.
 6. **Classify.** Flags `cleanest`, `fastest`, `direct` are relative to the
    returned alternatives only. An unrated route is never `cleanest`.
 7. **Map overlay.** `mapData` (schema v1, algorithm `route-samples-v1`) slices
@@ -93,12 +85,11 @@ content-type: application/json
       "durationMinutes": 38, "distanceKm": 4.2,
       "pollution": {
         "pm25": 41.3,                          // µg/m³, null when unrated
-        "sourceMix": "mixed",                  // observed | modelled | mixed | unrated
-        "confidence": "medium",
-        "sampleCount": 12, "observedSampleCount": 5,
-        "modelledSampleCount": 6, "unratedSampleCount": 1,
-        "monitorCount": 2,
-        "timestamps": { "observedAt": "…", "modelledAt": "…" }
+        "sourceMix": "modelled",               // modelled | unrated
+        "confidence": "low",                   // low | unrated
+        "sampleCount": 12,
+        "modelledSampleCount": 11, "unratedSampleCount": 1,
+        "timestamps": { "modelledAt": "…" }
       },
       "flags": { "cleanest": true, "fastest": false, "direct": false },
       "visualRole": "cleanest",
@@ -121,20 +112,6 @@ content-type: application/json
 
 Responses are `Cache-Control: no-store`. The client (`loadRoutes`) re-validates
 every field and returns `{ status: 'error' }` rather than throwing.
-
-## Observed monitors
-
-```http
-GET /api/air-monitors?latitude=12.97&longitude=77.59&radiusKm=15
-```
-
-The Function queries the data.gov.in "Real Time Air Quality Index at various
-locations" resource (8 s timeout), keeps stations inside `radiusKm` (max 100),
-groups pollutant rows per station, and returns `{ monitors, fetchedAt }`. Each
-monitor has an id, name, coordinates, an observation timestamp and per-pollutant
-averages. `400` invalid query, `503` missing `DATA_GOV_IN_API_KEY`, `502`
-upstream failure. An empty list is a successful response and never means "clean
-air".
 
 ## Places and locality names
 
@@ -202,7 +179,6 @@ normalise the answer with `src/app/lib/geo/photon.ts`.
 | ------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------ |
 | `loadAirQuality` (`air/airQuality.ts`)                 | Open-Meteo current            | Summary AQI, pollutants; 8 s timeout, last-known cache, explicit demo fallback |
 | `loadAirHistory` (`air/history.ts`)                    | Open-Meteo hourly             | Trends (24 h + 7 day), highlights, derived air score; cached on failure        |
-| `loadAirMonitors` (`air/monitors.ts`)                  | `/api/air-monitors`           | Observed monitor markers on the route map                                      |
 | `loadRoutes` (`routes/loader.ts`)                      | `/api/routes`                 | Routes screen and watch hand-off                                               |
 | `searchPlaceHits`, `reverseLocality` (`geo/places.ts`) | `/api/places`, `/api/reverse` | Routes place search; "My location" name                                        |
 | `useOnlineStatus` (`air/connectivity.ts`)              | `navigator.onLine`            | Offline banner, refresh on reconnect                                           |
@@ -229,23 +205,22 @@ No key contains credentials. See [DATA_AND_PRIVACY.md](../DATA_AND_PRIVACY.md).
 
 ## Secrets and deployment
 
-| Secret                     | Used by             | Without it                       |
-| -------------------------- | ------------------- | -------------------------------- |
-| `OPENROUTESERVICE_API_KEY` | `/api/routes`       | `503`; Routes screen explains it |
-| `DATA_GOV_IN_API_KEY`      | `/api/air-monitors` | `503`; no observed markers       |
+| Secret                     | Used by       | Without it                       |
+| -------------------------- | ------------- | -------------------------------- |
+| `OPENROUTESERVICE_API_KEY` | `/api/routes` | `503`; Routes screen explains it |
 
-Both are server-side only. Never prefix them with `VITE_`.
+The key is server-side only. Never prefix it with `VITE_`.
 
 - **Local, frontend only:** `npm run dev` (Functions are not emulated).
 - **Local, full stack:** copy `.dev.vars.example` to `.dev.vars`, then
   `npm run dev:api` (Wrangler serves Functions on `:8788` and proxies Vite).
 - **Production:** connect the repo to Cloudflare Pages (build `npm run build`,
-  output `dist`, Node 20), add both secrets, and add a WAF rate-limit rule on
+  output `dist`, Node 20), add the secret, and add a WAF rate-limit rule on
   `/api/routes`.
 
 ## Testing the backend
 
 `npm run test:run` covers: route function request/response contract, ORS
 failure handling, sampling, scoring and confidence rules, map-data derivation
-and validation, the monitor function and client, Open-Meteo normalisation,
+and validation, Open-Meteo normalisation,
 history summarisation, caching, and storage failure paths.

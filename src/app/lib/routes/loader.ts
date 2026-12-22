@@ -173,19 +173,12 @@ function isRouteOption(value: unknown): value is RouteOption {
       (typeof pollution.pm25 === 'number' &&
         Number.isFinite(pollution.pm25) &&
         pollution.pm25 >= 0)) &&
-    ['observed', 'modelled', 'mixed', 'unrated'].includes(
-      String(pollution.sourceMix),
-    ) &&
-    ['high', 'medium', 'low', 'unrated'].includes(
-      String(pollution.confidence),
-    ) &&
+    ['modelled', 'unrated'].includes(String(pollution.sourceMix)) &&
+    ['low', 'unrated'].includes(String(pollution.confidence)) &&
     isNonNegativeInteger(pollution.sampleCount) &&
-    isNonNegativeInteger(pollution.observedSampleCount) &&
     isNonNegativeInteger(pollution.modelledSampleCount) &&
     isNonNegativeInteger(pollution.unratedSampleCount) &&
-    isNonNegativeInteger(pollution.monitorCount) &&
     !!timestamps &&
-    isIsoTimestampOrNull(timestamps.observedAt) &&
     isIsoTimestampOrNull(timestamps.modelledAt) &&
     !!flags &&
     typeof flags.cleanest === 'boolean' &&

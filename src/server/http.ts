@@ -172,26 +172,6 @@ export function isValidLatLng(latitude: number, longitude: number): boolean {
   );
 }
 
-export function haversineKm(
-  latitudeA: number,
-  longitudeA: number,
-  latitudeB: number,
-  longitudeB: number,
-): number {
-  const toRadians = (value: number) => (value * Math.PI) / 180;
-  const earthRadiusKm = 6371;
-  const dLat = toRadians(latitudeB - latitudeA);
-  const dLng = toRadians(longitudeB - longitudeA);
-  const arc =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(latitudeA)) *
-      Math.cos(toRadians(latitudeB)) *
-      Math.sin(dLng / 2) ** 2;
-  return (
-    2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, Math.max(0, arc))))
-  );
-}
-
 /** Races a shared promise against a caller AbortSignal without aborting the shared work. */
 export function raceAbortSignal<T>(
   promise: Promise<T>,

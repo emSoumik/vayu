@@ -2,20 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveRouteMapData } from './route-segments';
 import type { MapDataSample } from './types';
 
-const observed = (pm25: number, sourceId = 'cpcb-1') => ({
-  selectedSource: 'observed' as const,
-  observed: {
-    kind: 'observed' as const,
-    pm25,
-    measuredAt: '2026-08-13T10:00:00.000Z',
-    sourceIds: [sourceId],
-  },
-  modelled: null,
-});
-
 const modelled = (pm25: number) => ({
-  selectedSource: 'modelled' as const,
-  observed: null,
   modelled: {
     kind: 'modelled' as const,
     pm25,
@@ -24,11 +11,7 @@ const modelled = (pm25: number) => ({
   },
 });
 
-const unrated = () => ({
-  selectedSource: 'unrated' as const,
-  observed: null,
-  modelled: null,
-});
+const unrated = () => ({ modelled: null });
 
 function sample(
   progress: number,
@@ -47,14 +30,14 @@ describe('deriveRouteMapData', () => {
         [10, 10],
       ],
       samples: [
-        sample(0, observed(10)),
+        sample(0, modelled(10)),
         sample(0.25, modelled(25)),
         sample(0.75, unrated()),
-        sample(1, observed(50, 'cpcb-2')),
+        sample(1, modelled(50)),
       ],
       generatedAt: '2026-08-13T10:00:00.000Z',
       expiresAt: '2026-08-13T10:15:00.000Z',
-      uncertaintyLevel: 'medium',
+      uncertaintyLevel: 'low',
     });
 
     expect(data).toMatchObject({
@@ -63,17 +46,15 @@ describe('deriveRouteMapData', () => {
       coverage: {
         totalSamples: 4,
         ratedSamples: 3,
-        observedSamples: 2,
-        modelledSamples: 1,
         unratedSamples: 1,
         ratedFraction: 0.75,
       },
     });
-    expect(data.samples[0].evidence).toEqual(observed(10));
+    expect(data.samples[0].evidence).toEqual(modelled(10));
     expect(data.samples[1].evidence).toEqual(modelled(25));
     expect(data.samples[2].evidence).toEqual(unrated());
     expect(Object.isFrozen(data.samples[0].evidence)).toBe(true);
-    expect(Object.isFrozen(data.samples[0].evidence.observed?.sourceIds)).toBe(
+    expect(Object.isFrozen(data.samples[0].evidence.modelled?.sourceIds)).toBe(
       true,
     );
   });
@@ -87,14 +68,14 @@ describe('deriveRouteMapData', () => {
         [10, 10],
       ],
       samples: [
-        sample(0, observed(10)),
-        sample(0.25, observed(20)),
-        sample(0.75, observed(40)),
-        sample(1, observed(80)),
+        sample(0, modelled(10)),
+        sample(0.25, modelled(20)),
+        sample(0.75, modelled(40)),
+        sample(1, modelled(80)),
       ],
       generatedAt: '2026-08-13T10:00:00.000Z',
       expiresAt: '2026-08-13T10:15:00.000Z',
-      uncertaintyLevel: 'high',
+      uncertaintyLevel: 'low',
     });
 
     expect(data.segments.map((segment) => segment.geometry)).toEqual([
@@ -133,8 +114,8 @@ describe('deriveRouteMapData', () => {
     ]);
     expect(data.segments[1].summary).toMatchObject({
       estimatedPm25: 30,
-      sourceMix: 'observed',
-      observedSampleCount: 2,
+      sourceMix: 'modelled',
+      modelledSampleCount: 2,
       validAt: '2026-08-13T10:00:00.000Z',
     });
   });
@@ -162,7 +143,7 @@ describe('deriveRouteMapData', () => {
         [0, 0],
         [10, 0],
       ],
-      samples: [sample(0, observed(10)), sample(1, unrated())],
+      samples: [sample(0, modelled(10)), sample(1, unrated())],
       generatedAt: '2026-08-13T10:00:00.000Z',
       expiresAt: '2026-08-13T10:15:00.000Z',
       uncertaintyLevel: 'low',

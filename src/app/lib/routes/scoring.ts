@@ -9,101 +9,43 @@ const MINIMUM_USABLE_COVERAGE = 0.6;
 
 export interface PollutionSampleInput {
   weight?: number;
-  observed?: {
-    pm25: number;
-    measuredAt: string;
-    /** One or more CPCB station ids used for this sample's weighted estimate. */
-    monitorIds?: readonly string[];
-  } | null;
   modelled?: { pm25: number; timestamp: string } | null;
 }
 
-const newestTimestamp = (timestamps: string[]): string | null =>
-  timestamps.length === 0
-    ? null
-    : timestamps.reduce((newest, value) => (value > newest ? value : newest));
-
-/** Observed data always wins; modelled data only fills an observed-data gap. */
+/** Time-weights the modelled samples; a sample with no value stays unrated. */
 export function scoreRoutePollution(
   samples: readonly PollutionSampleInput[],
 ): RoutePollutionScore {
   let weightedTotal = 0;
   let ratedWeight = 0;
-  let observedSampleCount = 0;
-  let modelledSampleCount = 0;
-  let unratedSampleCount = 0;
-  let observedWeight = 0;
   let totalWeight = 0;
-  const contributingMonitorIds = new Set<string>();
-  const observedTimestamps: string[] = [];
-  const modelledTimestamps: string[] = [];
+  let modelledSampleCount = 0;
+  let modelledAt: string | null = null;
 
-  for (const sample of samples) {
-    const weight = sample.weight && sample.weight > 0 ? sample.weight : 1;
+  for (const { weight: given, modelled } of samples) {
+    const weight = given && given > 0 ? given : 1;
     totalWeight += weight;
-    const source = sample.observed ?? sample.modelled;
-    if (!source || !Number.isFinite(source.pm25) || source.pm25 < 0) {
-      unratedSampleCount += 1;
+    if (!modelled || !Number.isFinite(modelled.pm25) || modelled.pm25 < 0)
       continue;
-    }
-    weightedTotal += source.pm25 * weight;
+    weightedTotal += modelled.pm25 * weight;
     ratedWeight += weight;
-    if (sample.observed) {
-      observedSampleCount += 1;
-      observedWeight += weight;
-      observedTimestamps.push(sample.observed.measuredAt);
-      for (const monitorId of sample.observed.monitorIds ?? []) {
-        if (monitorId.trim()) contributingMonitorIds.add(monitorId);
-      }
-    } else {
-      modelledSampleCount += 1;
-      modelledTimestamps.push(sample.modelled!.timestamp);
-    }
+    modelledSampleCount += 1;
+    if (modelledAt === null || modelled.timestamp > modelledAt)
+      modelledAt = modelled.timestamp;
   }
 
-  const usableCoverage = totalWeight === 0 ? 0 : ratedWeight / totalWeight;
-  const hasUsableCoverage = usableCoverage >= MINIMUM_USABLE_COVERAGE;
-  // Sparse samples can describe contributor metadata, but cannot become a route
-  // rating: one good point must not paint an otherwise unknown route green.
-  const sourceMix = !hasUsableCoverage
-    ? 'unrated'
-    : observedSampleCount > 0 && modelledSampleCount > 0
-      ? 'mixed'
-      : observedSampleCount > 0
-        ? 'observed'
-        : modelledSampleCount > 0
-          ? 'modelled'
-          : 'unrated';
-  const observedCoverage = totalWeight === 0 ? 0 : observedWeight / totalWeight;
-  // A fully modelled route stays low confidence. Mixed data can be high only
-  // when fresh observations cover nearly all journey time.
-  const confidence =
-    sourceMix === 'unrated'
-      ? 'unrated'
-      : sourceMix === 'modelled'
-        ? 'low'
-        : usableCoverage >= 0.8 && observedCoverage >= 0.8
-          ? 'high'
-          : observedCoverage > 0 && usableCoverage >= MINIMUM_USABLE_COVERAGE
-            ? 'medium'
-            : 'low';
+  // One good point must not paint an otherwise unknown route green.
+  const rated =
+    ratedWeight > 0 && ratedWeight / totalWeight >= MINIMUM_USABLE_COVERAGE;
 
   return {
-    pm25:
-      !hasUsableCoverage || ratedWeight === 0
-        ? null
-        : Math.round((weightedTotal / ratedWeight) * 10) / 10,
-    sourceMix,
-    confidence,
+    pm25: rated ? Math.round((weightedTotal / ratedWeight) * 10) / 10 : null,
+    sourceMix: rated ? 'modelled' : 'unrated',
+    confidence: rated ? 'low' : 'unrated',
     sampleCount: samples.length,
-    observedSampleCount,
     modelledSampleCount,
-    unratedSampleCount,
-    monitorCount: contributingMonitorIds.size,
-    timestamps: {
-      observedAt: newestTimestamp(observedTimestamps),
-      modelledAt: newestTimestamp(modelledTimestamps),
-    },
+    unratedSampleCount: samples.length - modelledSampleCount,
+    timestamps: { modelledAt },
   };
 }
 

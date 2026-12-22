@@ -2,7 +2,6 @@ import type { RouteOption } from '../../lib/routes';
 import { isWithinIndiaBounds, type LocationPoint } from '../../data/navigation';
 import type { SavedPlace } from '../../data/profile';
 import { SYS, TEXT, type Hue } from '../pigments';
-import { sourceMixLabel } from '../../utils/routes';
 
 /** 'slate' is the neutral "no rating" tone; it is deliberately not a pollution hue. */
 export type ChipTone = Hue | 'slate';
@@ -105,31 +104,7 @@ export function isUnrated(route: RouteOption): boolean {
   );
 }
 
-const CONFIDENCE_LABEL = {
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
-  unrated: 'Unrated',
-} as const;
-
-/** Evidence chip: where the route number comes from and how much to trust it. */
-export function evidenceChip(route: RouteOption): RouteChip {
-  const { sourceMix, confidence } = route.pollution;
-  if (isUnrated(route))
-    return { label: 'Unrated · no air data along route', tone: 'slate' };
-  const tone: ChipTone =
-    confidence === 'high'
-      ? 'green'
-      : confidence === 'medium'
-        ? 'yellow'
-        : 'orange';
-  return {
-    label: `${sourceMixLabel(sourceMix)} · ${CONFIDENCE_LABEL[confidence]} confidence`,
-    tone,
-  };
-}
-
-/** CPCB PM2.5 24-hour bands: 0-30 good, 31-60 satisfactory, 61-90 moderate, above poor. */
+/** India's 24-hour PM2.5 bands: 0-30 good, 31-60 satisfactory, 61-90 moderate, above poor. */
 export function pm25Tone(pm25: number | null): ChipTone {
   if (pm25 === null) return 'slate';
   if (pm25 <= 30) return 'green';
@@ -211,7 +186,7 @@ export function pinnedLocation(lat: number, lng: number): PickResult {
     : { ok: false, message: OUT_OF_BOUNDS_MESSAGE };
 }
 
-/** Routes rate air along the road with CPCB monitors, so they cover India only. Searching places and reading their air works worldwide. */
+/** Routes cover India only. Searching places and reading their air works worldwide. */
 export type RouteCoverageGap = 'origin' | 'destination' | 'both';
 
 /** English text for a trip with an end outside route coverage (the screens bring translated copy of their own). */

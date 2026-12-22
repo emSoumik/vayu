@@ -6,19 +6,9 @@ export interface MapDataLineString {
   readonly coordinates: readonly MapDataCoordinate[];
 }
 
-export type MapDataSourceKind = 'observed' | 'modelled' | 'unrated';
-export type MapDataSourceMix = 'observed' | 'modelled' | 'mixed' | 'unrated';
+export type MapDataSourceMix = 'modelled' | 'unrated';
 export type MapDataSegmentRating = 'lowest' | 'moderate' | 'higher' | 'unrated';
-export type MapDataUncertainty = 'high' | 'medium' | 'low' | 'unrated';
-
-/** Immutable evidence from a fresh station observation. */
-export interface ObservedMapDataEvidence {
-  readonly kind: 'observed';
-  readonly pm25: number;
-  readonly measuredAt: string;
-  /** Stable provider identities, for example CPCB station ids. */
-  readonly sourceIds: readonly string[];
-}
+export type MapDataUncertainty = 'low' | 'unrated';
 
 /** Immutable evidence from a modelled air-quality provider. */
 export interface ModelledMapDataEvidence {
@@ -29,13 +19,8 @@ export interface ModelledMapDataEvidence {
   readonly sourceIds: readonly string[];
 }
 
-/**
- * The raw per-sample evidence is retained even when observed data is selected.
- * Consumers must use `selectedSource` for the route score, not blend values.
- */
+/** null means the sample has no air value and stays unrated. */
 export interface MapDataSampleEvidence {
-  readonly selectedSource: MapDataSourceKind;
-  readonly observed: ObservedMapDataEvidence | null;
   readonly modelled: ModelledMapDataEvidence | null;
 }
 
@@ -49,20 +34,14 @@ export interface MapDataSample {
 }
 
 export interface MapDataSegmentSummary {
-  /** Mean of selected endpoint evidence; null unless both endpoints were rated. */
+  /** Mean of the endpoint evidence; null unless both endpoints were rated. */
   readonly estimatedPm25: number | null;
-  /** Selected evidence lanes only: observed wins over modelled at each sample. */
   readonly sourceMix: MapDataSourceMix;
   readonly sampleCount: number;
-  readonly observedSampleCount: number;
   readonly modelledSampleCount: number;
   readonly unratedSampleCount: number;
   readonly sourceIds: readonly string[];
-  readonly timestamps: {
-    readonly observedAt: string | null;
-    readonly modelledAt: string | null;
-  };
-  /** Newest selected source timestamp, or null when the segment is unrated. */
+  /** Newest model timestamp, or null when the segment is unrated. */
   readonly validAt: string | null;
 }
 
@@ -79,13 +58,9 @@ export interface MapDataSegment {
 export interface MapDataCoverage {
   readonly totalSamples: number;
   readonly ratedSamples: number;
-  readonly observedSamples: number;
-  readonly modelledSamples: number;
   readonly unratedSamples: number;
-  /** Journey-time weight covered by a selected observed or modelled value. */
+  /** Journey-time weight covered by a modelled value. */
   readonly ratedFraction: number;
-  readonly observedFraction: number;
-  readonly modelledFraction: number;
 }
 
 export interface MapDataUncertaintySummary {

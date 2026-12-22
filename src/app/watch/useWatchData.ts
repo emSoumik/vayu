@@ -102,14 +102,10 @@ export interface WatchRouteCard {
 }
 
 const SOURCE_LABEL: Record<WatchHandoff['sourceMix'], string> = {
-  observed: 'Observed monitors',
   modelled: 'Modelled',
-  mixed: 'Observed + modelled',
   unrated: 'Unrated',
 };
 const CONFIDENCE_LABEL: Record<WatchHandoff['confidence'], string> = {
-  high: 'High confidence',
-  medium: 'Medium confidence',
   low: 'Low confidence',
   unrated: 'No rating',
 };

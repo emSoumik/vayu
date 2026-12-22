@@ -30,10 +30,7 @@ contributors' data (ODbL), reached through Vayu's same-origin `/api/places` and
 
 Road geometry, distance, and duration are supplied by
 [OpenRouteService](https://openrouteservice.org/); Vayu displays provider
-attribution returned with its route response. Official monitor records are
-accessed from the Government of India
-[data.gov.in real-time AQI resource](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations)
-within the CPCB data context. Modeled air context uses
+attribution returned with its route response. Modeled air data comes from
 [Open-Meteo's Air Quality API](https://open-meteo.com/en/docs/air-quality-api).
 
 These sources don't endorse Vayu, and Vayu doesn't claim ownership of their

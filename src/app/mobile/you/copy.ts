@@ -106,8 +106,8 @@ export const YOU_COPY = {
     hi: 'स्रोत और श्रेय',
   },
   sourcesCaption: {
-    en: 'Monitors, models, routes, and maps.',
-    hi: 'मॉनिटर, मॉडल, रास्ते और नक्शे।',
+    en: 'Air model, routes, and maps.',
+    hi: 'हवा का मॉडल, रास्ते और नक्शे।',
   },
   openFullPage: { en: 'Open full page', hi: 'पूरा पेज खोलें' },
 } satisfies CopyTable<string>;

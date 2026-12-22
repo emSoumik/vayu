@@ -5,7 +5,6 @@ import {
   detourLabel,
   detourMinutes,
   describeRouteError,
-  evidenceChip,
   fastestMinutes,
   pinnedLocation,
   pm25Tone,
@@ -20,8 +19,6 @@ const clean = makeRoute('clean', {
   durationMinutes: 38,
   flags: { cleanest: true, fastest: false, direct: false },
   visualRole: 'cleanest',
-  mix: 'mixed',
-  confidence: 'high',
 });
 const quick = makeRoute('quick', {
   pm25: 55,
@@ -86,25 +83,8 @@ describe('routeBadges', () => {
   });
 });
 
-describe('evidenceChip and tones', () => {
-  it('combines the source mix with confidence', () => {
-    expect(evidenceChip(clean)).toEqual({
-      label: 'Observed + modelled · High confidence',
-      tone: 'green',
-    });
-    expect(evidenceChip(quick)).toEqual({
-      label: 'Modelled along route · Medium confidence',
-      tone: 'yellow',
-    });
-  });
-  it('is honest about unrated routes', () => {
-    expect(evidenceChip(unrated)).toEqual({
-      label: 'Unrated · no air data along route',
-      tone: 'slate',
-    });
-    expect(routeTileHue(unrated)).toBe('slate');
-  });
-  it('uses CPCB PM2.5 bands and slate for no value', () => {
+describe('tones', () => {
+  it('uses India’s 24-hour PM2.5 bands and slate for no value', () => {
     expect([30, 31, 60, 61, 90, 91].map(pm25Tone)).toEqual([
       'green',
       'yellow',

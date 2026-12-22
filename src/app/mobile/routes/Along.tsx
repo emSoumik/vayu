@@ -479,25 +479,9 @@ export function SourceNote({ route }: { route: RouteOption }) {
   const { lang } = useI18n();
   const t = useCopy(ROUTE_COPY);
   if (!isRated(route)) return null;
-  if (
-    route.environment &&
-    (route.environment.sources.includes('osm-tiles') ||
-      route.environment.sources.includes('ors-waytype'))
-  ) {
-    return (
-      <p
-        style={{
-          ...bodyStyle(lang, TYPE.caption),
-          color: COLORS.ink2,
-          margin: 0,
-          textWrap: 'pretty',
-        }}
-      >
-        {t('noteWithCorridor')}
-      </p>
-    );
-  }
-  const mix = route.pollution.sourceMix;
+  const sources = route.environment?.sources;
+  const usesCorridor =
+    sources?.includes('osm-tiles') || sources?.includes('ors-waytype');
   return (
     <p
       style={{
@@ -507,13 +491,7 @@ export function SourceNote({ route }: { route: RouteOption }) {
         textWrap: 'pretty',
       }}
     >
-      {t(
-        mix === 'observed'
-          ? 'noteObserved'
-          : mix === 'modelled'
-            ? 'noteModelled'
-            : 'noteMixed',
-      )}
+      {t(usesCorridor ? 'noteWithCorridor' : 'noteModelled')}
     </p>
   );
 }

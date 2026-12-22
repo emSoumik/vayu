@@ -30,17 +30,14 @@ import {
   clearEnrichmentCache,
   enrichCandidates,
   loadCorridorTiles,
-  loadObservedMonitors,
   pickBestDiverseRoutes,
   prefetchOpenMeteoCells,
   type TileBundle,
 } from '../../src/server/routeEnrichment';
-import { clearMonitorCache } from './air-monitors';
 
 export interface Env {
   /** Pages secret. Never prefix this with VITE_. */
   OPENROUTESERVICE_API_KEY?: string;
-  DATA_GOV_IN_API_KEY?: string;
 }
 
 interface PagesContext {
@@ -67,7 +64,6 @@ export function clearOrsCache(): void {
   responseCache.clear();
   clearRouteProviderCache();
   clearEnrichmentCache();
-  clearMonitorCache();
 }
 
 function validPoint(value: unknown): value is RoutePoint {
@@ -218,11 +214,6 @@ export const onRequestPost = async ({
         routeRequest.maxAlternatives,
         request.signal,
       );
-  const monitorsPromise = loadObservedMonitors(
-    center,
-    enrichmentController.signal,
-    env.DATA_GOV_IN_API_KEY,
-  );
   const openMeteoPrefetch = prefetchOpenMeteoCells(
     [coordinates[0], [center.longitude, center.latitude], coordinates[1]],
     enrichmentController.signal,
@@ -297,7 +288,6 @@ export const onRequestPost = async ({
     selected,
     routeRequest.mode,
     enrichmentController.signal,
-    monitorsPromise,
   );
   enrichmentController.abort();
   cleanupAbort();

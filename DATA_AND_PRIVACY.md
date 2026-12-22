@@ -49,13 +49,12 @@ and clearing the site's storage remove them.
 The following recipients can receive request data when the related feature is
 used:
 
-| Recipient                                  | Purpose                                                                               | Data relevant to the request                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Cloudflare Pages                           | Serves the app and runs same-origin route and monitor adapters.                       | Standard web-request metadata; route endpoints, mode, alternatives, and monitor query parameters. |
-| OpenRouteService                           | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.            |
-| data.gov.in / CPCB data pipeline           | Supplies official monitor records through the server-side adapter.                    | Server-to-server monitor-source request; the API key stays server-side.                           |
-| Open-Meteo                                 | Supplies modeled PM2.5 point context and route sample context.                        | Requested coordinates and air-quality query parameters.                                           |
-| CARTO and OpenStreetMap map infrastructure | Supplies MapLibre basemap styles, tiles, and attribution-linked map data.             | Standard style and tile requests based on the viewed map area.                                    |
+| Recipient                                  | Purpose                                                                               | Data relevant to the request                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Cloudflare Pages                           | Serves the app and runs same-origin API adapters.                                     | Standard web-request metadata; route endpoints, mode, alternatives, and place search queries. |
+| OpenRouteService                           | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.        |
+| Open-Meteo                                 | Supplies modeled PM2.5 point context and route sample context.                        | Requested coordinates and air-quality query parameters.                                       |
+| CARTO and OpenStreetMap map infrastructure | Supplies MapLibre basemap styles, tiles, and attribution-linked map data.             | Standard style and tile requests based on the viewed map area.                                |
 
 These providers have their own terms, privacy practices, logging, rate limits,
 availability, and retention rules. Read their current policies before a
@@ -64,12 +63,11 @@ network metadata a third-party request can expose.
 
 ## Credentials and secrets
 
-`DATA_GOV_IN_API_KEY` is a server-side Cloudflare Pages secret used only by
-`/api/air-monitors`. `OPENROUTESERVICE_API_KEY` is a server-side Pages secret
-used only by `/api/routes`. Neither may be placed in `VITE_*`, committed to
+`OPENROUTESERVICE_API_KEY` is a server-side Cloudflare Pages secret used only by
+`/api/routes`. It must never be placed in `VITE_*`, committed to
 source control, stored in `localStorage`, embedded in a client bundle, or copied
 into support screenshots. A missing or invalid secret must return an unavailable
-state, never a demo or fabricated fresh monitor, road route, rating, or
+state, never a demo or fabricated road route, rating, or
 recommendation.
 
 ## Retention and deletion

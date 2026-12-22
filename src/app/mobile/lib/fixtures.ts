@@ -5,16 +5,9 @@ export function makeRoute(
   id: string,
   overrides: Partial<RouteOption> & {
     pm25?: number | null;
-    mix?: RouteOption['pollution']['sourceMix'];
-    confidence?: RouteOption['pollution']['confidence'];
   } = {},
 ): RouteOption {
-  const {
-    pm25 = 40,
-    mix = 'modelled',
-    confidence = 'medium',
-    ...rest
-  } = overrides;
+  const { pm25 = 40, ...rest } = overrides;
   const rated = pm25 !== null;
   return {
     id,
@@ -29,14 +22,12 @@ export function makeRoute(
     distanceKm: 6,
     pollution: {
       pm25,
-      sourceMix: rated ? mix : 'unrated',
-      confidence: rated ? confidence : 'unrated',
+      sourceMix: rated ? 'modelled' : 'unrated',
+      confidence: rated ? 'low' : 'unrated',
       sampleCount: 4,
-      observedSampleCount: mix === 'observed' || mix === 'mixed' ? 2 : 0,
-      modelledSampleCount: rated ? 2 : 0,
+      modelledSampleCount: rated ? 4 : 0,
       unratedSampleCount: rated ? 0 : 4,
-      monitorCount: mix === 'observed' || mix === 'mixed' ? 1 : 0,
-      timestamps: { observedAt: null, modelledAt: null },
+      timestamps: { modelledAt: null },
     },
     flags: { cleanest: false, fastest: false, direct: false },
     visualRole: 'standard',

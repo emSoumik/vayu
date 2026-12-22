@@ -56,8 +56,8 @@ function isPlace(value: unknown): value is WatchHandoffPlace {
   );
 }
 
-const MIXES = ['observed', 'modelled', 'mixed', 'unrated'];
-const CONFIDENCES = ['high', 'medium', 'low', 'unrated'];
+const MIXES = ['modelled', 'unrated'];
+const CONFIDENCES = ['low', 'unrated'];
 
 export function parseWatchHandoff(raw: string): WatchHandoff | null {
   const v = JSON.parse(raw) as Partial<WatchHandoff> | null;

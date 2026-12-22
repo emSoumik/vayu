@@ -11,7 +11,6 @@ import { useOverlayHeight } from './hooks';
 
 const ABOUT = [
   ['yoAbModH', 'yoAbModB'],
-  ['yoAbObsH', 'yoAbObsB'],
   ['yoAbSampleH', 'yoAbSampleB'],
   ['yoAbFallH', 'yoAbFallB'],
 ] as const;

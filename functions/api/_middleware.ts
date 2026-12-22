@@ -1,4 +1,4 @@
-/** Guards every /api route: only this site's own pages may call it, only the methods each route serves, small bodies, and a per-IP request budget. Keeps the OpenRouteService and data.gov.in keys from being spent by other sites or scripts. */
+/** Guards every /api route: only this site's own pages may call it, only the methods each route serves, small bodies, and a per-IP request budget. Keeps the OpenRouteService key from being spent by other sites or scripts. */
 
 interface Ctx {
   request: Request;

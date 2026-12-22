@@ -16,9 +16,9 @@ export interface RouteRequest {
   signal?: AbortSignal;
 }
 
-export type RoutePollutionSourceMix =
-  'observed' | 'modelled' | 'mixed' | 'unrated';
-export type RoutePollutionConfidence = 'high' | 'medium' | 'low' | 'unrated';
+export type RoutePollutionSourceMix = 'modelled' | 'unrated';
+/** Model estimates are never more than low confidence for a street. */
+export type RoutePollutionConfidence = 'low' | 'unrated';
 export type RouteVisualRole =
   'cleanest' | 'fastest' | 'direct' | 'standard' | 'unrated';
 
@@ -28,14 +28,9 @@ export interface RoutePollutionScore {
   sourceMix: RoutePollutionSourceMix;
   confidence: RoutePollutionConfidence;
   sampleCount: number;
-  observedSampleCount: number;
   modelledSampleCount: number;
   unratedSampleCount: number;
-  /** Unique fresh CPCB stations contributing to route samples. */
-  monitorCount: number;
   timestamps: {
-    /** Most recent fresh CPCB observation contributing to this score. */
-    observedAt: string | null;
     /** Most recent Open-Meteo model timestamp contributing to this score. */
     modelledAt: string | null;
   };

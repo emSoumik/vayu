@@ -7,55 +7,36 @@ availability, completeness, data quality, routing suitability, or health safety.
 ## Evidence taxonomy
 
 Every air-related display uses one of these states. Don't use “live” alone when
-it can blur observed and modeled data.
+it can pass a model estimate off as a measurement.
 
-| State           | Meaning                                                                          | Must not imply                                                                 |
-| --------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Observed**    | Usable CPCB/data.gov.in monitor record.                                          | The monitor is at the user, current to the second, or quality-assured by Vayu. |
-| **Modeled**     | Open-Meteo grid-point estimate for a coordinate.                                 | A physical station, instrument observation, or named monitor.                  |
-| **Mixed**       | A route rating with both observed and modeled samples.                           | Uniform measured coverage or a validated exposure model.                       |
-| **Cached**      | A prior observed or modeled result from browser or HTTP cache.                   | A newly obtained observation or model result.                                  |
-| **Demo**        | Intentionally static product fixture.                                            | Provider data, an environmental reading, or a health measurement.              |
-| **Empty**       | Successful monitor request without a usable record.                              | Clean, safe, or no-pollution conditions.                                       |
-| **Unavailable** | Configuration, authorization, network, parsing, rate-limit, or upstream failure. | A zero value, observed result, or empty success.                               |
+| State           | Meaning                                                                          | Must not imply                                                    |
+| --------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Modeled**     | Open-Meteo grid-point estimate for a coordinate.                                 | A physical station, instrument observation, or named monitor.     |
+| **Cached**      | A prior modeled result from browser or HTTP cache.                               | A newly obtained model result.                                    |
+| **Demo**        | Intentionally static product fixture.                                            | Provider data, an environmental reading, or a health measurement. |
+| **Unavailable** | Configuration, authorization, network, parsing, rate-limit, or upstream failure. | A zero value or clean air.                                        |
 
-Cached data keeps its original lineage. Use the supplied observation and
+Cached data keeps its original lineage. Use the supplied model and
 retrieval timestamps to establish age; transport caching does not make an old
-measurement new.
-
-## Official observed monitor data
-
-The observed-monitor path uses the Government of India's
-[Real Time Air Quality Index at Various Locations resource](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations)
-and its
-[Real Time Air Quality Index catalog entry](https://www.data.gov.in/catalog/real-time-air-quality-index).
-Vayu reaches those records through its same-origin `/api/air-monitors` adapter,
-where `DATA_GOV_IN_API_KEY` remains server-side.
-
-CPCB is the institutional context for this monitor data. Its
-[National Ambient Air Quality Standards](https://cpcb.nic.in/upload/NAAQS_2019.pdf)
-are a regulatory reference, not a claim that Vayu computes, validates, or
-certifies compliance. A monitor result describes the reporting monitor and its
-time, not a person's exact outdoor, indoor, or route exposure.
+estimate new.
 
 ## Modeled point and route context
 
 [Open-Meteo's Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
-provides modeled atmospheric PM2.5 for requested coordinates. Vayu uses it as
-separate point context and to fill a route sample only when a fresh nearby CPCB
-PM2.5 observation is unavailable. It is never a monitor, sensor, station, or
-official observation.
+provides modeled atmospheric PM2.5 for requested coordinates. It is Vayu's
+only air source, for single places and for route samples. It is never a monitor,
+sensor, station, or official observation.
 
-A route rating can be observed, modeled, mixed, or unrated. Vayu samples ORS
+A route rating is modeled or unrated. Vayu samples ORS
 road geometry at up to 12 equal-distance points and assigns each point an equal
 share of the aggregate ORS duration. The resulting PM2.5 average approximates
 constant speed; it does not use measured or provider-supplied segment travel
-times. Vayu discloses observed, modeled, and unrated counts and timestamps. This
+times. Vayu discloses modeled and unrated counts and timestamps. This
 is a comparative indicator, not a street-level measurement, exposure estimate,
 or health recommendation.
 
 The route response can also carry an optional versioned `mapData` overlay.
-Version 1 keeps immutable selected evidence at each sample, source identifiers
+Version 1 keeps immutable evidence at each sample, source identifiers
 and timestamps, weighted coverage, uncertainty, expiry, and contiguous road
 segments cut only from the ORS polyline. Segment colors compare sections of the
 selected route: green is its lowest estimated band, orange its higher band,
@@ -81,8 +62,7 @@ value applies at every mapped point.
 
 ## Provider failures and limits
 
-When data.gov.in is empty, Vayu says no usable monitor record was returned. When
-ORS, Open-Meteo, data.gov.in, or an adapter fails, Vayu reports the relevant
+When ORS, Open-Meteo, or an adapter fails, Vayu reports the relevant
 unavailable state rather than inventing a route, measurement, score, or
 recommendation. A model or cached result may appear only with its own lineage.
 

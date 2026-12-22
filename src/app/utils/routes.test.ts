@@ -5,7 +5,6 @@ import {
   formatPm25,
   hasClearRouteWinner,
   selectRecommendedRoute,
-  sourceMixLabel,
 } from './routes';
 
 function route(
@@ -23,16 +22,13 @@ function route(
     distanceKm: 1,
     pollution: {
       pm25,
-      sourceMix: pm25 === null ? 'unrated' : 'observed',
-      confidence: pm25 === null ? 'unrated' : 'high',
+      sourceMix: pm25 === null ? 'unrated' : 'modelled',
+      confidence: pm25 === null ? 'unrated' : 'low',
       sampleCount: 4,
-      observedSampleCount: pm25 === null ? 0 : 4,
-      modelledSampleCount: 0,
+      modelledSampleCount: pm25 === null ? 0 : 4,
       unratedSampleCount: pm25 === null ? 4 : 0,
-      monitorCount: pm25 === null ? 0 : 1,
       timestamps: {
-        observedAt: pm25 === null ? null : '2026-08-13T05:00:00.000Z',
-        modelledAt: null,
+        modelledAt: pm25 === null ? null : '2026-08-13T05:00:00.000Z',
       },
     },
     flags: { cleanest: false, fastest: false, direct: false },
@@ -65,9 +61,7 @@ describe('route presentation helpers', () => {
     expect(hasClearRouteWinner(routes, 'lower-exposure')).toBe(true);
   });
 
-  it('labels unavailable values and source provenance explicitly', () => {
+  it('labels unavailable values explicitly', () => {
     expect(formatPm25(null)).toBe('Air rating unavailable');
-    expect(sourceMixLabel('mixed')).toBe('Observed + modelled');
-    expect(sourceMixLabel('unrated')).toBe('No route air rating');
   });
 });

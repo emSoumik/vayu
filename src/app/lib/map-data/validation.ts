@@ -31,35 +31,15 @@ const coordinate = (value: unknown): boolean =>
 
 function validEvidence(value: unknown): boolean {
   if (!object(value)) return false;
-  const selected = value.selectedSource;
-  if (!['observed', 'modelled', 'unrated'].includes(String(selected)))
-    return false;
-  const observed = value.observed;
-  const modelled = value.modelled;
-  const validObserved =
-    observed === null ||
-    (object(observed) &&
-      observed.kind === 'observed' &&
-      finite(observed.pm25) &&
-      observed.pm25 >= 0 &&
-      timestamp(observed.measuredAt) &&
-      sourceIds(observed.sourceIds));
-  const validModelled =
+  const { modelled } = value;
+  return (
     modelled === null ||
     (object(modelled) &&
       modelled.kind === 'modelled' &&
       finite(modelled.pm25) &&
       modelled.pm25 >= 0 &&
       timestamp(modelled.timestamp) &&
-      sourceIds(modelled.sourceIds));
-  return (
-    validObserved &&
-    validModelled &&
-    (observed !== null
-      ? selected === 'observed'
-      : modelled !== null
-        ? selected === 'modelled'
-        : selected === 'unrated')
+      sourceIds(modelled.sourceIds))
   );
 }
 
@@ -75,25 +55,16 @@ function validSample(value: unknown): boolean {
 }
 
 function validSummary(value: unknown): boolean {
-  if (!object(value) || !object(value.timestamps)) return false;
+  if (!object(value)) return false;
   return (
     (value.estimatedPm25 === null ||
       (finite(value.estimatedPm25) && value.estimatedPm25 >= 0)) &&
-    ['observed', 'modelled', 'mixed', 'unrated'].includes(
-      String(value.sourceMix),
-    ) &&
-    [
-      'sampleCount',
-      'observedSampleCount',
-      'modelledSampleCount',
-      'unratedSampleCount',
-    ].every(
+    ['modelled', 'unrated'].includes(String(value.sourceMix)) &&
+    ['sampleCount', 'modelledSampleCount', 'unratedSampleCount'].every(
       (key) =>
         Number.isInteger(value[key]) && finite(value[key]) && value[key] >= 0,
     ) &&
     sourceIds(value.sourceIds) &&
-    nullableTimestamp(value.timestamps.observedAt) &&
-    nullableTimestamp(value.timestamps.modelledAt) &&
     nullableTimestamp(value.validAt)
   );
 }
@@ -131,24 +102,14 @@ export function isRouteMapData(value: unknown): value is RouteMapData {
     value.algorithmVersion.trim().length > 0 &&
     timestamp(value.generatedAt) &&
     timestamp(value.expiresAt) &&
-    [
-      'totalSamples',
-      'ratedSamples',
-      'observedSamples',
-      'modelledSamples',
-      'unratedSamples',
-    ].every(
+    ['totalSamples', 'ratedSamples', 'unratedSamples'].every(
       (key) =>
         Number.isInteger(coverage[key]) &&
         finite(coverage[key]) &&
         coverage[key] >= 0,
     ) &&
     fraction(coverage.ratedFraction) &&
-    fraction(coverage.observedFraction) &&
-    fraction(coverage.modelledFraction) &&
-    ['high', 'medium', 'low', 'unrated'].includes(
-      String(value.uncertainty.level),
-    ) &&
+    ['low', 'unrated'].includes(String(value.uncertainty.level)) &&
     fraction(value.uncertainty.unratedFraction) &&
     Array.isArray(value.samples) &&
     value.samples.every(validSample) &&
@@ -159,12 +120,9 @@ export function isRouteMapData(value: unknown): value is RouteMapData {
   const segments = value.segments as Array<Record<string, unknown>>;
   const totalSamples = coverage.totalSamples as number;
   const ratedSamples = coverage.ratedSamples as number;
-  const observedSamples = coverage.observedSamples as number;
-  const modelledSamples = coverage.modelledSamples as number;
   const unratedSamples = coverage.unratedSamples as number;
   return (
     totalSamples === samples.length &&
-    ratedSamples === observedSamples + modelledSamples &&
     totalSamples === ratedSamples + unratedSamples &&
     segments.length === Math.max(0, samples.length - 1) &&
     segments.every(
@@ -207,12 +165,8 @@ function sameDerivedMapData(left: RouteMapData, right: RouteMapData): boolean {
     left.uncertainty.unratedFraction !== right.uncertainty.unratedFraction ||
     left.coverage.totalSamples !== right.coverage.totalSamples ||
     left.coverage.ratedSamples !== right.coverage.ratedSamples ||
-    left.coverage.observedSamples !== right.coverage.observedSamples ||
-    left.coverage.modelledSamples !== right.coverage.modelledSamples ||
     left.coverage.unratedSamples !== right.coverage.unratedSamples ||
     left.coverage.ratedFraction !== right.coverage.ratedFraction ||
-    left.coverage.observedFraction !== right.coverage.observedFraction ||
-    left.coverage.modelledFraction !== right.coverage.modelledFraction ||
     left.segments.length !== right.segments.length
   ) {
     return false;
@@ -229,11 +183,8 @@ function sameDerivedMapData(left: RouteMapData, right: RouteMapData): boolean {
       a.summary.estimatedPm25 !== b.summary.estimatedPm25 ||
       a.summary.sourceMix !== b.summary.sourceMix ||
       a.summary.sampleCount !== b.summary.sampleCount ||
-      a.summary.observedSampleCount !== b.summary.observedSampleCount ||
       a.summary.modelledSampleCount !== b.summary.modelledSampleCount ||
       a.summary.unratedSampleCount !== b.summary.unratedSampleCount ||
-      a.summary.timestamps.observedAt !== b.summary.timestamps.observedAt ||
-      a.summary.timestamps.modelledAt !== b.summary.timestamps.modelledAt ||
       a.summary.validAt !== b.summary.validAt ||
       !sameStringArray(a.summary.sourceIds, b.summary.sourceIds) ||
       !sameCoordinates(a.geometry.coordinates, b.geometry.coordinates)

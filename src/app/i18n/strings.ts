@@ -369,14 +369,6 @@ export const STRINGS = {
     en: 'Air quality and PM2.5 for a place come from the Open-Meteo atmospheric model at that point. They are estimates, not a street-level sensor.',
     hi: 'किसी जगह की वायु गुणवत्ता और PM2.5 उस बिंदु पर Open-Meteo वायुमंडलीय मॉडल से आते हैं। ये अनुमान हैं, गली-स्तर का सेंसर नहीं।',
   },
-  yoAbObsH: {
-    en: 'Observed.',
-    hi: 'मापा गया।',
-  },
-  yoAbObsB: {
-    en: 'Only readings labelled Observed come from CPCB monitoring stations, and only near the stations that reported them. Modelled values are never shown as a monitor.',
-    hi: 'सिर्फ़ "मापा गया" लिखी रीडिंग CPCB मॉनिटरिंग स्टेशनों से आती हैं, और सिर्फ़ उन स्टेशनों के पास की। मॉडल अनुमान को कभी मॉनिटर की तरह नहीं दिखाया जाता।',
-  },
   yoAbSampleH: {
     en: 'Sample.',
     hi: 'नमूना।',

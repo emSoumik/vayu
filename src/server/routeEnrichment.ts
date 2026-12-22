@@ -8,14 +8,9 @@ import {
   selectDiverseCandidates,
   type CorridorTileMetrics,
   type MapDataSample,
-  type RouteCoordinate,
   type RouteOption,
-  type RoutePoint,
   type RouteTravelMode,
 } from '../app/lib/routes';
-import type { AirMonitor } from '../app/lib/air/monitors';
-import { getObservedAirMonitors } from '../../functions/api/air-monitors';
-import { haversineKm, isFiniteNumber, nonEmptyString } from './http';
 import {
   clearOpenMeteoGridCache,
   loadModelledCells,
@@ -38,123 +33,12 @@ export interface SelectedCandidate {
   tileMetrics: CorridorTileMetrics | null;
 }
 
-interface FreshMonitor {
-  id: string;
-  latitude: number;
-  longitude: number;
-  pm25: number;
-  measuredAt: string;
-  freshnessWeight: number;
-}
-
-const OBSERVED_RADIUS_KM = 15;
-const OBSERVED_LAT_DELTA = OBSERVED_RADIUS_KM / 111.0;
-const OBSERVED_FRESHNESS_MS = 90 * 60 * 1000;
 const MAX_ROUTE_SAMPLES = 12;
 const MAP_DATA_TTL_MS = 15 * 60 * 1000;
 
 export function clearEnrichmentCache(): void {
   clearOpenMeteoGridCache();
   clearCorridorTileCache();
-}
-
-export async function loadObservedMonitors(
-  center: RoutePoint,
-  signal: AbortSignal,
-  apiKey?: string,
-): Promise<AirMonitor[]> {
-  if (!apiKey) return [];
-  try {
-    return await getObservedAirMonitors({
-      latitude: center.latitude,
-      longitude: center.longitude,
-      radiusKm: 100,
-      apiKey,
-      signal,
-    });
-  } catch {
-    return [];
-  }
-}
-
-function prepareFreshMonitors(
-  monitors: readonly AirMonitor[],
-  now: number,
-): FreshMonitor[] {
-  const fresh: FreshMonitor[] = [];
-  for (const monitor of monitors) {
-    if (monitor.stale) continue;
-    const measurement = monitor.pollutants['PM2.5'] ?? monitor.pollutants.pm2_5;
-    const measuredAt = monitor.measuredAt;
-    if (
-      !measurement ||
-      !isFiniteNumber(measurement.concentration) ||
-      measurement.concentration < 0 ||
-      !nonEmptyString(measuredAt)
-    ) {
-      continue;
-    }
-    const measuredAtMs = Date.parse(measuredAt);
-    const ageMs = now - measuredAtMs;
-    if (
-      !Number.isFinite(measuredAtMs) ||
-      ageMs < 0 ||
-      ageMs > OBSERVED_FRESHNESS_MS
-    ) {
-      continue;
-    }
-    fresh.push({
-      id: monitor.id,
-      latitude: monitor.latitude,
-      longitude: monitor.longitude,
-      pm25: measurement.concentration,
-      measuredAt,
-      freshnessWeight: 1 / (1 + ageMs / 3_600_000 / 3),
-    });
-  }
-  return fresh;
-}
-
-function observedFor(
-  point: RouteCoordinate,
-  monitors: readonly FreshMonitor[],
-): { pm25: number; measuredAt: string; monitorIds: string[] } | null {
-  if (monitors.length === 0) return null;
-  const lngDelta =
-    OBSERVED_RADIUS_KM /
-    (111.32 * Math.max(0.01, Math.cos((point[1] * Math.PI) / 180)));
-  let totalWeight = 0;
-  let weightedPm25 = 0;
-  let newestMeasuredAt = '';
-  const monitorIds: string[] = [];
-
-  for (const monitor of monitors) {
-    if (
-      Math.abs(monitor.latitude - point[1]) > OBSERVED_LAT_DELTA ||
-      Math.abs(monitor.longitude - point[0]) > lngDelta
-    ) {
-      continue;
-    }
-    const distance = haversineKm(
-      point[1],
-      point[0],
-      monitor.latitude,
-      monitor.longitude,
-    );
-    if (distance > OBSERVED_RADIUS_KM) continue;
-    const weight = (1 / (1 + distance) ** 2) * monitor.freshnessWeight;
-    totalWeight += weight;
-    weightedPm25 += monitor.pm25 * weight;
-    if (monitor.measuredAt > newestMeasuredAt)
-      newestMeasuredAt = monitor.measuredAt;
-    monitorIds.push(monitor.id);
-  }
-  if (totalWeight <= 0 || monitorIds.length === 0) return null;
-  return {
-    pm25: weightedPm25 / totalWeight,
-    measuredAt: newestMeasuredAt,
-    monitorIds,
-  };
 }
 
 function sampleTilesFor(
@@ -243,11 +127,9 @@ function baseRouteOption(candidate: RouteCandidate): RouteOption {
       sourceMix: 'unrated',
       confidence: 'unrated',
       sampleCount: 0,
-      observedSampleCount: 0,
       modelledSampleCount: 0,
       unratedSampleCount: 0,
-      monitorCount: 0,
-      timestamps: { observedAt: null, modelledAt: null },
+      timestamps: { modelledAt: null },
     },
     flags: { cleanest: false, fastest: false, direct: false },
     visualRole: 'unrated',
@@ -259,7 +141,6 @@ export async function enrichCandidates(
   selected: readonly SelectedCandidate[],
   mode: RouteTravelMode,
   signal: AbortSignal,
-  monitorsPromise: Promise<AirMonitor[]>,
   prefetchedOpenMeteo?: ReadonlyMap<string, OpenMeteoCell | null>,
 ): Promise<RouteOption[]> {
   const samples = selected.map(({ candidate }) =>
@@ -268,13 +149,13 @@ export async function enrichCandidates(
   const allPoints = samples.flatMap((routeSamples) =>
     routeSamples.map((sample) => sample.coordinate),
   );
-  const [monitors, modelledCells] = await Promise.all([
-    monitorsPromise,
-    loadModelledCells(allPoints, signal, prefetchedOpenMeteo),
-  ]);
+  const modelledCells = await loadModelledCells(
+    allPoints,
+    signal,
+    prefetchedOpenMeteo,
+  );
 
   const now = Date.now();
-  const freshMonitors = prepareFreshMonitors(monitors, now);
   const generatedAtIso = new Date(now).toISOString();
   const expiresAt = new Date(now + MAP_DATA_TTL_MS).toISOString();
 
@@ -284,36 +165,21 @@ export async function enrichCandidates(
     const routeSamples = samples[routeIndex];
     const routeCells: Array<OpenMeteoCell | null> = [];
     const sampleInputs = routeSamples.map((sample) => {
-      const observed = observedFor(sample.coordinate, freshMonitors);
       const cell = modelledCells[modelIndex++] ?? null;
       routeCells.push(cell);
       return {
         weight: route.durationSeconds * sample.weight,
-        observed,
         modelled: cell ? { pm25: cell.pm25, timestamp: cell.timestamp } : null,
       };
     });
     const pollution = scoreRoutePollution(sampleInputs);
     const mapSamples: MapDataSample[] = routeSamples.map((sample, index) => {
-      const { observed, modelled: model } = sampleInputs[index];
+      const { modelled: model } = sampleInputs[index];
       return {
         coordinate: sample.coordinate,
         progress: sample.progress,
         weight: sample.weight,
         evidence: {
-          selectedSource: observed
-            ? 'observed'
-            : model
-              ? 'modelled'
-              : 'unrated',
-          observed: observed
-            ? {
-                kind: 'observed',
-                pm25: observed.pm25,
-                measuredAt: observed.measuredAt,
-                sourceIds: observed.monitorIds,
-              }
-            : null,
           modelled: model
             ? {
                 kind: 'modelled',

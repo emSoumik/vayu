@@ -94,7 +94,7 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     if (retryPause) setRetryPause(false);
   }, [retryPause]);
 
-  // Routes rate air along the road with India-only monitors: a trip with an end elsewhere is not requested.
+  // Routes cover India only: a trip with an end elsewhere is not requested.
   const coverageGap = useMemo(
     () => routeCoverageGap(origin, destination),
     [origin, destination],

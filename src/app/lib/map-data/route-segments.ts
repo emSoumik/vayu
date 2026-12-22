@@ -5,7 +5,6 @@ import type {
   MapDataSegment,
   MapDataSegmentRating,
   MapDataSegmentSummary,
-  MapDataSourceMix,
   RouteMapData,
 } from './types';
 
@@ -173,15 +172,6 @@ function routeSliceWithCursor(
   return coordinates;
 }
 
-function selectedPm25(sample: MapDataSample): number | null {
-  const evidence = sample.evidence;
-  if (evidence.selectedSource === 'observed')
-    return evidence.observed?.pm25 ?? null;
-  if (evidence.selectedSource === 'modelled')
-    return evidence.modelled?.pm25 ?? null;
-  return null;
-}
-
 function ratingForSegments(
   values: readonly (number | null)[],
 ): MapDataSegmentRating[] {
@@ -202,103 +192,48 @@ function ratingForSegments(
   });
 }
 
-function newestTimestamp(timestamps: readonly string[]): string | null {
-  return timestamps.length === 0
-    ? null
-    : timestamps.reduce((newest, timestamp) =>
-        timestamp > newest ? timestamp : newest,
-      );
-}
-
 function segmentSummary(
   samples: readonly MapDataSample[],
   estimatedPm25: number | null,
 ): MapDataSegmentSummary {
-  let observedSampleCount = 0;
   let modelledSampleCount = 0;
-  let unratedSampleCount = 0;
+  let validAt: string | null = null;
   const sourceIds = new Set<string>();
-  const observedTimestamps: string[] = [];
-  const modelledTimestamps: string[] = [];
-  for (const sample of samples) {
-    const evidence = sample.evidence;
-    if (evidence.selectedSource === 'observed' && evidence.observed) {
-      observedSampleCount += 1;
-      evidence.observed.sourceIds.forEach((sourceId) =>
-        sourceIds.add(sourceId),
-      );
-      observedTimestamps.push(evidence.observed.measuredAt);
-    } else if (evidence.selectedSource === 'modelled' && evidence.modelled) {
-      modelledSampleCount += 1;
-      evidence.modelled.sourceIds.forEach((sourceId) =>
-        sourceIds.add(sourceId),
-      );
-      modelledTimestamps.push(evidence.modelled.timestamp);
-    } else {
-      unratedSampleCount += 1;
-    }
+  for (const { evidence } of samples) {
+    if (!evidence.modelled) continue;
+    modelledSampleCount += 1;
+    evidence.modelled.sourceIds.forEach((sourceId) => sourceIds.add(sourceId));
+    if (validAt === null || evidence.modelled.timestamp > validAt)
+      validAt = evidence.modelled.timestamp;
   }
-  const sourceMix: MapDataSourceMix =
-    observedSampleCount > 0 && modelledSampleCount > 0
-      ? 'mixed'
-      : observedSampleCount > 0
-        ? 'observed'
-        : modelledSampleCount > 0
-          ? 'modelled'
-          : 'unrated';
-  const timestamps = {
-    observedAt: newestTimestamp(observedTimestamps),
-    modelledAt: newestTimestamp(modelledTimestamps),
-  };
   return {
     estimatedPm25,
-    sourceMix,
+    sourceMix: modelledSampleCount > 0 ? 'modelled' : 'unrated',
     sampleCount: samples.length,
-    observedSampleCount,
     modelledSampleCount,
-    unratedSampleCount,
+    unratedSampleCount: samples.length - modelledSampleCount,
     sourceIds: [...sourceIds].sort(),
-    timestamps,
-    validAt: newestTimestamp(
-      [timestamps.observedAt, timestamps.modelledAt].filter(
-        (timestamp): timestamp is string => timestamp !== null,
-      ),
-    ),
+    validAt,
   };
 }
 
 function coverageFor(samples: readonly MapDataSample[]): MapDataCoverage {
-  let observedSamples = 0;
-  let modelledSamples = 0;
-  let unratedSamples = 0;
+  let ratedSamples = 0;
   let totalWeight = 0;
-  let observedWeight = 0;
-  let modelledWeight = 0;
+  let ratedWeight = 0;
   for (const sample of samples) {
     const weight =
       Number.isFinite(sample.weight) && sample.weight > 0 ? sample.weight : 0;
     totalWeight += weight;
-    if (sample.evidence.selectedSource === 'observed') {
-      observedSamples += 1;
-      observedWeight += weight;
-    } else if (sample.evidence.selectedSource === 'modelled') {
-      modelledSamples += 1;
-      modelledWeight += weight;
-    } else {
-      unratedSamples += 1;
-    }
+    if (!sample.evidence.modelled) continue;
+    ratedSamples += 1;
+    ratedWeight += weight;
   }
-  const fraction = (weight: number) =>
-    totalWeight === 0 ? 0 : weight / totalWeight;
   return {
     totalSamples: samples.length,
-    ratedSamples: observedSamples + modelledSamples,
-    observedSamples,
-    modelledSamples,
-    unratedSamples,
-    ratedFraction: fraction(observedWeight + modelledWeight),
-    observedFraction: fraction(observedWeight),
-    modelledFraction: fraction(modelledWeight),
+    ratedSamples,
+    unratedSamples: samples.length - ratedSamples,
+    ratedFraction: totalWeight === 0 ? 0 : ratedWeight / totalWeight,
   };
 }
 
@@ -310,15 +245,6 @@ export function freezeRouteMapData(data: RouteMapData): RouteMapData {
         ...sample,
         coordinate: Object.freeze([...sample.coordinate]) as MapDataCoordinate,
         evidence: Object.freeze({
-          ...sample.evidence,
-          observed: sample.evidence.observed
-            ? Object.freeze({
-                ...sample.evidence.observed,
-                sourceIds: Object.freeze([
-                  ...sample.evidence.observed.sourceIds,
-                ]),
-              })
-            : null,
           modelled: sample.evidence.modelled
             ? Object.freeze({
                 ...sample.evidence.modelled,
@@ -347,7 +273,6 @@ export function freezeRouteMapData(data: RouteMapData): RouteMapData {
         summary: Object.freeze({
           ...segment.summary,
           sourceIds: Object.freeze([...segment.summary.sourceIds]),
-          timestamps: Object.freeze({ ...segment.summary.timestamps }),
         }),
       }),
     ),
@@ -370,11 +295,6 @@ export function buildRouteMapData(
     ...sample,
     coordinate: copyCoordinate(sample.coordinate),
     evidence: {
-      ...sample.evidence,
-      observed: sample.evidence.observed && {
-        ...sample.evidence.observed,
-        sourceIds: [...sample.evidence.observed.sourceIds],
-      },
       modelled: sample.evidence.modelled && {
         ...sample.evidence.modelled,
         sourceIds: [...sample.evidence.modelled.sourceIds],
@@ -384,8 +304,8 @@ export function buildRouteMapData(
   const coverage = coverageFor(samples);
   const { cumulative, total } = precomputed ?? routeDistances(input.geometry);
   const rawValues = samples.slice(1).map((sample, index) => {
-    const previous = selectedPm25(samples[index]);
-    const current = selectedPm25(sample);
+    const previous = samples[index].evidence.modelled?.pm25 ?? null;
+    const current = sample.evidence.modelled?.pm25 ?? null;
     // A full segment is rated only when both bounding samples have evidence.
     // One known endpoint must not paint an otherwise unsupported road slice.
     return previous === null || current === null

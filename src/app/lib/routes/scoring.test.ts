@@ -20,16 +20,13 @@ const option = (
   distanceKm: distanceMeters / 1000,
   pollution: {
     pm25,
-    sourceMix: pm25 === null ? 'unrated' : 'observed',
-    confidence: pm25 === null ? 'unrated' : 'high',
+    sourceMix: pm25 === null ? 'unrated' : 'modelled',
+    confidence: pm25 === null ? 'unrated' : 'low',
     sampleCount: pm25 === null ? 0 : 1,
-    observedSampleCount: pm25 === null ? 0 : 1,
-    modelledSampleCount: 0,
+    modelledSampleCount: pm25 === null ? 0 : 1,
     unratedSampleCount: 0,
-    monitorCount: pm25 === null ? 0 : 1,
     timestamps: {
-      observedAt: pm25 === null ? null : '2026-08-13T10:00:00.000Z',
-      modelledAt: null,
+      modelledAt: pm25 === null ? null : '2026-08-13T10:00:00.000Z',
     },
   },
   flags: { cleanest: false, fastest: false, direct: false },
@@ -38,92 +35,52 @@ const option = (
 });
 
 describe('route pollution scoring', () => {
-  it('time-weights PM2.5 and prefers a fresh observed reading to a model value', () => {
+  it('time-weights modelled PM2.5 and keeps it low confidence', () => {
     expect(
       scoreRoutePollution([
         {
           weight: 60,
-          observed: { pm25: 10, measuredAt: '2026-08-13T09:00:00.000Z' },
-          modelled: { pm25: 99, timestamp: '2026-08-13T10:00:00.000Z' },
+          modelled: { pm25: 10, timestamp: '2026-08-13T09:00:00.000Z' },
         },
         {
           weight: 120,
           modelled: { pm25: 40, timestamp: '2026-08-13T10:00:00.000Z' },
         },
       ]),
-    ).toMatchObject({
+    ).toEqual({
       pm25: 30,
-      sourceMix: 'mixed',
-      observedSampleCount: 1,
-      modelledSampleCount: 1,
-      timestamps: {
-        observedAt: '2026-08-13T09:00:00.000Z',
-        modelledAt: '2026-08-13T10:00:00.000Z',
-      },
+      sourceMix: 'modelled',
+      confidence: 'low',
+      sampleCount: 2,
+      modelledSampleCount: 2,
+      unratedSampleCount: 0,
+      timestamps: { modelledAt: '2026-08-13T10:00:00.000Z' },
     });
   });
 
   it('keeps missing data explicitly unrated', () => {
-    expect(
-      scoreRoutePollution([{ observed: null, modelled: null }]),
-    ).toMatchObject({
-      pm25: null,
-      sourceMix: 'unrated',
-      confidence: 'unrated',
+    const unrated = { pm25: null, sourceMix: 'unrated', confidence: 'unrated' };
+    expect(scoreRoutePollution([])).toMatchObject(unrated);
+    expect(scoreRoutePollution([{ modelled: null }])).toMatchObject({
+      ...unrated,
       unratedSampleCount: 1,
-      monitorCount: 0,
-    });
-  });
-
-  it('keeps a fully modelled route low confidence and permits high confidence for observed-led mixed coverage', () => {
-    expect(
-      scoreRoutePollution([
-        { modelled: { pm25: 30, timestamp: '2026-08-13T10:00:00.000Z' } },
-        { modelled: { pm25: 32, timestamp: '2026-08-13T10:00:00.000Z' } },
-      ]),
-    ).toMatchObject({ sourceMix: 'modelled', confidence: 'low' });
-
-    expect(
-      scoreRoutePollution([
-        {
-          weight: 8,
-          observed: {
-            pm25: 18,
-            measuredAt: '2026-08-13T10:00:00.000Z',
-            monitorIds: ['cpcb-a', 'cpcb-b'],
-          },
-        },
-        {
-          weight: 1,
-          modelled: { pm25: 28, timestamp: '2026-08-13T10:00:00.000Z' },
-        },
-      ]),
-    ).toMatchObject({
-      sourceMix: 'mixed',
-      confidence: 'high',
-      monitorCount: 2,
     });
   });
 
   it('leaves insufficient route-time coverage unrated instead of giving a sparse green score', () => {
     const score = scoreRoutePollution(
-      Array.from({ length: 12 }, (_, index) =>
-        index === 0
-          ? {
-              observed: {
-                pm25: 8,
-                measuredAt: '2026-08-13T10:00:00.000Z',
-                monitorIds: ['cpcb-a'],
-              },
-            }
-          : { observed: null, modelled: null },
-      ),
+      Array.from({ length: 12 }, (_, index) => ({
+        modelled:
+          index === 0
+            ? { pm25: 8, timestamp: '2026-08-13T10:00:00.000Z' }
+            : null,
+      })),
     );
     expect(score).toMatchObject({
       pm25: null,
       sourceMix: 'unrated',
       confidence: 'unrated',
-      monitorCount: 1,
+      modelledSampleCount: 1,
     });
   });
 

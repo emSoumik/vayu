@@ -34,7 +34,7 @@ export type SearchKey =
 
 export type RoutesCoverageKey = 'title' | 'body';
 
-/** Shown on the Routes tab when an end of the trip is outside India (routes rate air with Indian monitors only). */
+/** Shown on the Routes tab when an end of the trip is outside India. */
 export const ROUTES_COVERAGE_COPY: CopyTable<RoutesCoverageKey> = {
   title: {
     en: 'Routes cover Indian cities for now',

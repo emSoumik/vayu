@@ -26,8 +26,6 @@ describe('watch handoff', () => {
       pm25: 31.4,
       durationMinutes: 28.4,
       distanceKm: 6.94,
-      mix: 'mixed',
-      confidence: 'high',
     });
     expect(buildWatchHandoff(route, origin, destination, now)).toEqual({
       routeId: 'r1',
@@ -35,8 +33,8 @@ describe('watch handoff', () => {
       durationMinutes: 28,
       distanceKm: 6.9,
       pm25: 31.4,
-      sourceMix: 'mixed',
-      confidence: 'high',
+      sourceMix: 'modelled',
+      confidence: 'low',
       origin,
       destination,
       sentAt: '2026-11-13T06:30:00.000Z',

@@ -10,13 +10,13 @@ Creator: [Soumik](https://soumik.design/) · Production URL: [https://vayu.soumi
 Vayu is a calm, mobile-first React and Vite progressive web app (installable PWA). It presents current US AQI on a sky reflecting air quality across three home themes (**Calm**, **Bloom**, and **Horizon**), an interactive 24-hour dial, a 3-day air curve, a 7-day trend, and walking or cycling road routes ranked by rated PM2.5 and corridor environment.
 
 ### Where does Vayu get its air quality data?
-Observed monitor readings come from the Government of India `data.gov.in` real-time AQI resource (CPCB context) via the server-side `/api/air-monitors` adapter. Modeled point readings, hourly/7-day trends, and fallback route PM2.5 samples come from Open-Meteo's Air Quality API. Road geometry comes from OpenRouteService via `/api/routes`, and place search comes from Photon (OpenStreetMap) via `/api/places` and `/api/reverse`.
+Point readings, hourly/7-day trends, and route PM2.5 samples are model estimates from Open-Meteo's Air Quality API. Vayu does not use physical monitor readings. Road geometry comes from OpenRouteService via `/api/routes`, and place search comes from Photon (OpenStreetMap) via `/api/places` and `/api/reverse`.
 
 ### How does Vayu rank cleaner routes?
 Vayu supports **walking** (`walk`) and **cycling** (`cycle`) routes only:
 - OpenRouteService returns up to 3 real road alternatives for the selected mode.
 - Vayu takes up to 12 equal-distance samples along each polyline.
-- A fresh CPCB monitor within 15 km takes precedence at a sample; Open-Meteo modeled PM2.5 fills gaps; otherwise the sample remains unrated.
+- Each sample uses Open-Meteo modeled PM2.5; a sample without a value remains unrated, and a route needs values for at least 60% of its weight to be rated.
 - Each sample receives an equal share of the aggregate route duration (a constant-speed approximation, not live segment traffic times).
 - **Corridor environment enrichment**: routes are also analyzed for parks and green cover, tree canopy, waterfront proximity, quiet paths vs arterial highways, unpaved dust, uphill ascent/grade, and NO₂/O₃/UV context, yielding a `0.78–1.28` corridor exposure factor and corridor-adjusted PM2.5 estimate.
 - "Cleanest" refers only to the lowest rated returned alternative for that query, never a guarantee of road safety, legality, or personal health benefit.
@@ -42,22 +42,18 @@ Clearing site data in browser settings or using **Clear data** in the You tab de
 ### What leaves the device when I use live features?
 - **Cloudflare Pages**: hosts the app and runs same-origin `/api/*` adapters.
 - **OpenRouteService**: receives route origin, destination, travel mode (`walk` or `cycle`), and alternatives server-to-server.
-- **data.gov.in / CPCB**: supplies official monitor records server-to-server; the API key stays strictly server-side.
 - **Open-Meteo**: receives coordinates for modeled PM2.5, air-quality context, and forecasts.
 - **Photon (komoot)**: receives search queries and a ranking point rounded to 2 decimals server-side.
 - **CARTO & OpenStreetMap**: serve basemap styles and tiles for the viewed map area.
 
 ### How are API keys protected?
-`OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` are Cloudflare Pages server-side secrets. They are never bundled in client code, `VITE_*` variables, or browser storage.
+`OPENROUTESERVICE_API_KEY` is a Cloudflare Pages server-side secret. It is never bundled in client code, `VITE_*` variables, or browser storage.
 
 ## Evidence taxonomy
 
-- **Observed**: Usable CPCB / `data.gov.in` monitor record with station and timestamp lineage.
 - **Modeled**: Open-Meteo coordinate-based grid estimate. Never presented as a physical sensor or station.
-- **Mixed**: Route rating combining both observed monitor samples and modeled samples.
-- **Cached**: Prior browser or HTTP cached result preserving its original observed or modeled lineage.
+- **Cached**: Prior browser or HTTP cached result that keeps its original model time.
 - **Demo**: Static illustrative fixture, never live environmental data.
-- **Empty**: Successful monitor request that returned no usable record. Never means clean air.
 - **Unavailable**: Upstream failure, timeout, rate limit, or missing secret. Never displayed as zero or clean air.
 
 ## Architecture & app sections
@@ -75,8 +71,7 @@ Clearing site data in browser settings or using **Clear data** in the You tab de
 
 All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origin checks, method checks, small body limits, and per-IP rate budgets) and are **not** a public third-party API:
 
-- `POST /api/routes`: OpenRouteService walking/cycling route fetching, CPCB/Open-Meteo PM2.5 rating, and corridor environment enrichment.
-- `GET /api/air-monitors`: Official CPCB / `data.gov.in` real-time station monitor records.
+- `POST /api/routes`: OpenRouteService walking/cycling route fetching, Open-Meteo PM2.5 rating, and corridor environment enrichment.
 - `GET /api/places`: Photon geocoding proxy with intent parsing and proximity ranking.
 - `GET /api/reverse`: Reverse-locality naming proxy via Photon.
 - `POST /api/translate`: Edge translation endpoint for downloadable language packs (isolate LRU cache → Workers AI `@cf/meta/m2m100-1.2b` → optional LibreTranslate → MyMemory fallback).
@@ -91,8 +86,6 @@ All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origi
 
 ## Attributions
 
-- [data.gov.in real-time AQI](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations)
-- [CPCB NAAQS 2019](https://cpcb.nic.in/upload/NAAQS_2019.pdf)
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
 - [OpenRouteService](https://openrouteservice.org/)
 - [Photon by komoot](https://photon.komoot.io/)

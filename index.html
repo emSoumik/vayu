@@ -135,7 +135,7 @@
                 "name": "Where does Vayu get its air quality data?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Observed monitor records come from India's data.gov.in real-time AQI resource (CPCB context) when fresh and nearby. Open-Meteo supplies modeled coordinate-based PM2.5 context and fallback route samples."
+                  "text": "Every air value is a model estimate from Open-Meteo for the chosen coordinates, not a reading from a physical monitor. Roads come from OpenRouteService."
                 }
               },
               {
@@ -143,7 +143,7 @@
                 "name": "How does Vayu rank cleaner routes?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Vayu samples up to 12 equal-distance points along each OpenRouteService road alternative. Fresh CPCB monitors within 15 km take precedence; Open-Meteo modeled PM2.5 fills gaps. Cleanest means the lowest rated returned alternative only."
+                  "text": "Vayu samples up to 12 equal-distance points along each OpenRouteService road alternative. Each point uses Open-Meteo modeled PM2.5, and a route with too few values stays unrated. Cleanest means the lowest rated returned alternative only."
                 }
               },
               {
