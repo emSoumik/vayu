@@ -7,13 +7,13 @@ describe('storage helpers', () => {
   });
 
   it('writes and reads persisted string values', () => {
-    writeStorage(STORAGE_KEYS.language, 'kannada');
+    writeStorage(STORAGE_KEYS.language, 'english');
 
     const value = readStorage(STORAGE_KEYS.language, 'hindi', (stored) =>
-      stored === 'kannada' ? 'kannada' : 'hindi',
+      stored === 'english' ? 'english' : 'hindi',
     );
 
-    expect(value).toBe('kannada');
+    expect(value).toBe('english');
   });
 
   it('survives disabled browser storage and reports failed writes', () => {

@@ -118,17 +118,13 @@ export interface ComfortBand {
   hue: Hue;
   en: string;
   hi: string;
-  kn: string;
 }
 
 export function comfortBand(score: number): ComfortBand {
-  if (score >= 80)
-    return { hue: 'green', en: 'Clear', hi: 'साफ़ हवा', kn: 'ಸ್ವಚ್ಛ ಗಾಳಿ' };
-  if (score >= 60)
-    return { hue: 'yellow', en: 'Fair', hi: 'ठीक-ठाक', kn: 'ಸಾಧಾರಣ' };
-  if (score >= 40)
-    return { hue: 'orange', en: 'Heavy', hi: 'भारी हवा', kn: 'ಭಾರವಾದ ಗಾಳಿ' };
-  return { hue: 'red', en: 'Poor', hi: 'खराब हवा', kn: 'ಕೆಟ್ಟ ಗಾಳಿ' };
+  if (score >= 80) return { hue: 'green', en: 'Clear', hi: 'साफ़ हवा' };
+  if (score >= 60) return { hue: 'yellow', en: 'Fair', hi: 'ठीक-ठाक' };
+  if (score >= 40) return { hue: 'orange', en: 'Heavy', hi: 'भारी हवा' };
+  return { hue: 'red', en: 'Poor', hi: 'खराब हवा' };
 }
 
 /** Score for a single mean AQI: `100 - AQI / 2`, clamped to 0-100. */

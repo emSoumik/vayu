@@ -345,7 +345,7 @@ function optionsKey(options: Intl.DateTimeFormatOptions): string {
   return `${options.year ?? ''}|${options.month ?? ''}|${options.day ?? ''}|${options.weekday ?? ''}|${options.hour ?? ''}|${options.minute ?? ''}|${options.second ?? ''}|${options.dayPeriod ?? ''}|${options.timeZoneName ?? ''}|${options.dateStyle ?? ''}|${options.timeStyle ?? ''}|${options.hour12 ?? ''}|${options.hourCycle ?? ''}`;
 }
 
-/** Formats an instant in the place's zone, in the app language (en-IN / hi-IN / kn-IN). */
+/** Formats an instant in the place's zone, in the app language (en-IN / hi-IN). */
 export function formatInZone(
   epoch: number,
   timeZone: string,

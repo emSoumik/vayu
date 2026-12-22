@@ -14,16 +14,9 @@ describe('i18n strings', () => {
     }
   });
 
-  it('keeps English free of Devanagari and Kannada', () => {
+  it('keeps English free of Devanagari', () => {
     for (const [key, copy] of entries) {
-      expect(copy.en, key).not.toMatch(/[\u0900-\u097F\u0C80-\u0CFF]/);
-    }
-  });
-
-  it('keeps Hindi and Kannada free of the other scripts', () => {
-    for (const [key, copy] of entries) {
-      expect(copy.hi, key).not.toMatch(/[\u0C80-\u0CFF]/);
-      expect(copy.kn, key).not.toMatch(/[\u0900-\u097F]/);
+      expect(copy.en, key).not.toMatch(/[\u0900-\u097F]/);
     }
   });
 
@@ -32,7 +25,7 @@ describe('i18n strings', () => {
       'Good morning, Asha',
     );
     expect(translate('hi', 'greetMorning', { name: 'Asha' })).toContain('Asha');
-    expect(translate('kn', 'v3RtCount', {})).toContain('{count}');
+    expect(translate('hi', 'rtCount', {})).toContain('{count}');
   });
 });
 
@@ -41,10 +34,11 @@ describe('language storage migration', () => {
 
   it('maps legacy values', () => {
     expect(normalizeLang('hindi')).toBe('hi');
-    expect(normalizeLang('kannada')).toBe('kn');
     expect(normalizeLang('hi')).toBe('hi');
     expect(normalizeLang('junk')).toBe('en');
-    window.localStorage.setItem(STORAGE_KEYS.language, 'kannada');
-    expect(readStorage(STORAGE_KEYS.language, 'en', normalizeLang)).toBe('kn');
+    // A saved language the app no longer has falls back to English.
+    expect(normalizeLang('kn')).toBe('en');
+    window.localStorage.setItem(STORAGE_KEYS.language, 'hindi');
+    expect(readStorage(STORAGE_KEYS.language, 'en', normalizeLang)).toBe('hi');
   });
 });

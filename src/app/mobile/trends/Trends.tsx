@@ -441,12 +441,12 @@ const s_hero = (a: (k: LedgerKey) => string, avg: number | null) =>
   a(heroKey(avg));
 
 const BEST_FACTS = {
-  avg: { en: 'Average AQI', hi: 'औसत AQI', kn: 'ಸರಾಸರಿ AQI' },
-  length: { en: 'Length', hi: 'अवधि', kn: 'ಅವಧಿ' },
-  hours: { en: '{n} hr', hi: '{n} घंटे', kn: '{n} ಗಂ' },
-  edge: { en: 'Below the peak', hi: 'उच्चतम से कम', kn: 'ಗರಿಷ್ಠಕ್ಕಿಂತ ಕಡಿಮೆ' },
-  edgeN: { en: '{n} points', hi: '{n} अंक', kn: '{n} ಅಂಕ' },
-  tomorrow: { en: 'Tomorrow', hi: 'कल', kn: 'ನಾಳೆ' },
+  avg: { en: 'Average AQI', hi: 'औसत AQI' },
+  length: { en: 'Length', hi: 'अवधि' },
+  hours: { en: '{n} hr', hi: '{n} घंटे' },
+  edge: { en: 'Below the peak', hi: 'उच्चतम से कम' },
+  edgeN: { en: '{n} points', hi: '{n} अंक' },
+  tomorrow: { en: 'Tomorrow', hi: 'कल' },
 } satisfies CopyTable<string>;
 
 /** The cleanest two hours of tomorrow in the place's zone (both hours rated), or null. */
@@ -946,7 +946,7 @@ function Week({
                   color: COLORS.ink2,
                 }}
               >
-                {s('v3TrToday')}
+                {s('trToday')}
               </motion.span>
             )}
           </AnimatePresence>
@@ -981,7 +981,7 @@ function Week({
           }}
         >
           <div>
-            <div style={small}>{s('v3TrMean')}</div>
+            <div style={small}>{s('trMean')}</div>
             <div
               style={{
                 ...displayStyle(lang, 28, 600),
@@ -994,7 +994,7 @@ function Week({
           </div>
           <div>
             <div style={small}>
-              {s('v3TrMax')}
+              {s('trMax')}
               {d.maxAqi != null && d.peakHour != null
                 ? ' · ' + hourName(lang, d.peakHour)
                 : ''}

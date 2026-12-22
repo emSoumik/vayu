@@ -167,12 +167,12 @@ describe('windowTimes', () => {
     });
   });
 
-  it('uses the 24 h clock in Hindi and Kannada', () => {
+  it('uses the 24 h clock in Hindi', () => {
     expect(windowTimes(at(19), at(21), TZ, 'hi')).toEqual({
       a: '19:00',
       b: '21:00',
     });
-    expect(windowTimes(at(23), at(25), TZ, 'kn')).toEqual({
+    expect(windowTimes(at(23), at(25), TZ, 'hi')).toEqual({
       a: '23:00',
       b: '01:00',
     });
@@ -185,7 +185,7 @@ describe('windowTimes', () => {
       windowTimes(from, from + 2 * HOUR_MS, 'America/Los_Angeles', 'en'),
     ).toEqual({ a: '7', b: '9 pm' });
     expect(
-      windowTimes(from, from + 2 * HOUR_MS, 'America/Los_Angeles', 'kn'),
+      windowTimes(from, from + 2 * HOUR_MS, 'America/Los_Angeles', 'hi'),
     ).toEqual({ a: '19:00', b: '21:00' });
   });
 });

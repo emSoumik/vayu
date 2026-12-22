@@ -11,7 +11,7 @@ export const plotHeight = (H: number) => H + AXIS_GAP + AXIS_H;
 export const DEFAULT_PLOT_H = 176;
 
 /** The hold hint shows under the plot until the first successful hold (remembered on this device). */
-const HOLD_KEY = 'vayu.v3.chartHold';
+const HOLD_KEY = 'vayu.chartHold';
 
 export const holdHintSeen = (): boolean => {
   try {

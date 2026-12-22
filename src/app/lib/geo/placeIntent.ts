@@ -24,7 +24,7 @@ export type IntentId =
 
 export interface PlaceIntent {
   id: IntentId;
-  /** Phrases that name the category, English first, then Hindi and Kannada. Matched as whole words; a trailing English "s" is ignored. */
+  /** Phrases that name the category, English first, then Hindi. Matched as whole words; a trailing English "s" is ignored. */
   words: string[];
   /** Photon osm_tag filters (key:value) for a "nearest of this kind" lookup. */
   tags: string[];
@@ -55,9 +55,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'tube station',
       'मेट्रो',
       'मेट्रो स्टेशन',
-      'ಮೆಟ್ರೋ',
-      'ಮೆಟ್ರೊ',
-      'ಮೆಟ್ರೋ ನಿಲ್ದಾಣ',
       '地下鉄',
       '地下鉄駅',
       '地铁',
@@ -85,10 +82,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'रेलवे स्टेशन',
       'स्टेशन',
       'ट्रेन',
-      'ರೈಲು',
-      'ರೈಲು ನಿಲ್ದಾಣ',
-      'ರೈಲ್ವೆ ನಿಲ್ದಾಣ',
-      'ನಿಲ್ದಾಣ',
       '駅',
       '鉄道',
       '電車',
@@ -111,9 +104,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'bus shelter',
       'बस',
       'बस स्टॉप',
-      'ಬಸ್',
-      'ಬಸ್ ನಿಲುಗಡೆ',
-      'ಬಸ್ ಸ್ಟಾಪ್',
       'バス停',
       'バス',
       '公交站',
@@ -134,8 +124,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'bus terminal',
       'बस अड्डा',
       'बस स्टैंड',
-      'ಬಸ್ ನಿಲ್ದಾಣ',
-      'ಬಸ್ ಸ್ಟ್ಯಾಂಡ್',
       'バスターミナル',
       '汽车站',
       'பேருந்து நிலையம்',
@@ -152,7 +140,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'aerodrome',
       'हवाई अड्डा',
       'एयरपोर्ट',
-      'ವಿಮಾನ ನಿಲ್ದಾಣ',
       '空港',
       '机场',
       'விமான நிலையம்',
@@ -174,8 +161,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'coffee shop',
       'कैफे',
       'कॉफी',
-      'ಕಾಫಿ',
-      'ಕೆಫೆ',
       'カフェ',
       '喫茶店',
       'コーヒー',
@@ -197,8 +182,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'रेस्टोरेंट',
       'रेस्तरां',
       'खाना',
-      'ರೆಸ್ಟೋರೆಂಟ್',
-      'ಊಟ',
       'レストラン',
       '食堂',
       '餐厅',
@@ -212,15 +195,7 @@ export const INTENTS: readonly PlaceIntent[] = [
   },
   {
     id: 'hospital',
-    words: [
-      'hospital',
-      'अस्पताल',
-      'ಆಸ್ಪತ್ರೆ',
-      '病院',
-      '医院',
-      'மருத்துவமனை',
-      'hôpital',
-    ],
+    words: ['hospital', 'अस्पताल', '病院', '医院', 'மருத்துவமனை', 'hôpital'],
     tags: ['amenity:hospital'],
     categories: ['health'],
     radiusKm: 10,
@@ -236,7 +211,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'medical shop',
       'फार्मेसी',
       'दवा की दुकान',
-      'ಔಷಧಾಲಯ',
       '薬局',
       '药店',
       'farmacia',
@@ -249,7 +223,7 @@ export const INTENTS: readonly PlaceIntent[] = [
   },
   {
     id: 'atm',
-    words: ['atm', 'cash machine', 'एटीएम', 'ಎटीಎಂ', 'ಎಟಿಎಂ'],
+    words: ['atm', 'cash machine', 'एटीएम'],
     tags: ['amenity:atm'],
     categories: ['place'],
     radiusKm: 3,
@@ -267,8 +241,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'gas station',
       'पेट्रोल',
       'पेट्रोल पंप',
-      'ಪೆಟ್ರೋಲ್',
-      'ಪೆಟ್ರೋಲ್ ಬಂಕ್',
       'ガソリンスタンド',
       '加油站',
     ],
@@ -285,9 +257,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'पार्क',
       'उद्यान',
       'बगीचा',
-      'ಪಾರ್ಕ್',
-      'ಉದ್ಯಾನ',
-      'ಉದ್ಯಾನವನ',
       '公園',
       '公园',
       'பூங்கா',
@@ -307,7 +276,6 @@ export const INTENTS: readonly PlaceIntent[] = [
       'shopping centre',
       'shopping center',
       'मॉल',
-      'ಮಾಲ್',
       'モール',
       'ショッピングモール',
       '商场',
@@ -319,17 +287,7 @@ export const INTENTS: readonly PlaceIntent[] = [
   },
   {
     id: 'hotel',
-    words: [
-      'hotel',
-      'lodge',
-      'होटल',
-      'ಹೋಟೆಲ್',
-      'ಲಾಡ್ಜ್',
-      'ホテル',
-      '酒店',
-      '宾馆',
-      'hôtel',
-    ],
+    words: ['hotel', 'lodge', 'होटल', 'ホテル', '酒店', '宾馆', 'hôtel'],
     tags: ['tourism:hotel'],
     categories: ['hotel'],
     radiusKm: 10,
@@ -349,11 +307,9 @@ const FILLER = new Set([
   'पास',
   'नज़दीकी',
   'नजदीकी',
-  'ಹತ್ತಿರ',
-  'ಹತ್ತಿರದ',
 ]);
 
-/** Lower-case words of a text, accents stripped; Devanagari and Kannada vowel signs stay inside their word. */
+/** Lower-case words of a text, accents stripped; Devanagari vowel signs stay inside their word. */
 export function tokensOf(value: string): string[] {
   return normaliseText(value)
     .split(/[^\p{L}\p{M}\p{N}]+/u)

@@ -251,11 +251,7 @@ export function Onboarding({
         <div style={{ justifySelf: 'start' }}>
           <AnimatePresence initial={false}>
             {step > 0 && (
-              <BackButton
-                key="back"
-                onClick={() => go(-1)}
-                label={s('v4Back')}
-              />
+              <BackButton key="back" onClick={() => go(-1)} label={s('back')} />
             )}
           </AnimatePresence>
         </div>
@@ -263,7 +259,7 @@ export function Onboarding({
           step={step}
           total={STEPS}
           tone={tone}
-          label={s('v3Step', { n: step + 1, total: STEPS })}
+          label={s('step', { n: step + 1, total: STEPS })}
         />
         <div style={{ justifySelf: 'end' }}>
           <AnimatePresence initial={false}>
@@ -311,7 +307,7 @@ export function Onboarding({
         <motion.div {...rise} style={{ flexShrink: 0, paddingTop: SP.sm }}>
           <Cta
             label={
-              step === 0 ? t('getStarted') : last ? s('v3OpenSky') : s('v3Next')
+              step === 0 ? t('getStarted') : last ? s('openSky') : s('next')
             }
             onClick={next}
           />

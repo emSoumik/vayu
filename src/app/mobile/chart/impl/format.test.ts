@@ -16,8 +16,8 @@ describe('rangeText', () => {
     expect(text).not.toMatch(/\d\/\d/);
   });
 
-  it('uses a 24-hour clock for Hindi and Kannada', () => {
+  it('uses a 24-hour clock for Hindi', () => {
     expect(rangeText(at(19), at(21), IST, 'hi')).toBe('19:00–21:00');
-    expect(rangeText(at(22), at(24), IST, 'kn')).toBe('22:00–00:00');
+    expect(rangeText(at(22), at(24), IST, 'hi')).toBe('22:00–00:00');
   });
 });

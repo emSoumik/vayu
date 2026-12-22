@@ -33,45 +33,45 @@ const EMPTY: Lines = { type: 'FeatureCollection', features: [] };
 const ALT = '#A3AABA';
 const CASING = '#FFFFFF';
 const SRC = {
-  alt: 'v3-rt-alt',
-  sel: 'v3-rt-sel',
-  focus: 'v3-rt-focus',
+  alt: 'rt-alt',
+  sel: 'rt-sel',
+  focus: 'rt-focus',
 } as const;
 /** Bottom to top. The grey alternatives always sit under the selected route, whatever order routes arrive in. */
 const LAYERS: { id: string; source: string; paint: Record<string, unknown> }[] =
   [
     {
-      id: 'v3-rt-alt-hit',
+      id: 'rt-alt-hit',
       source: SRC.alt,
       paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 },
     },
     {
-      id: 'v3-rt-alt-casing',
+      id: 'rt-alt-casing',
       source: SRC.alt,
       paint: { 'line-color': CASING, 'line-width': 7 },
     },
     {
-      id: 'v3-rt-alt-line',
+      id: 'rt-alt-line',
       source: SRC.alt,
       paint: { 'line-color': ALT, 'line-width': 4 },
     },
     {
-      id: 'v3-rt-sel-casing',
+      id: 'rt-sel-casing',
       source: SRC.sel,
       paint: { 'line-color': CASING, 'line-width': 10 },
     },
     {
-      id: 'v3-rt-sel-line',
+      id: 'rt-sel-line',
       source: SRC.sel,
       paint: { 'line-color': ['get', 'color'], 'line-width': 6 },
     },
     {
-      id: 'v3-rt-focus-casing',
+      id: 'rt-focus-casing',
       source: SRC.focus,
       paint: { 'line-color': CASING, 'line-width': 13 },
     },
     {
-      id: 'v3-rt-focus-line',
+      id: 'rt-focus-line',
       source: SRC.focus,
       paint: { 'line-color': ['get', 'color'], 'line-width': 8 },
     },
@@ -160,8 +160,7 @@ function RouteLayers({
     const click = (e: MapLayerMouseEvent) => {
       // Routes share their first and last roads: a tap on the selected line keeps the selection.
       if (
-        map.queryRenderedFeatures(e.point, { layers: ['v3-rt-sel-casing'] })
-          .length
+        map.queryRenderedFeatures(e.point, { layers: ['rt-sel-casing'] }).length
       )
         return;
       const id = e.features?.[0]?.properties?.id;
@@ -173,13 +172,13 @@ function RouteLayers({
     const leave = () => {
       map.getCanvas().style.cursor = '';
     };
-    map.on('click', 'v3-rt-alt-hit', click);
-    map.on('mouseenter', 'v3-rt-alt-hit', enter);
-    map.on('mouseleave', 'v3-rt-alt-hit', leave);
+    map.on('click', 'rt-alt-hit', click);
+    map.on('mouseenter', 'rt-alt-hit', enter);
+    map.on('mouseleave', 'rt-alt-hit', leave);
     return () => {
-      map.off('click', 'v3-rt-alt-hit', click);
-      map.off('mouseenter', 'v3-rt-alt-hit', enter);
-      map.off('mouseleave', 'v3-rt-alt-hit', leave);
+      map.off('click', 'rt-alt-hit', click);
+      map.off('mouseenter', 'rt-alt-hit', enter);
+      map.off('mouseleave', 'rt-alt-hit', leave);
       try {
         for (const l of [...LAYERS].reverse())
           if (map.getLayer(l.id)) map.removeLayer(l.id);
@@ -201,9 +200,9 @@ function RouteLayers({
     if (map && isLoaded) setData(map, SRC.focus, focus);
   }, [map, isLoaded, focus]);
   useEffect(() => {
-    if (!map || !isLoaded || !map.getLayer('v3-rt-sel-line')) return;
+    if (!map || !isLoaded || !map.getLayer('rt-sel-line')) return;
     // Dim with a lighter opaque hue, not opacity: translucent round caps would bead at every joint.
-    map.setPaintProperty('v3-rt-sel-line', 'line-color', [
+    map.setPaintProperty('rt-sel-line', 'line-color', [
       'get',
       dimmed ? 'dim' : 'color',
     ]);

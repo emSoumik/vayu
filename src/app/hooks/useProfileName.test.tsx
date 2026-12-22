@@ -24,9 +24,8 @@ describe('initials', () => {
     expect(initials('   ')).toBe('Y');
   });
 
-  it('keeps whole graphemes (consonant plus vowel sign) for Devanagari and Kannada', () => {
+  it('keeps whole graphemes (consonant plus vowel sign) for Devanagari', () => {
     expect(initials('अर्जुन कुमार')).toBe('अकु');
-    expect(initials('ಸುಮಾ')).toBe('ಸು');
   });
 });
 

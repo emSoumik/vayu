@@ -16,8 +16,6 @@ export interface LangInfo {
   dir: 'ltr' | 'rtl';
   region: LangRegion;
   builtIn?: boolean;
-  /** True when a pre-built full pack ships under /locales/<code>.json. */
-  staticPack?: boolean;
   /** True when an instant core UI pack ships under /locales/<code>.core.json. */
   corePack?: boolean;
   /** Optional Google Fonts family query for scripts that benefit from a webfont. */
@@ -54,16 +52,6 @@ export const BUILTIN_LANGS: readonly BuiltInLangInfo[] = [
 
 export const AVAILABLE_LANGS: readonly LangInfo[] = [
   // Regional Indian languages
-  {
-    code: 'kn',
-    native: 'ಕನ್ನಡ',
-    english: 'Kannada',
-    locale: 'kn-IN',
-    dir: 'ltr',
-    region: 'indian',
-    staticPack: true,
-    fontFamily: 'Noto+Sans+Kannada:wght@400;500;600',
-  },
   {
     code: 'ta',
     native: 'தமிழ்',
@@ -263,7 +251,6 @@ export function dirFor(lang: Lang): 'ltr' | 'rtl' {
 const LEGACY_NAMES: Record<string, Lang> = {
   english: 'en',
   hindi: 'hi',
-  kannada: 'kn',
 };
 
 export function normalizeLangCode(value: unknown): Lang {

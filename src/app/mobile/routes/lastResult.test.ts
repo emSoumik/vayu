@@ -46,7 +46,7 @@ describe('trip cache', () => {
   });
 
   it('survives unreadable storage', () => {
-    window.localStorage.setItem('vayu.v3.routes.last.v1', '{nope');
+    window.localStorage.setItem('vayu.routes.last', '{nope');
     expect(readTrip('k')).toBeNull();
   });
 });

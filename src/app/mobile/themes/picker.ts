@@ -113,7 +113,7 @@ export function useThemePicker({
     setToast({
       id: ++seq.current,
       message: t('selected', { name: t(THEME_KEYS[picked].name) }),
-      actionLabel: s('v4Undo'),
+      actionLabel: s('undo'),
       onAction: () => update({ homeTheme: before }),
     });
     // The bar the focus was on is gone: land on the current tab in the dock.

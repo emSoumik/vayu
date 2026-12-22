@@ -19,24 +19,24 @@ const ALL: Verdict[] = [
 ];
 
 describe('short verdict copy', () => {
-  it('has a non-empty en, hi and kn word for every verdict', () => {
+  it('has a non-empty en and hi word for every verdict', () => {
     expect(Object.keys(SHORT_VERDICT).sort()).toEqual([...ALL].sort());
     for (const v of ALL)
-      for (const lang of ['en', 'hi', 'kn'] as const)
+      for (const lang of ['en', 'hi'] as const)
         expect(UCOPY[SHORT_VERDICT[v]][lang].trim()).not.toBe('');
   });
 
   it('keeps every word short enough for a quarter-width column (two words at most)', () => {
     for (const v of ALL)
-      for (const lang of ['en', 'hi', 'kn'] as const)
+      for (const lang of ['en', 'hi'] as const)
         expect(
           UCOPY[SHORT_VERDICT[v]][lang].trim().split(/\s+/).length,
         ).toBeLessThanOrEqual(2);
   });
 
-  it('has labels in all three languages for the four columns', () => {
+  it('has labels in both languages for the four columns', () => {
     for (const k of STRIP)
-      for (const lang of ['en', 'hi', 'kn'] as const)
+      for (const lang of ['en', 'hi'] as const)
         expect(UCOPY[k][lang].trim()).not.toBe('');
   });
 });

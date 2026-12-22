@@ -145,9 +145,4 @@ describe('You tab', () => {
       screen.getByRole('link', { name: /Open full page/i }),
     ).toHaveAttribute('href', '/privacy');
   });
-
-  it('shows app version v3.0 in the footer', async () => {
-    await openYou();
-    expect(screen.getByText('Vayu v3.0')).toBeInTheDocument();
-  });
 });

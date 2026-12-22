@@ -265,7 +265,7 @@ export function DriverTile({
               <SkelText
                 lh={textLine(lang, TYPE.caption)}
                 h={12}
-                lines={lang === 'kn' ? 3 : 2}
+                lines={2}
                 style={{ marginTop: 2 }}
               />
             </>

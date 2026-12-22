@@ -153,7 +153,7 @@ normalise the answer with `src/app/lib/geo/photon.ts`.
   merged (also the same kind of place within 150 m: a station node and its
   building). Cached 5 min (1 min when one of the two lookups failed).
 - Ranking (`geo/placeIntent.ts`, `geo/placeRank.ts`, pure). The query is parsed for
-  a category word (en/hi/kn: metro, train/railway station, bus stop, bus stand,
+  a category word (en/hi: metro, train/railway station, bus stop, bus stand,
   airport, cafe, restaurant, hospital, pharmacy, ATM, petrol, park, mall, hotel;
   "near me" words dropped). At most two Photon requests, in parallel:
   - bare category + `lat`/`lng` ("metro"): Photon `/reverse` with `osm_tag` filters
@@ -215,7 +215,7 @@ invents samples.
 
 | Key                     | Content                                  |
 | ----------------------- | ---------------------------------------- |
-| `vayu.language`         | `hindi` or `kannada` secondary language  |
+| `vayu.language`         | language code, `en` or `hi` by default   |
 | `vayu.savedPlaces`      | Saved places with coordinates            |
 | `vayu.activePlace`      | Selected place id                        |
 | `vayu.prefs`            | Display preferences                      |

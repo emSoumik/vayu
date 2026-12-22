@@ -1,6 +1,6 @@
 <div align="center">
 
-# Vayu · वायु
+# Vayu
 
 **Air-aware routes and a calm daily air summary for Bengaluru, with an Apple Watch and Galaxy Watch companion.**
 
@@ -29,7 +29,7 @@ navigation service.
 | **Trends**           | 24-hour curve and 7-day bars from hourly modelled data, with the same provenance labels.                                                                                                                                                  |
 | **Watch**            | An Apple Watch and Galaxy Watch companion (`#/watch`) driven by the same live data and the route you send from your phone.                                                                                                                |
 | **Honest by design** | Observed, modelled, cached, offline, demo and unrated states are all visible. Health-sensor tiles have no data source and are tagged _Sample_.                                                                                            |
-| **Bilingual**        | English with Hindi or Kannada secondary labels, persisted per device.                                                                                                                                                                     |
+| **Bilingual**        | English and Hindi, persisted per device.                                                                                                                                                                                                  |
 | **Installable PWA**  | Offline shell, cached last-known air, install prompt.                                                                                                                                                                                     |
 
 ## Design
@@ -39,9 +39,8 @@ are rebuilt as production code. The colour system is a saturated **Indic pigment
 palette**: peacock teal (mor), rani pink, saffron (kesar), turmeric (haldi),
 indigo (neel), neem green, vermilion (sindoor), jamun and madder, held in
 hot/cool contrast and tied by gold (sona). The AQI scale is one continuous
-gradient across those pigments. Research, tokens and rules:
-[docs/design/INDIC_THEME.md](docs/design/INDIC_THEME.md). Original Figma exports
-are archived in [design/figma-source](design/figma-source).
+gradient across those pigments. Original Figma exports are archived in
+[design/figma-source](design/figma-source).
 
 ## Architecture
 
@@ -131,7 +130,7 @@ src/app/
   context/                Language and saved-places providers
   lib/                    air/, routes/, map-data/, storage: typed clients and pure logic
 src/components/ui/map.tsx Vendored MapCN (MapLibre) component
-docs/                     BACKEND.md, design/INDIC_THEME.md
+docs/                     BACKEND.md, design/
 design/figma-source/      Original Figma Make exports (mobile, watch)
 tests/e2e/                Playwright smoke tests
 ```

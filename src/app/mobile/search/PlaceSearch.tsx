@@ -3,7 +3,7 @@
  *
  * Empty field: Use my location, Saved places (live AQI), Recent searches. Typing: places worldwide, saved ones marked "Saved".
  * One tap picks. The field is a combobox over the rows: Up/Down move, Enter picks the highlighted row (the top result by
- * default, never a row left over from an earlier query), Esc closes. Hindi and Kannada IMEs commit with Enter, so Enter is
+ * default, never a row left over from an earlier query), Esc closes. Hindi IMEs commit with Enter, so Enter is
  * ignored while composing.
  */
 import {
@@ -341,7 +341,7 @@ export function PlaceSearch({
                 touchAction: 'manipulation',
               }}
             >
-              {s('v3cClear')}
+              {s('clear')}
             </button>
           ),
           items: rest.map((place) => ({
@@ -755,7 +755,7 @@ export function PlaceSearch({
             {q && (
               <motion.button
                 type="button"
-                aria-label={s('v3cClear')}
+                aria-label={s('clear')}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1000,7 +1000,7 @@ export function PlaceSearch({
               textWrap: 'balance',
             }}
           >
-            {s('v3cNoPlacesHint')}
+            {s('noPlacesHint')}
           </p>
         )}
       </div>

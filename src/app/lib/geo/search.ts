@@ -121,14 +121,7 @@ export const isSettlement = (place: Pick<GeoPlace, 'kind'>): boolean =>
   /^PPL/.test(place.kind ?? '');
 
 type Script =
-  | 'latin'
-  | 'devanagari'
-  | 'kannada'
-  | 'indic'
-  | 'cjk'
-  | 'arabic'
-  | 'cyrillic'
-  | 'other';
+  'latin' | 'devanagari' | 'indic' | 'cjk' | 'arabic' | 'cyrillic' | 'other';
 
 const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
@@ -145,9 +138,7 @@ const scriptOf = (value: string): Script => {
   for (const ch of value) {
     const c = ch.codePointAt(0) ?? 0;
     if (c >= 0x0900 && c <= 0x097f) return 'devanagari';
-    if (c >= 0x0c80 && c <= 0x0cff) return 'kannada';
-    if (c >= 0x0980 && c <= 0x0d7f && !(c >= 0x0c80 && c <= 0x0cff))
-      return 'indic';
+    if (c >= 0x0980 && c <= 0x0d7f) return 'indic';
     if (
       (c >= 0x3040 && c <= 0x30ff) ||
       (c >= 0x3400 && c <= 0x4dbf) ||
@@ -160,12 +151,6 @@ const scriptOf = (value: string): Script => {
     if (/\p{Script=Latin}/u.test(ch)) return 'latin';
   }
   return 'other';
-};
-
-/** True when the text is written in Devanagari or Kannada. */
-export const isIndicScript = (value: string): boolean => {
-  const s = scriptOf(value);
-  return s === 'devanagari' || s === 'kannada';
 };
 
 /**
@@ -252,7 +237,7 @@ export function rankPlaces(
 export interface SearchOptions {
   signal?: AbortSignal;
   fetch?: typeof fetch;
-  /** Names come back in this language (Hindi and Kannada have local names for most cities). Default English. */
+  /** Names come back in this language (Hindi has local names for most cities). Default English. */
   lang?: Lang;
   /** ISO country code of the visitor: rows from there rank first, nothing is hidden. */
   home?: string;
@@ -293,7 +278,7 @@ async function fetchRows(
 }
 
 /**
- * Worldwide place search. The geocoder only matches whole names, so a Hindi or Kannada spelling it does not
+ * Worldwide place search. The geocoder only matches whole names, so a Hindi spelling it does not
  * know (it files Bengaluru under "बंगलौर") is retried through a short list of well-known Indian cities.
  */
 export async function searchPlaces(
@@ -304,7 +289,7 @@ export async function searchPlaces(
   if (!meetsMinQuery(q)) return [];
   const lang = opts.lang ?? 'en';
   let rows = await fetchRows(q, lang, opts);
-  if (isIndicScript(q) && !rows.some(isSettlement)) {
+  if (scriptOf(q) === 'devanagari' && !rows.some(isSettlement)) {
     const extra = await Promise.all(
       aliasQueries(q).map((name) =>
         fetchRows(name, lang, opts).catch(() => [] as GeoPlace[]),

@@ -1,8 +1,8 @@
-# Vayu (वायु) — Full Technical & Policy Reference
+# Vayu — Full Technical & Policy Reference
 
-> Vayu (v3.0) is a local-first progressive web app (PWA) for reading current US AQI, hourly clarity windows, 7-day air trends, and comparing walking or cycling routes by rated PM2.5 and corridor greenery. Every reading carries an explicit source label. Vayu is decision support only, not a medical device or turn-by-turn navigation service.
+> Vayu is a local-first progressive web app (PWA) for reading current US AQI, hourly clarity windows, 7-day air trends, and comparing walking or cycling routes by rated PM2.5 and corridor greenery. Every reading carries an explicit source label. Vayu is decision support only, not a medical device or turn-by-turn navigation service.
 
-Creator: [Soumik](https://soumik.design/) · Production URL: [https://vayu.soumik.design/](https://vayu.soumik.design/) · Version: `v3.0` (`package.json` `3.0.0`)
+Creator: [Soumik](https://soumik.design/) · Production URL: [https://vayu.soumik.design/](https://vayu.soumik.design/)
 
 ## Frequently asked questions
 
@@ -23,7 +23,6 @@ Vayu supports **walking** (`walk`) and **cycling** (`cycle`) routes only:
 
 ### Which languages are supported?
 - **Built-in (2)**: English (`en`, default) and Hindi (`hi`).
-- **Pre-built static full pack (1)**: Kannada (`kn`, shipped at `/locales/kn.json`).
 - **Instant pre-built core packs (9)**: Tamil (`ta`), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), Chinese Simplified (`zh`), Japanese (`ja`), Korean (`ko`), Spanish (`es`), and French (`fr`). Core UI strings load in one fetch and detail strings complete in the background.
 - **Additional downloadable packs (10)**: Gujarati (`gu`), Malayalam (`ml`), Punjabi (`pa`), Urdu (`ur`, RTL), German (`de`), Portuguese (`pt`), Arabic (`ar`, RTL), Indonesian (`id`), Vietnamese (`vi`), and Russian (`ru`). Downloaded via Chrome's on-device Translator API when available or `/api/translate` (Cloudflare Workers AI Meta M2M100, optional LibreTranslate, or MyMemory fallback), then cached in browser `localStorage` for offline use.
 
@@ -70,7 +69,7 @@ Clearing site data in browser settings or using **Clear data** in the You tab de
   - **Today** (`/?tab=today`): Current air sky, AQI reading, interactive hour dial, guidance verdict, 24-hour / 3-day curve, pollutant breakdown, and freshness sheet.
   - **Routes** (`/?tab=routes`): Full-bleed MapLibre map with a three-detent bottom sheet comparing up to 3 walking or cycling routes colored by relative PM2.5 band.
   - **Trends** (`/?tab=trends`): 3-day forecast curve, best outdoor window today and tomorrow, 7-day bars, and pollutant ledger with provenance tags.
-  - **You** (`/?tab=you`): Profile name, language chips and offline pack manager, saved places, home sky theme picker (Calm, Bloom, Horizon), units, alert thresholds, sample-data switch, privacy/terms/sources sheets, local data reset, and version footer (`Vayu v3.0`).
+  - **You** (`/?tab=you`): Profile name, language chips and offline pack manager, saved places, home sky theme picker (Calm, Bloom, Horizon), units, alert thresholds, sample-data switch, privacy/terms/sources sheets, local data reset.
 
 ### Same-origin Cloudflare Pages Functions
 

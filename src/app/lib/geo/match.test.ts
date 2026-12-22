@@ -13,7 +13,7 @@ describe('matchRange', () => {
   it('matches accented and Unicode strings consistently with word-boundary priority', () => {
     expect(matchRange('Café de Flore', 'cafe')).toEqual([0, 4]);
     expect(matchRange('São Paulo', 'sao')).toEqual([0, 3]);
-    expect(matchRange('Bengaluru — ಬೆಂಗಳೂರು', 'ಬೆಂಗಳೂರು')).toEqual([12, 20]);
+    expect(matchRange('Bengaluru — बेंगलुरु', 'बेंगलुरु')).toEqual([12, 20]);
     expect(matchRange('Düsseldorf', 'duss')).toEqual([0, 4]);
   });
 });

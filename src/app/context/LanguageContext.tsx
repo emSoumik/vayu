@@ -12,7 +12,6 @@ import { STORAGE_KEYS, readStorage, writeStorage } from '../lib/storage';
 import { dirFor, isBuiltInLang, langInfo, type Lang } from '../i18n/catalog';
 import type { DownloadOptions, DownloadResult } from '../i18n/downloader';
 import {
-  getInstalledPack,
   listInstalledPacks,
   removeInstalledPack,
   type InstalledPackMeta,
@@ -20,8 +19,6 @@ import {
 import { normalizeLang } from '../i18n/translate';
 
 export type { Lang } from '../i18n/catalog';
-/** Legacy values from the original UI; still accepted by setLang. */
-export type SecondaryLang = 'hindi' | 'kannada';
 
 export interface BackgroundSyncState {
   pct: number;
@@ -30,7 +27,7 @@ export interface BackgroundSyncState {
 
 interface LanguageContextType {
   lang: Lang;
-  setLang: (l: Lang | SecondaryLang) => void;
+  setLang: (l: Lang) => void;
   installedPacks: readonly InstalledPackMeta[];
   packRevision: number;
   catalogVersion: string;
@@ -120,30 +117,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     ensureScriptFont(lang);
   }, [lang]);
 
-  // Quietly cache static packs for legacy saved languages (e.g. Kannada) if not yet in localStorage.
-  useEffect(() => {
-    if (isBuiltInLang(lang) || getInstalledPack(lang)) return;
-    const info = langInfo(lang);
-    if (!info?.staticPack) return;
-    const ctrl = new AbortController();
-    void import('../i18n/downloader')
-      .then(({ downloadLanguagePack }) =>
-        downloadLanguagePack(lang, { signal: ctrl.signal }),
-      )
-      .then(() => {
-        if (ctrl.signal.aborted) return;
-        setInstalledPacks(listInstalledPacks());
-        setPackRevision((r) => r + 1);
-      })
-      .catch(() => {
-        // Offline or unavailable: bundled fallback keeps working quietly.
-      });
-    return () => {
-      ctrl.abort();
-    };
-  }, [lang]);
-
-  const setLang = useCallback((l: Lang | SecondaryLang) => {
+  const setLang = useCallback((l: Lang) => {
     setLangState(normalizeLang(l));
   }, []);
 

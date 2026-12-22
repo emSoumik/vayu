@@ -62,7 +62,7 @@ export const coord = (v: string | null, max: number): number | null => {
   return Number.isFinite(n) && Math.abs(n) <= max ? n : null;
 };
 const PHOTON_LANGS = new Set(['en', 'de', 'fr', 'it']);
-/** Photon natively serves en, de, fr, it; all other languages (ja, zh, hi, kn, ta, etc.) get 'default' (local native script). */
+/** Photon natively serves en, de, fr, it; all other languages (ja, zh, hi, ta, etc.) get 'default' (local native script). */
 export const photonLang = (lang: string | null) =>
   lang && PHOTON_LANGS.has(lang) ? lang : 'default';
 

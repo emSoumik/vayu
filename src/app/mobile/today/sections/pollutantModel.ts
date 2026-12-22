@@ -83,7 +83,7 @@ export function trendOf(delta: number, value: number): Trend {
   return Math.abs(delta) < dead ? 'steady' : delta > 0 ? 'up' : 'down';
 }
 
-/** "7 pm" in English; Hindi and Kannada use a 24-hour clock so the label never mixes scripts (same rule as the hour arc). */
+/** "7 pm" in English; Hindi uses a 24-hour clock so the label never mixes scripts (same rule as the hour arc). */
 export function formatHour(
   epoch: number,
   timeZone: string,

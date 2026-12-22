@@ -208,7 +208,7 @@ export function PlaceStep({
     >
       <div style={{ flexShrink: 0 }}>
         <StepHeader
-          title={s('v3PlaceTitle')}
+          title={s('placeTitle')}
           tone={tone}
           headingRef={headingRef}
           hidden={dense}

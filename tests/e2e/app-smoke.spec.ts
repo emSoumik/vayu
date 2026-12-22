@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-const ONBOARDED = 'vayu.v3.onboarded.v3';
+const ONBOARDED = 'vayu.onboarded';
 
 /** A clean device that has finished onboarding. */
 async function openApp(page: Page, path = '/') {

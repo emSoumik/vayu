@@ -339,7 +339,7 @@ export function Tray({
                     type="button"
                     onClick={onClose}
                     onPointerDown={(e) => e.stopPropagation()}
-                    aria-label={s('v4Back')}
+                    aria-label={s('back')}
                     whileTap={{ scale: PRESS }}
                     transition={PRESS_T}
                     className="app-focus"

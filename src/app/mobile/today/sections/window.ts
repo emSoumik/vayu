@@ -57,7 +57,7 @@ export function pickOutlook(view: OutlookView): Outlook {
 
 /**
  * Hour labels for a window, in the place's zone. English reads "7" to "9 pm" (the shared period is said once);
- * Hindi and Kannada use the 24 h clock, like the hour arc, because their ICU data would mix scripts.
+ * Hindi uses the 24 h clock, like the hour arc, because its ICU data would mix scripts.
  */
 export function windowTimes(
   from: number,

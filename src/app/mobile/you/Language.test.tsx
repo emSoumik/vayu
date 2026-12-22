@@ -13,7 +13,7 @@ import {
 } from './Language';
 
 const MORE: LangOption[] = [
-  { code: 'kn' as Lang, native: 'ಕನ್ನಡ', english: 'Kannada' },
+  { code: 'mr' as Lang, native: 'मराठी', english: 'Marathi' },
   { code: 'fr' as Lang, native: 'Français', english: 'French' },
   { code: 'ta' as Lang, native: 'தமிழ்', english: 'Tamil' },
   { code: 'es' as Lang, native: 'Español', english: 'Spanish' },
@@ -67,7 +67,7 @@ describe('You > Language', () => {
     ).toHaveAttribute('aria-checked', 'false');
     screen.getByRole('radio', { name: /Hindi/ }).focus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('radio', { name: /Kannada/ })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: /Marathi/ })).toHaveAttribute(
       'aria-checked',
       'true',
     );
@@ -90,9 +90,9 @@ describe('You > Language', () => {
     expect(screen.getByRole('radio')).toHaveTextContent('Français');
 
     await user.clear(box);
-    await user.type(box, 'kan');
+    await user.type(box, 'mara');
     expect(screen.getAllByRole('radio')).toHaveLength(1);
-    expect(screen.getByRole('radio')).toHaveTextContent('Kannada');
+    expect(screen.getByRole('radio')).toHaveTextContent('Marathi');
 
     await user.clear(box);
     await user.type(box, 'zzz');
@@ -106,18 +106,18 @@ describe('You > Language', () => {
   it('downloads, activates, updates, and removes additional language packs inside LanguageManagerSheet', async () => {
     const user = userEvent.setup();
     const catalog = getSourceCatalog();
-    const knEntries: Record<string, string> = {};
-    for (const text of catalog.uniqueTexts) knEntries[text] = `KN:${text}`;
+    const packEntries: Record<string, string> = {};
+    for (const text of catalog.uniqueTexts) packEntries[text] = `TA:${text}`;
 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.includes('/locales/kn.json')) {
+        if (url.includes('/locales/ta.core.json')) {
           return new Response(
             JSON.stringify({
-              code: 'kn',
+              code: 'ta',
               version: catalog.version,
-              entries: knEntries,
+              entries: packEntries,
             }),
             { status: 200 },
           );
@@ -135,19 +135,19 @@ describe('You > Language', () => {
     );
 
     const search = screen.getByRole('searchbox', { name: 'Search languages' });
-    await user.type(search, 'kannada');
-    await user.click(screen.getByRole('button', { name: 'Download Kannada' }));
+    await user.type(search, 'tamil');
+    await user.click(screen.getByRole('button', { name: 'Download Tamil' }));
 
     expect(
-      await screen.findByRole('button', { name: /Remove Kannada/ }),
+      await screen.findByRole('button', { name: /Remove Tamil/ }),
     ).toBeInTheDocument();
-    expect(window.localStorage.getItem('vayu.language')).toBe('kn');
+    expect(window.localStorage.getItem('vayu.language')).toBe('ta');
 
     // Removing the active downloaded pack falls back cleanly to English.
-    await user.click(screen.getByRole('button', { name: /Remove Kannada/ }));
+    await user.click(screen.getByRole('button', { name: /Remove Tamil/ }));
     expect(window.localStorage.getItem('vayu.language')).toBe('en');
     expect(
-      screen.getByRole('button', { name: 'Download Kannada' }),
+      screen.getByRole('button', { name: 'Download Tamil' }),
     ).toBeInTheDocument();
   });
 

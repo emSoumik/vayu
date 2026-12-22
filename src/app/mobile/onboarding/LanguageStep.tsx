@@ -70,7 +70,7 @@ export function LanguageStep({
     () =>
       list.map((l) => ({
         lang: l.code,
-        text: translate(l.code, 'v3LangTitle'),
+        text: translate(l.code, 'langTitle'),
       })),
     [list],
   );
@@ -122,7 +122,7 @@ export function LanguageStep({
     >
       <div style={{ flexShrink: 0 }}>
         <StepHeader
-          title={s('v3LangTitle')}
+          title={s('langTitle')}
           tone={tone}
           ghosts={ghosts}
           headingRef={headingRef}
@@ -159,7 +159,7 @@ export function LanguageStep({
             WebkitOverflowScrolling: 'touch',
           }}
         >
-          <div role="radiogroup" aria-label={s('v3LangTitle')}>
+          <div role="radiogroup" aria-label={s('langTitle')}>
             {list.map((l, i) => {
               const on = lang === l.code;
               const code: Lang = l.code;
@@ -427,7 +427,7 @@ export function LanguageStep({
                     color: COLORS.ink2,
                   }}
                 >
-                  ಕನ್ನಡ, தமிழ், 中文, 日本語…
+                  தமிழ், 中文, 日本語…
                 </span>
               </span>
             </span>

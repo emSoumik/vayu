@@ -35,7 +35,6 @@ interface Ctx {
 
 const SUPPORTED_TARGETS = new Set([
   'hi',
-  'kn',
   'ta',
   'te',
   'bn',

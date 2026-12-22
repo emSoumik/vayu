@@ -41,7 +41,6 @@ const BEST_COPY = {
   under: {
     en: '{n} below the peak',
     hi: 'उच्चतम से {n} कम',
-    kn: 'ಗರಿಷ್ಠಕ್ಕಿಂತ {n} ಕಡಿಮೆ',
   },
 } satisfies CopyTable<string>;
 

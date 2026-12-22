@@ -62,7 +62,7 @@ const PILL_SPRING = {
 };
 
 /** First-visit lean hint: shown once, remembered in this browser. */
-export const HINT_KEY = 'vayu.v3.dialHint';
+export const HINT_KEY = 'vayu.dialHint';
 const hinted = () => {
   try {
     return window.localStorage.getItem(HINT_KEY) === '1';

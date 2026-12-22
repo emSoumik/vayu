@@ -122,8 +122,6 @@ export const SERIF =
   "'Instrument Serif', 'Tiro Devanagari Hindi', Georgia, serif";
 export const SANS = "'Geist', 'Anek Devanagari', system-ui, sans-serif";
 export const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, monospace";
-export const HINDI_DISPLAY =
-  "'Tiro Devanagari Hindi', 'Anek Devanagari', serif";
 
 export const SIZES = {
   square: { w: 240, h: 290 },

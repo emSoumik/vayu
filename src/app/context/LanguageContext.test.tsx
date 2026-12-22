@@ -10,10 +10,10 @@ function Harness() {
   return (
     <div>
       <p>{lang}</p>
-      <button type="button" onClick={() => setLang('kannada')}>
-        Kannada
+      <button type="button" onClick={() => setLang('en')}>
+        English
       </button>
-      <button type="button" onClick={() => setLang('hindi')}>
+      <button type="button" onClick={() => setLang('hi')}>
         Hindi
       </button>
     </div>
@@ -26,7 +26,7 @@ describe('LanguageProvider', () => {
   });
 
   it('hydrates from localStorage and persists updates', async () => {
-    window.localStorage.setItem(STORAGE_KEYS.language, 'kannada'); // legacy value
+    window.localStorage.setItem(STORAGE_KEYS.language, 'ta');
     const user = userEvent.setup();
 
     render(
@@ -35,7 +35,7 @@ describe('LanguageProvider', () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getByText('kn')).toBeInTheDocument();
+    expect(screen.getByText('ta')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Hindi' }));
 

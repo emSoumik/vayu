@@ -36,7 +36,7 @@ export function ProfileGroup({ i }: { i: number }) {
   const value = draft ?? stored;
   const id = useId();
   const hintId = useId();
-  // Empty field = the default name, so show the initial of the localised word for "You" (Y, आ, ನೀ), not the stored English default.
+  // Empty field = the default name, so show the initial of the localised word for "You" (Y, आ), not the stored English default.
   const letters = value.trim()
     ? initials(normaliseProfileName(value))
     : initials(s('tabYou'));

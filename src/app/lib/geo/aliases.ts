@@ -1,96 +1,83 @@
 /**
- * The place geocoder only matches whole names it has on file, and for Hindi and Kannada it knows few spellings
- * (Bengaluru is "बंगलौर", Mumbai is "मुम्बई"). This short list of well-known Indian cities lets a Devanagari or
- * Kannada spelling resolve to the English name, which the geocoder always understands. It is only a fallback:
+ * The place geocoder only matches whole names it has on file, and for Hindi it knows few spellings
+ * (Bengaluru is "बंगलौर", Mumbai is "मुम्बई"). This short list of well-known Indian cities lets a
+ * Devanagari spelling resolve to the English name, which the geocoder always understands. It is only a fallback:
  * a spelling the geocoder already knows never comes here.
  */
 const CITIES: [english: string, spellings: string[]][] = [
-  ['Mumbai', ['मुंबई', 'मुम्बई', 'बंबई', 'ಮುಂಬೈ', 'ಮುಂಬಯಿ']],
-  ['Delhi', ['दिल्ली', 'ದೆಹಲಿ', 'ದಿಲ್ಲಿ']],
-  ['New Delhi', ['नई दिल्ली', 'ನವದೆಹಲಿ']],
-  [
-    'Bengaluru',
-    [
-      'बेंगलुरु',
-      'बेंगलुरू',
-      'बैंगलोर',
-      'बेंगलोर',
-      'बंगलौर',
-      'बंगलुरु',
-      'ಬೆಂಗಳೂರು',
-      'ಬೆಂಗಳುರು',
-      'ಬ್ಯಾಂಗಲೋರ್',
-    ],
-  ],
-  ['Hyderabad', ['हैदराबाद', 'ಹೈದರಾಬಾದ್', 'ಹೈದರಾಬಾದು']],
-  ['Ahmedabad', ['अहमदाबाद', 'ಅಹಮದಾಬಾದ್']],
-  ['Chennai', ['चेन्नई', 'मद्रास', 'ಚೆನ್ನೈ']],
-  ['Kolkata', ['कोलकाता', 'कलकत्ता', 'ಕೋಲ್ಕತ್ತಾ', 'ಕೋಲ್ಕತಾ']],
-  ['Pune', ['पुणे', 'पूना', 'ಪುಣೆ']],
-  ['Jaipur', ['जयपुर', 'ಜೈಪುರ']],
-  ['Surat', ['सूरत', 'ಸೂರತ್']],
-  ['Lucknow', ['लखनऊ', 'ಲಕ್ನೋ']],
-  ['Kanpur', ['कानपुर', 'ಕಾನ್ಪುರ']],
-  ['Nagpur', ['नागपुर', 'ನಾಗಪುರ', 'ನಾಗ್ಪುರ']],
-  ['Indore', ['इंदौर', 'ಇಂದೋರ್']],
-  ['Thane', ['ठाणे', 'ಠಾಣೆ']],
-  ['Bhopal', ['भोपाल', 'ಭೋಪಾಲ್']],
-  ['Visakhapatnam', ['विशाखापत्तनम', 'विशाखापट्टनम', 'ವಿಶಾಖಪಟ್ಟಣಂ']],
-  ['Patna', ['पटना', 'ಪಾಟ್ನಾ']],
-  ['Vadodara', ['वडोदरा', 'बड़ौदा', 'ವಡೋದರ']],
-  ['Ghaziabad', ['गाजियाबाद', 'ग़ाज़ियाबाद', 'ಗಾಜಿಯಾಬಾದ್']],
-  ['Ludhiana', ['लुधियाना', 'ಲುಧಿಯಾನ']],
-  ['Agra', ['आगरा', 'ಆಗ್ರಾ']],
-  ['Nashik', ['नासिक', 'नाशिक', 'ನಾಶಿಕ್']],
-  ['Faridabad', ['फरीदाबाद', 'ಫರೀದಾಬಾದ್']],
-  ['Meerut', ['मेरठ', 'ಮೀರತ್']],
-  ['Rajkot', ['राजकोट', 'ರಾಜ್‌ಕೋಟ್']],
-  ['Varanasi', ['वाराणसी', 'बनारस', 'ವಾರಾಣಸಿ']],
-  ['Srinagar', ['श्रीनगर', 'ಶ್ರೀನಗರ']],
-  ['Aurangabad', ['औरंगाबाद', 'ಔರಂಗಾಬಾದ್']],
-  ['Prayagraj', ['प्रयागराज', 'इलाहाबाद', 'ಪ್ರಯಾಗ್‌ರಾಜ್']],
-  ['Ranchi', ['रांची', 'ರಾಂಚಿ']],
-  ['Coimbatore', ['कोयंबटूर', 'कोयम्बटूर', 'ಕೊಯಮತ್ತೂರು']],
-  ['Jabalpur', ['जबलपुर', 'ಜಬಲ್‌ಪುರ']],
-  ['Gwalior', ['ग्वालियर', 'ಗ್ವಾಲಿಯರ್']],
-  ['Vijayawada', ['विजयवाड़ा', 'विजयवाडा', 'ವಿಜಯವಾಡ']],
-  ['Jodhpur', ['जोधपुर', 'ಜೋಧಪುರ']],
-  ['Madurai', ['मदुरै', 'मदुरई', 'ಮಧುರೈ']],
-  ['Raipur', ['रायपुर', 'ರಾಯಪುರ']],
-  ['Kota', ['कोटा', 'ಕೋಟಾ']],
-  ['Chandigarh', ['चंडीगढ़', 'चण्डीगढ़', 'ಚಂಡೀಗಢ']],
-  ['Guwahati', ['गुवाहाटी', 'ಗುವಾಹಟಿ']],
-  ['Solapur', ['सोलापुर', 'ಸೋಲಾಪುರ']],
-  ['Hubballi', ['हुबली', 'हुब्बल्ली', 'ಹುಬ್ಬಳ್ಳಿ']],
-  ['Tiruchirappalli', ['तिरुचिरापल्ली', 'तिरुचिरापल्लि', 'ತಿರುಚಿರಾಪಳ್ಳಿ']],
-  ['Bhubaneswar', ['भुवनेश्वर', 'ಭುವನೇಶ್ವರ']],
-  ['Mysuru', ['मैसूर', 'मैसूरु', 'ಮೈಸೂರು']],
-  ['Kochi', ['कोच्चि', 'कोचीन', 'ಕೊಚ್ಚಿ']],
-  ['Thiruvananthapuram', ['तिरुवनंतपुरम', 'त्रिवेंद्रम', 'ತಿರುವನಂತಪುರಂ', 'ತಿರುವನಂತಪುರ']],
-  ['Amritsar', ['अमृतसर', 'ಅಮೃತಸರ']],
-  ['Dehradun', ['देहरादून', 'ಡೆಹ್ರಾಡೂನ್']],
-  ['Jamshedpur', ['जमशेदपुर', 'ಜಮ್ಶೆಡ್‌ಪುರ']],
-  ['Ajmer', ['अजमेर', 'ಅಜ್ಮೀರ್']],
-  ['Udaipur', ['उदयपुर', 'ಉದಯಪುರ']],
-  ['Mangaluru', ['मंगलुरु', 'मैंगलोर', 'मंगलौर', 'ಮಂಗಳೂರು']],
-  ['Belagavi', ['बेलगावी', 'बेलगाम', 'ಬೆಳಗಾವಿ']],
-  ['Kalaburagi', ['कलबुर्गी', 'कलबुरगी', 'गुलबर्गा', 'ಕಲಬುರಗಿ', 'ಗುಲ್ಬರ್ಗ']],
-  ['Shivamogga', ['शिवमोग्गा', 'ಶಿವಮೊಗ್ಗ']],
-  ['Davanagere', ['दावणगेरे', 'ದಾವಣಗೆರೆ']],
-  ['Ballari', ['बल्लारी', 'ಬಳ್ಳಾರಿ']],
-  ['Vijayapura', ['विजयपुरा', 'ವಿಜಯಪುರ']],
-  ['Dharwad', ['धारवाड़', 'ಧಾರವಾಡ']],
-  ['Udupi', ['उडुपी', 'ಉಡುಪಿ']],
-  ['Tumakuru', ['तुमकुरु', 'ತುಮಕೂರು']],
-  ['Hassan', ['हासन', 'ಹಾಸನ']],
-  ['Mandya', ['मांड्या', 'ಮಂಡ್ಯ']],
-  ['Shimla', ['शिमला', 'ಶಿಮ್ಲಾ']],
-  ['Panaji', ['पणजी', 'ಪಣಜಿ']],
-  ['Noida', ['नोएडा', 'ನೋಯ್ಡಾ']],
-  ['Gurugram', ['गुरुग्राम', 'गुड़गांव', 'ಗುರುಗ್ರಾಮ']],
-  ['Puducherry', ['पुडुचेरी', 'पांडिचेरी', 'ಪುದುಚೇರಿ']],
-  ['Tirupati', ['तिरुपति', 'ತಿರುಪತಿ']],
-  ['Kozhikode', ['कोझिकोड', 'कालीकट', 'ಕೋಝಿಕ್ಕೋಡ್']],
+  ['Mumbai', ['मुंबई', 'मुम्बई', 'बंबई']],
+  ['Delhi', ['दिल्ली']],
+  ['New Delhi', ['नई दिल्ली']],
+  ['Bengaluru', ['बेंगलुरु', 'बेंगलुरू', 'बैंगलोर', 'बेंगलोर', 'बंगलौर', 'बंगलुरु']],
+  ['Hyderabad', ['हैदराबाद']],
+  ['Ahmedabad', ['अहमदाबाद']],
+  ['Chennai', ['चेन्नई', 'मद्रास']],
+  ['Kolkata', ['कोलकाता', 'कलकत्ता']],
+  ['Pune', ['पुणे', 'पूना']],
+  ['Jaipur', ['जयपुर']],
+  ['Surat', ['सूरत']],
+  ['Lucknow', ['लखनऊ']],
+  ['Kanpur', ['कानपुर']],
+  ['Nagpur', ['नागपुर']],
+  ['Indore', ['इंदौर']],
+  ['Thane', ['ठाणे']],
+  ['Bhopal', ['भोपाल']],
+  ['Visakhapatnam', ['विशाखापत्तनम', 'विशाखापट्टनम']],
+  ['Patna', ['पटना']],
+  ['Vadodara', ['वडोदरा', 'बड़ौदा']],
+  ['Ghaziabad', ['गाजियाबाद', 'ग़ाज़ियाबाद']],
+  ['Ludhiana', ['लुधियाना']],
+  ['Agra', ['आगरा']],
+  ['Nashik', ['नासिक', 'नाशिक']],
+  ['Faridabad', ['फरीदाबाद']],
+  ['Meerut', ['मेरठ']],
+  ['Rajkot', ['राजकोट']],
+  ['Varanasi', ['वाराणसी', 'बनारस']],
+  ['Srinagar', ['श्रीनगर']],
+  ['Aurangabad', ['औरंगाबाद']],
+  ['Prayagraj', ['प्रयागराज', 'इलाहाबाद']],
+  ['Ranchi', ['रांची']],
+  ['Coimbatore', ['कोयंबटूर', 'कोयम्बटूर']],
+  ['Jabalpur', ['जबलपुर']],
+  ['Gwalior', ['ग्वालियर']],
+  ['Vijayawada', ['विजयवाड़ा', 'विजयवाडा']],
+  ['Jodhpur', ['जोधपुर']],
+  ['Madurai', ['मदुरै', 'मदुरई']],
+  ['Raipur', ['रायपुर']],
+  ['Kota', ['कोटा']],
+  ['Chandigarh', ['चंडीगढ़', 'चण्डीगढ़']],
+  ['Guwahati', ['गुवाहाटी']],
+  ['Solapur', ['सोलापुर']],
+  ['Hubballi', ['हुबली', 'हुब्बल्ली']],
+  ['Tiruchirappalli', ['तिरुचिरापल्ली', 'तिरुचिरापल्लि']],
+  ['Bhubaneswar', ['भुवनेश्वर']],
+  ['Mysuru', ['मैसूर', 'मैसूरु']],
+  ['Kochi', ['कोच्चि', 'कोचीन']],
+  ['Thiruvananthapuram', ['तिरुवनंतपुरम', 'त्रिवेंद्रम']],
+  ['Amritsar', ['अमृतसर']],
+  ['Dehradun', ['देहरादून']],
+  ['Jamshedpur', ['जमशेदपुर']],
+  ['Ajmer', ['अजमेर']],
+  ['Udaipur', ['उदयपुर']],
+  ['Mangaluru', ['मंगलुरु', 'मैंगलोर', 'मंगलौर']],
+  ['Belagavi', ['बेलगावी', 'बेलगाम']],
+  ['Kalaburagi', ['कलबुर्गी', 'कलबुरगी', 'गुलबर्गा']],
+  ['Shivamogga', ['शिवमोग्गा']],
+  ['Davanagere', ['दावणगेरे']],
+  ['Ballari', ['बल्लारी']],
+  ['Vijayapura', ['विजयपुरा']],
+  ['Dharwad', ['धारवाड़']],
+  ['Udupi', ['उडुपी']],
+  ['Tumakuru', ['तुमकुरु']],
+  ['Hassan', ['हासन']],
+  ['Mandya', ['मांड्या']],
+  ['Shimla', ['शिमला']],
+  ['Panaji', ['पणजी']],
+  ['Noida', ['नोएडा']],
+  ['Gurugram', ['गुरुग्राम', 'गुड़गांव']],
+  ['Puducherry', ['पुडुचेरी', 'पांडिचेरी']],
+  ['Tirupati', ['तिरुपति']],
+  ['Kozhikode', ['कोझिकोड', 'कालीकट']],
 ];
 
 /**
@@ -103,14 +90,6 @@ const FOLD: Record<string, string> = {
   ई: 'इ', // ई -> इ
   ऊ: 'उ', // ऊ -> उ
   'ँ': 'ं', // ँ -> ं
-  'ೀ': 'ಿ', // ೀ -> ಿ
-  'ೂ': 'ು', // ೂ -> ು
-  'ೇ': 'ೆ', // ೇ -> ೆ
-  'ೋ': 'ೊ', // ೋ -> ೊ
-  ಈ: 'ಇ', // ಈ -> ಇ
-  ಊ: 'ಉ', // ಊ -> ಉ
-  ಏ: 'ಎ', // ಏ -> ಎ
-  ಓ: 'ಒ', // ಓ -> ಒ
 };
 
 export function foldIndic(value: string): string {
@@ -155,7 +134,7 @@ const INDEX = CITIES.map(([english, spellings]) => ({
   keys: spellings.map(foldIndic),
 }));
 
-/** English names to search for a Devanagari or Kannada query: whole-name matches first, then names that start with it (so typing works). At most two. */
+/** English names to search for a Devanagari query: whole-name matches first, then names that start with it (so typing works). At most two. */
 export function aliasQueries(query: string): string[] {
   const key = foldIndic(query);
   if (key.length < 2) return [];

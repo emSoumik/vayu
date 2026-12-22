@@ -36,26 +36,21 @@ export function aqiTone(aqi: number): {
   hue: Hue;
   en: string;
   hi: string;
-  kn: string;
 } {
-  if (aqi <= 50) return { hue: 'green', en: 'Good', hi: 'अच्छा', kn: 'ಉತ್ತಮ' };
-  if (aqi <= 100)
-    return { hue: 'yellow', en: 'Moderate', hi: 'मध्यम', kn: 'ಮಧ್ಯಮ' };
+  if (aqi <= 50) return { hue: 'green', en: 'Good', hi: 'अच्छा' };
+  if (aqi <= 100) return { hue: 'yellow', en: 'Moderate', hi: 'मध्यम' };
   if (aqi <= 150)
     return {
       hue: 'orange',
       en: 'Unhealthy for sensitive groups',
       hi: 'संवेदनशील के लिए अस्वस्थ',
-      kn: 'ಸೂಕ್ಷ್ಮರಿಗೆ ಅನಾರೋಗ್ಯಕರ',
     };
-  if (aqi <= 200)
-    return { hue: 'red', en: 'Unhealthy', hi: 'अस्वस्थ', kn: 'ಅನಾರೋಗ್ಯಕರ' };
+  if (aqi <= 200) return { hue: 'red', en: 'Unhealthy', hi: 'अस्वस्थ' };
   if (aqi <= 300)
     return {
       hue: 'purple',
       en: 'Very unhealthy',
       hi: 'बहुत अस्वस्थ',
-      kn: 'ತುಂಬಾ ಅನಾರೋಗ್ಯಕರ',
     };
-  return { hue: 'maroon', en: 'Hazardous', hi: 'खतरनाक', kn: 'ಅಪಾಯಕಾರಿ' };
+  return { hue: 'maroon', en: 'Hazardous', hi: 'खतरनाक' };
 }

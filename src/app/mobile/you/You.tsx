@@ -1,6 +1,5 @@
 /** You tab: personal hero, Language & Places chip pickers, Home sky portraits, settings card, and footer. */
 import { LayoutGroup } from 'motion/react';
-import { version } from '../../../../package.json';
 import { useI18n } from '../../i18n/useI18n';
 import { AlertsRows, UnitsRow } from './Preferences';
 import { ClearButton } from './Danger';
@@ -14,8 +13,6 @@ import { PAGE_X, SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { Card, ScreenScroll } from '../chrome/Ui';
 import { EDGE_INNER, EDGE_SCROLL, FLAT } from './surface';
 import { Block, YouStyles } from './YouParts';
-
-const APP_VERSION = `v${version.replace(/^v/, '').replace(/\.0$/, '')}`;
 
 export function YouTab() {
   const { lang } = useI18n();
@@ -83,7 +80,7 @@ export function YouTab() {
                     color: COLORS.ink2,
                   }}
                 >
-                  Vayu {APP_VERSION}
+                  Vayu
                 </p>
               </div>
             </Block>

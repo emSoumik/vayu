@@ -3,8 +3,8 @@ import { SP, COLORS } from '../theme';
 import { ROW } from './strip';
 
 const CSS = `
-  @keyframes v3RtShim { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
-  @media (prefers-reduced-motion: no-preference) { .v3-rt-shim { animation: v3RtShim 1.6s linear infinite; } }
+  @keyframes rtShim { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+  @media (prefers-reduced-motion: no-preference) { .rt-shim { animation: rtShim 1.6s linear infinite; } }
 `;
 
 export function Shim({
@@ -31,7 +31,7 @@ export function Shim({
     >
       <span
         aria-hidden="true"
-        className="v3-rt-shim"
+        className="rt-shim"
         style={{
           position: 'absolute',
           inset: 0,

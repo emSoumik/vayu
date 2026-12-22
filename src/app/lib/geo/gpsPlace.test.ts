@@ -35,7 +35,7 @@ const home: SavedPlace = {
 describe('gpsPlace', () => {
   it('recognises GPS places, including legacy and translated ones', () => {
     expect(isGpsPlace(legacy)).toBe(true);
-    expect(isGpsPlace({ ...base, name: 'ನನ್ನ ಸ್ಥಳ', area: 'Bengaluru' })).toBe(
+    expect(isGpsPlace({ ...base, name: 'मेरी लोकेशन', area: 'Bengaluru' })).toBe(
       true,
     );
     expect(isGpsPlace(named)).toBe(true);

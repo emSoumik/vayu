@@ -14,7 +14,6 @@ import {
 export const LOCALE: Record<string, string> = {
   en: 'en-IN',
   hi: 'hi-IN',
-  kn: 'kn-IN',
 };
 export { localeFor };
 

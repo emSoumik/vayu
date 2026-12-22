@@ -1,5 +1,5 @@
 /*
- * Web fonts (Geist, Noto Sans Devanagari/Kannada, and the watch's serif and Hindi display faces)
+ * Web fonts (Geist, Noto Sans Devanagari, and the watch's serif and Hindi display faces)
  * are loaded from index.html with preconnect, so they never block CSS parsing.
  * System fonts (SF on Apple devices) are listed first in mobile/theme.ts.
  */

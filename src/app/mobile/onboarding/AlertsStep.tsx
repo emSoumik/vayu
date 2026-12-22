@@ -117,8 +117,8 @@ export function AlertsStep({
   return (
     <>
       <StepHeader
-        title={s('v3AlertsTitle')}
-        subtitle={s('v3AlertsHint')}
+        title={s('alertsTitle')}
+        subtitle={s('alertsHint')}
         tone={tone}
         headingRef={headingRef}
       />
@@ -128,7 +128,7 @@ export function AlertsStep({
         <SwitchRow
           on={on}
           onChange={(v) => update({ aqiAlerts: v })}
-          label={s('v3AlertsOn')}
+          label={s('alertsOn')}
         />
         <div style={{ position: 'relative', padding: SP.lg }}>
           <span
@@ -145,11 +145,11 @@ export function AlertsStep({
           <div
             style={{ ...small, ...dim, fontWeight: 500, marginBottom: SP.sm }}
           >
-            {s('v3AlertAt')}
+            {s('alertAt')}
           </div>
           <Segmented
             id="onb-alerts"
-            label={s('v3AlertAt')}
+            label={s('alertAt')}
             value={String(prefs.alertLevel) as '100' | '150'}
             disabled={!on}
             onChange={(v) => update({ alertLevel: Number(v) as AlertLevel })}

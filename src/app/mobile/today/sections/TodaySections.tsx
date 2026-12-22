@@ -134,7 +134,7 @@ export default function Bottom(props: BottomProps) {
               onChange={setRange}
               disabled={series.status !== 'available'}
               options={[
-                { value: 'day', label: p.s('v3TrToday') },
+                { value: 'day', label: p.s('trToday') },
                 { value: '3d', label: a('range3d') },
               ]}
             />

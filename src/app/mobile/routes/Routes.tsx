@@ -349,7 +349,7 @@ function PeekLine({ route, t }: { route: RouteOption; t: T }) {
           flexShrink: 0,
         }}
       />
-      {/* Long copy (Kannada "no air data") wraps between the three facts; it is never cut off. */}
+      {/* Long copy wraps between the three facts; it is never cut off. */}
       <span style={{ minWidth: 0 }}>
         <span style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
           {minutesOf(route) + ' ' + s('rtMin')}
@@ -723,7 +723,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
       kind={failure.cardKind}
       title={s(errKeys[0])}
       body={s(errKeys[1])}
-      actionLabel={failure.retryable ? s('retry') : s('v3bChangeTo')}
+      actionLabel={failure.retryable ? s('retry') : s('changeTo')}
       onAction={failure.retryable ? retry : () => setTarget('end')}
     />
   ) : (!canShow || !selected) && state === 'loading' ? (
@@ -733,7 +733,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
       kind="empty"
       title={s('rtEmptyTitle')}
       body={s('rtEmptyBody')}
-      actionLabel={s('v3bChangeTo')}
+      actionLabel={s('changeTo')}
       onAction={() => setTarget('end')}
     />
   ) : (

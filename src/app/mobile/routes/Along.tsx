@@ -17,7 +17,7 @@ export type T = (
   key: RouteKey,
   vars?: Record<string, string | number>,
 ) => string;
-const ALONG_ID = 'v3-along-route';
+const ALONG_ID = 'along-route';
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 function fill(template: string, parts: Record<string, ReactNode>): ReactNode[] {

@@ -11,7 +11,7 @@ import {
   Wind,
 } from 'lucide-react';
 import { Phool } from './motifs';
-import { EASE, EASE_CSS, HINDI_DISPLAY, PIGMENTS, SANS, SERIF } from './tokens';
+import { EASE, EASE_CSS, PIGMENTS, SANS, SERIF } from './tokens';
 import type { DeviceShape } from './context';
 import type { ThemeName } from './tokens';
 
@@ -42,16 +42,6 @@ export function Brand() {
           }}
         >
           Vayu
-        </span>
-        <span
-          style={{
-            fontFamily: HINDI_DISPLAY,
-            fontSize: 17,
-            lineHeight: 1,
-            color: 'rgba(20,18,58,0.6)',
-          }}
-        >
-          वायु
         </span>
       </span>
     </div>

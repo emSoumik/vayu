@@ -62,7 +62,7 @@ describe('/api/places', () => {
       ],
     });
   });
-  it('uses local names for Hindi and Kannada, and ignores an invalid bias point', async () => {
+  it('uses local names for Hindi, and ignores an invalid bias point', async () => {
     const f = mockPhoton({ features: [] });
     await places(get('/api/places?q=metro&lat=999&lng=77&lang=hi'));
     const url = new URL(String((f.mock.calls[0] as unknown[])[0]));

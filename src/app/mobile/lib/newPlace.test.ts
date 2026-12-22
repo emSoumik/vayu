@@ -83,7 +83,7 @@ describe('describeGeolocationError', () => {
 describe('clearVayuStorage', () => {
   it('removes only vayu keys', () => {
     window.localStorage.clear();
-    window.localStorage.setItem('vayu.language', 'kannada');
+    window.localStorage.setItem('vayu.language', 'hindi');
     window.localStorage.setItem('vayu.prefs', '{}');
     window.localStorage.setItem('other.key', 'keep');
     expect(clearVayuStorage(window.localStorage)).toBe(2);

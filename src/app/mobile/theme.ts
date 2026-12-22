@@ -165,12 +165,12 @@ export const SKY_GLASS = {
 export const INNER_FILL = 'rgba(16,22,43,0.04)';
 
 export const FONT_LINK =
-  'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;500;600&display=swap';
+  'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap';
 
 export const DISPLAY_FAMILY =
-  "'Geist','Geist Fallback','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif";
+  "'Geist','Geist Fallback','Noto Sans Devanagari',system-ui,sans-serif";
 export const BODY_FAMILY =
-  "'Geist','Geist Fallback','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif";
+  "'Geist','Geist Fallback','Noto Sans Devanagari',system-ui,sans-serif";
 
 /** Display text (titles, hero numbers, section heads): sans, semibold, tracked tight. Indic gets more leading, no tracking. */
 export function displayStyle(

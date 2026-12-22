@@ -7,7 +7,6 @@ import type { Vars } from '../i18n/translate';
 export type CopyEntry = {
   en: string;
   hi: string;
-  kn: string;
   [lang: string]: string | undefined;
 };
 export type CopyTable<K extends string> = Record<K, CopyEntry>;

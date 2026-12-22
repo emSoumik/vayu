@@ -18,7 +18,7 @@ export const LANGS: readonly BuiltInLangInfo[] = BUILTIN_LANGS;
 export { ALL_LANGS, AVAILABLE_LANGS, BUILTIN_LANGS };
 export type { LangInfo };
 
-/** Accepts built-in codes, catalog codes, BCP-47 tags, and legacy stored values ('hindi' / 'kannada'). */
+/** Accepts built-in codes, catalog codes, BCP-47 tags, and the legacy stored value 'hindi'. */
 export function normalizeLang(value: unknown): Lang {
   return normalizeLangCode(value);
 }

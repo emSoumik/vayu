@@ -1,7 +1,7 @@
 /**
  * Two-stage progressive language pack downloader:
  *   Stage 1 (Fast Core): installs the ~85 essential UI strings immediately from a pre-built static pack
- *     (/locales/<code>.json or /locales/<code>.core.json) or fast parallel translation so the app switches right away.
+ *     (/locales/<code>.core.json) or fast parallel translation so the app switches right away.
  *   Stage 2 (Background Details): streams remaining headlines, pollutant details, routes, and sheets
  *     in the background, saving incrementally to localStorage so everything works offline once complete.
  */
@@ -285,32 +285,7 @@ export async function downloadLanguagePack(
   const existing = opts.update ? getInstalledPack(code) : null;
   opts.onProgress?.(5);
 
-  // 1a. Full pre-built static pack (e.g. Kannada) — instant complete install.
-  if (info.staticPack) {
-    const fullPack = await fetchJsonPack(
-      `/locales/${encodeURIComponent(code)}.json`,
-      code,
-      opts.signal,
-      !!opts.update,
-    );
-    if (fullPack) {
-      const entries = { ...(existing?.entries ?? {}), ...fullPack.entries };
-      const missingCount = catalog.uniqueTexts.filter(
-        (t) => !entries[t],
-      ).length;
-      const pack: LanguagePack = {
-        ...fullPack,
-        stage: missingCount === 0 ? 'complete' : 'core',
-        version: missingCount === 0 ? catalog.version : fullPack.version,
-        entries,
-      };
-      saveInstalledPack(pack);
-      opts.onProgress?.(100);
-      return { pack, source: 'static', needsDetails: missingCount > 0 };
-    }
-  }
-
-  // 1b. Instant pre-built Core UI pack (e.g. Japanese, Chinese, Tamil, Telugu, Bengali, Spanish).
+  // 1a. Instant pre-built Core UI pack (e.g. Japanese, Chinese, Tamil, Telugu, Bengali, Spanish).
   if (info.corePack && !existing) {
     const corePack = await fetchJsonPack(
       `/locales/${encodeURIComponent(code)}.core.json`,
@@ -331,7 +306,7 @@ export async function downloadLanguagePack(
     }
   }
 
-  // 1c. Dynamic fast Core pass (~85 essential strings) via Chrome Translator or parallel batched /api/translate.
+  // 1b. Dynamic fast Core pass (~85 essential strings) via Chrome Translator or parallel batched /api/translate.
   const baseEntries = existing?.entries ?? {};
   const missingCore = catalog.coreTexts.filter((t) => !baseEntries[t]);
 

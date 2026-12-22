@@ -21,10 +21,10 @@ describe('heroKey', () => {
     ]);
     expect(heroKey(null)).toBe('heroB0');
   });
-  it('has en, hi and kn copy for each', () => {
+  it('has en and hi copy for each', () => {
     for (let b = 0; b <= 5; b++) {
       const c = LEDGER_COPY[('heroB' + b) as 'heroB0'];
-      expect(c.en && c.hi && c.kn).toBeTruthy();
+      expect(c.en && c.hi).toBeTruthy();
     }
   });
 });

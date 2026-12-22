@@ -161,7 +161,7 @@ export function Welcome({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          aria-label={s('v3Welcome')}
+          aria-label={s('welcome')}
           style={{ margin: 0, outline: 'none' }}
         >
           <Rise i={0} intro={intro}>
@@ -175,7 +175,7 @@ export function Welcome({
                 transition: COLOR_T,
               }}
             >
-              {s('v3Hello')}
+              {s('hello')}
             </span>
           </Rise>
           <Rise i={1} intro={intro}>
@@ -183,7 +183,7 @@ export function Welcome({
               aria-hidden="true"
               style={{ ...mark, display: 'block', marginTop: SP.lg }}
             >
-              {s('v3Brand')}
+              {s('brand')}
             </span>
           </Rise>
         </h1>
@@ -191,7 +191,7 @@ export function Welcome({
           <AqiScale
             compact
             aqi={demoAqi}
-            label={s('v4Scale')}
+            label={s('scale')}
             style={{ width: '100%', margin: 0 }}
           />
         </Rise>
@@ -231,7 +231,7 @@ export function Welcome({
             <Rise i={6} intro={intro}>
               <Benefit
                 Icon={Bell}
-                title={s('v3AlertsTitle')}
+                title={s('alertsTitle')}
                 sub={t('benAlertSub')}
                 compact={tight}
               />

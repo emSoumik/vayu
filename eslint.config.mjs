@@ -19,7 +19,7 @@ export default [
   },
   js.configs.recommended,
   {
-    // Node scripts (docs/handoff/shot): Node globals, plus the browser ones used inside page.evaluate callbacks.
+    // Node scripts: Node globals, plus the browser ones used inside page.evaluate callbacks.
     files: ['**/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

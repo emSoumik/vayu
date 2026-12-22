@@ -187,10 +187,9 @@ function AvailableRow({
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
   const loading = !!state && !state.error;
-  const sub =
-    item.staticPack || item.corePack
-      ? `${item.english} · ${t('langInstant')}`
-      : item.english;
+  const sub = item.corePack
+    ? `${item.english} · ${t('langInstant')}`
+    : item.english;
 
   return (
     <div

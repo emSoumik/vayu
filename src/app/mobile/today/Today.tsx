@@ -703,7 +703,7 @@ export function Today({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {s('v3cPlaceAdded', { place: added.name })}
+                    {s('placeAdded', { place: added.name })}
                   </span>
                   <motion.button
                     type="button"
@@ -730,7 +730,7 @@ export function Today({
                       touchAction: 'manipulation',
                     }}
                   >
-                    {s('v4Undo')}
+                    {s('undo')}
                   </motion.button>
                 </Glass>
               </motion.div>

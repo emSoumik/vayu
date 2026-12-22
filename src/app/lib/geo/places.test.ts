@@ -149,12 +149,12 @@ describe('nameCurrentSpot (Profile > Add place > Use current location)', () => {
     }));
     expect(
       await nameCurrentSpot(12.9177, 77.4833, fallback, {
-        lang: 'kn',
+        lang: 'hi',
         reverse,
       }),
     ).toEqual({ name: 'Kengeri', area: 'Bengaluru, Karnataka', named: true });
     expect(reverse).toHaveBeenCalledWith(12.9177, 77.4833, {
-      lang: 'kn',
+      lang: 'hi',
       timeoutMs: 2500,
     });
   });

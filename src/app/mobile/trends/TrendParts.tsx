@@ -112,7 +112,7 @@ export function Pebbles({
       <div style={{ position: 'relative' }}>
         <div
           role="radiogroup"
-          aria-label={s('v3TrPick')}
+          aria-label={s('trPick')}
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))',
@@ -145,7 +145,7 @@ export function Pebbles({
                 type="button"
                 role="radio"
                 aria-checked={on}
-                aria-label={(isToday ? s('v3TrToday') + ', ' : '') + aria}
+                aria-label={(isToday ? s('trToday') + ', ' : '') + aria}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onSelect(i)}
                 onKeyDown={(e) => move(e, i)}

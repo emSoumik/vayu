@@ -10,16 +10,10 @@ import { DUR, EASE, SP, TYPE, COLORS, Z, bodyStyle } from '../theme';
 const BG_DETAILS_LABEL = {
   en: 'Finishing {pct}%',
   hi: 'पूरा हो रहा है {pct}%',
-  kn: 'ಪೂರ್ಣಗೊಳ್ಳುತ್ತಿದೆ {pct}%',
 } as const;
 
 function bgLabel(lang: string, pct: number): string {
-  const tpl =
-    lang === 'hi'
-      ? BG_DETAILS_LABEL.hi
-      : lang === 'kn'
-        ? BG_DETAILS_LABEL.kn
-        : BG_DETAILS_LABEL.en;
+  const tpl = lang === 'hi' ? BG_DETAILS_LABEL.hi : BG_DETAILS_LABEL.en;
   return tpl.replace('{pct}', String(pct));
 }
 

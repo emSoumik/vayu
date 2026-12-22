@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import pkg from '../../package.json';
 
 const readPublic = (file: string) =>
   readFileSync(resolve(process.cwd(), 'public', file), 'utf8');
@@ -9,11 +8,10 @@ const readPublic = (file: string) =>
 describe('public/llms.txt and public/llms-full.txt', () => {
   const llms = readPublic('llms.txt');
   const llmsFull = readPublic('llms-full.txt');
-  const shortVersion = `v${pkg.version.replace(/^v/, '').replace(/\.0$/, '')}`;
 
   it('follows the llmstxt.org hierarchy with H1, blockquote summary, curated links, and Optional section', () => {
     const lines = llms.trim().split('\n');
-    expect(lines[0]).toBe('# Vayu (वायु)');
+    expect(lines[0]).toBe('# Vayu');
     const firstNonEmpty = lines.slice(1).find((line) => line.trim().length > 0);
     expect(firstNonEmpty?.startsWith('> ')).toBe(true);
     expect(llms).toContain('\n## Optional\n');
@@ -41,9 +39,8 @@ describe('public/llms.txt and public/llms-full.txt', () => {
     }
   });
 
-  it('stays factually accurate about modes, languages, non-medical scope, and version', () => {
+  it('stays factually accurate about modes, languages, and non-medical scope', () => {
     for (const doc of [llms, llmsFull]) {
-      expect(doc).toContain(shortVersion);
       expect(doc).toMatch(/not a medical device/i);
       expect(doc).not.toMatch(/\bdrive\b|\bdriving\b/i);
       expect(doc).toMatch(/English.*Hindi/i);

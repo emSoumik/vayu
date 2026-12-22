@@ -141,20 +141,20 @@ describe('trendOf', () => {
 });
 
 describe('formatHour and dayRelation', () => {
-  it('uses a 12-hour clock in English and a 24-hour clock in Hindi and Kannada', () => {
+  it('uses a 12-hour clock in English and a 24-hour clock in Hindi', () => {
     expect(formatHour(at('2026-11-27T19:00:00'), TZ, 'en')).toBe('7 pm');
     expect(formatHour(at('2026-11-27T00:00:00'), TZ, 'en')).toBe('12 am');
     expect(formatHour(at('2026-11-27T12:00:00'), TZ, 'en')).toBe('12 pm');
     expect(formatHour(at('2026-11-27T05:00:00'), TZ, 'en')).toBe('5 am');
     expect(formatHour(at('2026-11-27T19:00:00'), TZ, 'hi')).toBe('19:00');
-    expect(formatHour(at('2026-11-27T05:00:00'), TZ, 'kn')).toBe('05:00');
+    expect(formatHour(at('2026-11-27T05:00:00'), TZ, 'hi')).toBe('05:00');
   });
   it('labels axis hours short', () => {
     expect(hourOfDayLabel(6, 'en')).toBe('6 am');
     expect(hourOfDayLabel(12, 'en')).toBe('12 pm');
     expect(hourOfDayLabel(18, 'en')).toBe('6 pm');
     expect(hourOfDayLabel(6, 'hi')).toBe('06');
-    expect(hourOfDayLabel(18, 'kn')).toBe('18');
+    expect(hourOfDayLabel(18, 'hi')).toBe('18');
   });
   it('reads the hour in the place zone, not the device zone', () => {
     const t = Date.parse('2026-11-27T13:30:00Z'); // 19:00 in Kolkata, 05:30 in Los Angeles

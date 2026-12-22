@@ -414,9 +414,9 @@ describe('composeHeadline & headlineOf', () => {
         82, 84, 86, 88, 86, 84, 80, 76, 72, 70, 70, 70, 66, 60, 56, 52, 54, 58,
       ][i],
     }));
-    for (const lang of ['en', 'hi', 'kn'] as const) {
+    for (const lang of ['en', 'hi'] as const) {
       const text = sentence(lang, { aqi: 80, ahead: pts });
-      expect(text).not.toMatch(/cleanest|सबसे साफ़|ಅತ್ಯಂತ ಶುದ್ಧ/i);
+      expect(text).not.toMatch(/cleanest|सबसे साफ़/i);
     }
   });
 
@@ -606,20 +606,20 @@ describe('composeHeadline & headlineOf', () => {
     expect(compose('en', { aqi: 500 }).equilibrium?.intensity).toBe('extreme');
   });
 
-  it('reads naturally in Hindi and Kannada with a 24-hour clock', () => {
+  it('reads naturally in Hindi with a 24-hour clock', () => {
     const hiWorse = sentence('hi', { aqi: 30, ahead: ahead(32, 120, 130) });
     expect(hiWorse).toContain('16:00');
     expect(hiWorse).toContain('Indiranagar');
 
-    const knBetter = sentence('kn', {
+    const hiBetter = sentence('hi', {
       aqi: 130,
       ahead: [
         { hour: 6, tomorrow: true, aqi: 60 },
         { hour: 7, tomorrow: true, aqi: 60 },
       ],
     });
-    expect(knBetter).toContain('ನಾಳೆ 06:00');
-    expect(knBetter).toContain('Indiranagar');
+    expect(hiBetter).toContain('कल 06:00');
+    expect(hiBetter).toContain('Indiranagar');
   });
 
   it('exports extractEquilibrium with full signal snapshot', () => {
@@ -649,7 +649,7 @@ describe('trilingual copy catalog integrity', () => {
     ...Object.values(HEADLINE_COPY),
   ];
 
-  it('has non-empty en, hi, kn strings with identical placeholders for every template', () => {
+  it('has non-empty en, hi strings with identical placeholders for every template', () => {
     const placeholders = (text: string) =>
       (text.match(/\{\w+\}/g) ?? []).sort().join(',');
     for (const entry of allEntries) {
@@ -676,7 +676,7 @@ describe('trilingual copy catalog integrity', () => {
         /air index|elevated air levels|particulate matter/i,
       );
       for (const lang of LANGS.map((l) => l.code)) {
-        expect(entry[lang]).not.toMatch(/cleanest|सबसे साफ़|ಅತ್ಯಂತ ಶುದ್ಧ/i);
+        expect(entry[lang]).not.toMatch(/cleanest|सबसे साफ़/i);
       }
     }
     for (const entry of Object.values(LEAD_TEMPLATES).flat()) {

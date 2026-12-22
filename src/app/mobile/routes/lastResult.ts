@@ -9,7 +9,7 @@ export interface TripResult {
 
 type Point = { latitude: number; longitude: number };
 
-const STORE_KEY = 'vayu.v3.routes.last.v1';
+const STORE_KEY = 'vayu.routes.last';
 /** Trips remembered; the oldest goes first. */
 const MAX_TRIPS = 6;
 /** Skip localStorage for a result this large (characters of JSON); memory still has it. */

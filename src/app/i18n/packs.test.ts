@@ -48,7 +48,6 @@ describe('language catalog', () => {
   it('ships only English and Hindi as built-in defaults and offers regional Indian + global packs', () => {
     expect(BUILTIN_LANGS.map((l) => l.code)).toEqual(['en', 'hi']);
     const codes = AVAILABLE_LANGS.map((l) => l.code);
-    expect(codes).toContain('kn');
     expect(codes).toContain('ta');
     expect(codes).toContain('te');
     expect(codes).toContain('bn');
@@ -58,7 +57,6 @@ describe('language catalog', () => {
 
   it('normalizes legacy names, BCP-47 tags, and unknown values safely', () => {
     expect(normalizeLangCode('hindi')).toBe('hi');
-    expect(normalizeLangCode('kannada')).toBe('kn');
     expect(normalizeLangCode('ja-JP')).toBe('ja');
     expect(normalizeLangCode('zh-CN')).toBe('zh');
     expect(normalizeLangCode('ta')).toBe('ta');
@@ -144,33 +142,6 @@ describe('hybrid downloader', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete (globalThis as { Translator?: unknown }).Translator;
-  });
-
-  it('Tier 1: downloads a pre-built static pack and caches it locally', async () => {
-    const catalog = getSourceCatalog();
-    const entries: Record<string, string> = {};
-    for (const t of catalog.uniqueTexts) entries[t] = `KN:${t}`;
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.includes('/locales/kn.json')) {
-          return new Response(
-            JSON.stringify({ code: 'kn', version: catalog.version, entries }),
-            { status: 200 },
-          );
-        }
-        return new Response('', { status: 404 });
-      }),
-    );
-
-    const progress: number[] = [];
-    const res = await downloadLanguagePack('kn', {
-      onProgress: (p) => progress.push(p),
-    });
-    expect(res.source).toBe('static');
-    expect(progress[progress.length - 1]).toBe(100);
-    expect(getInstalledPack('kn')?.entries.Today).toBe('KN:Today');
   });
 
   it('Tier 2: uses Chrome on-device Translator API for fast Stage 1 core pack and marks details pending', async () => {

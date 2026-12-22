@@ -43,13 +43,10 @@ describe('parseQuery', () => {
       categoryWords: ['park'],
     });
   });
-  it('knows the Hindi and Kannada words', () => {
+  it('knows the Hindi words', () => {
     expect(id('मेट्रो')).toBe('metro');
     expect(id('बस स्टॉप')).toBe('busStop');
     expect(id('अस्पताल')).toBe('hospital');
-    expect(id('ಮೆಟ್ರೋ')).toBe('metro');
-    expect(id('ಬಸ್ ನಿಲ್ದಾಣ')).toBe('busStation');
-    expect(id('ಆಸ್ಪತ್ರೆ')).toBe('hospital');
   });
   it('matches whole words only: a name that starts like a category is a name', () => {
     expect(id('malleswaram')).toBeNull();

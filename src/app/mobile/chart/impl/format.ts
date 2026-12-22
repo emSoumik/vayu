@@ -33,10 +33,10 @@ export function isTodayInLayout(
   );
 }
 
-/** Hindi and Kannada ICU data keep Latin am/pm, which mixes scripts: they get a 24-hour clock (same rule as COLORS/helpers.hourLabel). */
+/** Hindi ICU data keeps Latin am/pm, which mixes scripts: it gets a 24-hour clock (same rule as COLORS/helpers.hourLabel). */
 export const uses24h = (lang: Lang) => lang !== 'en';
 
-/** "10 pm" in English, "22:00" in Hindi and Kannada. `h23` (not hour12:false) so midnight is 00:00, never 24:00. */
+/** "10 pm" in English, "22:00" in Hindi. `h23` (not hour12:false) so midnight is 00:00, never 24:00. */
 export function hourText(t: number, timeZone: string, lang: Lang): string {
   const text = uses24h(lang)
     ? formatInZone(
@@ -57,7 +57,7 @@ export const weekdayShort = (t: number, timeZone: string, lang: Lang) =>
 
 const rangeFormatters = new Map<string, Intl.DateTimeFormat>();
 
-/** "7–9 pm" (English), "19:00–21:00" (hi, kn). `to` is exclusive: a window that ends at 9 pm covers the 7 and 8 o'clock hours. A window over midnight is "10 pm–12 am", never with dates. */
+/** "7–9 pm" (English), "19:00–21:00" (hi). `to` is exclusive: a window that ends at 9 pm covers the 7 and 8 o'clock hours. A window over midnight is "10 pm–12 am", never with dates. */
 export function rangeText(
   from: number,
   to: number,
