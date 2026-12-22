@@ -1,5 +1,5 @@
 // Builds public/cover.png (1200 x 630) from live app captures.
-// Run: VAYU_URL=http://localhost:5173 node design/cover/capture.mjs && node design/cover/build.mjs
+// Run: VAYU_URL=http://localhost:5173 node design/cover/build.mjs
 //
 // Three upright phones on a clear sky. Today is centred on the canvas;
 // Trends and the rest of Today stand behind it, evenly spaced, a step smaller and dimmer.
@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
+import { openApp } from '../phone.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pub = join(here, '../../public');
@@ -15,19 +16,16 @@ const [W, H] = [1200, 630];
 
 const uri = (data) => `data:image/png;base64,${data.toString('base64')}`;
 
-// The phone sits at the same place in every 1280 x 1000 capture (3x).
-const PHONE = { left: 432, top: 62, width: 417, height: 876 };
-const crop = async (tab) =>
-  uri(
-    await sharp(join(here, `screen-${tab}.png`))
-      .extract(
-        Object.fromEntries(Object.entries(PHONE).map(([k, v]) => [k, v * 3])),
-      )
-      .png()
-      .toBuffer(),
-  );
-const phone = async (name, tab) =>
-  `<div class="phone ${name}"><img src="${await crop(tab)}"></div>`;
+const app = await openApp();
+const phone = async (name, shot) =>
+  `<div class="phone ${name}"><img src="${uri(await app.shoot(shot))}"></div>`;
+const phones = [
+  await phone('side left', { query: 'tab=trends' }),
+  // Further down Today: the cleanest hours and the day's chart.
+  await phone('side right', { query: 'tab=today', scroll: 703 }),
+  await phone('front', { query: 'tab=today' }),
+];
+await app.close();
 
 const html = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&display=block">
@@ -47,7 +45,7 @@ h1{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-.045em;margin-
 </style>
 <header><div class="brand"><img src="${uri(readFileSync(join(pub, 'icons/gust-192.png')))}">Vayu</div>
 <h1>Clear AQI readings. Hours ahead.</h1></header>
-${await phone('side left', 'trends')}${await phone('side right', 'hours')}${await phone('front', 'today')}`;
+${phones.join('')}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({

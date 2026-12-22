@@ -41,6 +41,3 @@ pnpm-debug.log*
 /CLAUDE.md
 /guidelines/Guidelines.md
 /docs/design/INDIC_THEME.md
-
-# Cover source captures (rebuilt by design/cover/capture.mjs)
-/design/cover/screen-*.png

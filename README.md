@@ -1,185 +1,171 @@
 <div align="center">
 
+<img src="public/icons/gust-192.png" width="96" alt="">
+
 # Vayu
 
-**Air-aware routes and a calm daily air summary for Bengaluru, with an Apple Watch and Galaxy Watch companion.**
+**Know the air before you step out.**
 
-[![CI](https://github.com/emSoumik/vayu/actions/workflows/ci.yml/badge.svg)](https://github.com/emSoumik/vayu/actions/workflows/ci.yml)
-![React](https://img.shields.io/badge/React-18-20232a?logo=react)
-![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
-![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages%20Functions-f38020?logo=cloudflare&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)
+See how clean the air is now, when it will be better,<br>
+and which way to walk or cycle to breathe less of the bad stuff.
+
+[Open the app](https://vayu.soumik.design) · [How routes are rated](#how-a-route-gets-its-rating) · [Run it yourself](#run-it-yourself)
+
+<br>
+
+<img src="public/cover.png" alt="Vayu on three phones: the next three days, the air right now, and the cleanest hours today">
 
 </div>
 
-Vayu helps you decide **when** and **where** to move through the city. It shows
-current air, a 7-day trend, and road routes ranked by the air along them. Every
-number says where it came from: observed by an official monitor, modelled,
-cached, or a demo fixture. It is decision support, not a medical device or a
-navigation service.
+## The sky changes with the air
 
-## Highlights
+You can read the colour before you read the number. Green is good, maroon is hazardous, and the steps between follow the US AQI scale.
 
-|                      |                                                                                                                                                                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Today**            | Current US AQI as one large number on a sky that takes the colour of the air, an hour dial, a plain sentence on what comes next, what to do now, the day's air curve and the pollutants against guide values.                             |
-| **Home theme**       | Three skies for Today (Calm, Bloom, Horizon), chosen in You > Home theme. Tap one to try it on the real Today screen, then Choose or Cancel. A toast offers Undo for six seconds. Saved on the device.                                    |
-| **Routes**           | Up to three real road routes (walk or cycle) from OpenRouteService, each rated by PM2.5 from official CPCB monitors where fresh, filled by Open-Meteo modelling where not. Coloured route segments and monitor markers on a MapLibre map. |
-| **Trends**           | 24-hour curve and 7-day bars from hourly modelled data, with the same provenance labels.                                                                                                                                                  |
-| **Watch**            | An Apple Watch and Galaxy Watch companion (`#/watch`) driven by the same live data and the route you send from your phone.                                                                                                                |
-| **Honest by design** | Observed, modelled, cached, offline, demo and unrated states are all visible. Health-sensor tiles have no data source and are tagged _Sample_.                                                                                            |
-| **Bilingual**        | English and Hindi, persisted per device.                                                                                                                                                                                                  |
-| **Installable PWA**  | Offline shell, cached last-known air, install prompt.                                                                                                                                                                                     |
+<img src="docs/images/skies.webp" alt="The Today screen at five air levels: green at 32, yellow at 78, red at 165, purple at 240 and maroon at 340">
 
-## Design
+<sub>These are example levels, not live readings.</sub>
 
-The Figma Make designs (Apple Health structure for mobile, Indic-modern watch)
-are rebuilt as production code. The colour system is a saturated **Indic pigment
-palette**: peacock teal (mor), rani pink, saffron (kesar), turmeric (haldi),
-indigo (neel), neem green, vermilion (sindoor), jamun and madder, held in
-hot/cool contrast and tied by gold (sona). The AQI scale is one continuous
-gradient across those pigments. Original Figma exports are archived in
-[design/figma-source](design/figma-source).
+## What you can do
 
-## Architecture
+| Tab        | What it answers                                                                  |
+| :--------- | :------------------------------------------------------------------------------- |
+| **Today**  | Is it fine to go out now, or better in a few hours? Turn the dial to look ahead. |
+| **Routes** | Which of these walking or cycling routes has the least PM2.5?                    |
+| **Trends** | How do the next three days look, and how was last week?                          |
+| **You**    | Which places, language and theme do you want, and when should Vayu alert you?    |
 
-```mermaid
-flowchart LR
-  subgraph Browser
-    UI[React PWA<br/>Today · Routes · Trends · You · Watch]
-    LS[(localStorage<br/>places, prefs, cache)]
-  end
-  subgraph Cloudflare Pages
-    R[POST /api/routes]
-    M[GET /api/air-monitors]
-  end
-  UI -->|current + history| OM[Open-Meteo<br/>modelled AQI/PM2.5]
-  UI --> R --> ORS[OpenRouteService<br/>road geometry]
-  R --> OM
-  R --> CPCB[CPCB via data.gov.in<br/>observed monitors]
-  UI --> M --> CPCB
-  UI --- LS
-  UI -->|tiles| CARTO[CARTO + OpenStreetMap]
-```
+<img src="docs/images/screens.webp" alt="Today in Hindi, the day's chart with the main pollutant, and the You screen">
 
-Provider keys live only in Cloudflare Functions. Details, request/response
-contracts, scoring rules and error codes: **[docs/BACKEND.md](docs/BACKEND.md)**
-and [ARCHITECTURE.md](ARCHITECTURE.md).
+Vayu speaks English and Hindi, and you can download more languages. You can install it on your home screen, and it keeps your last reading for when you lose signal. You don't need an account. Air quality works anywhere in the world. Routes only cover India for now.
 
-## Quick start
+## Every reading says where it came from
 
-Requires **Node.js 20+**.
+A measurement and an estimate are different things, so Vayu labels them.
+
+| Label                     | What it means                                                             |
+| :------------------------ | :------------------------------------------------------------------------ |
+| **Observed**              | An official CPCB station measured it. You see the station and the time.   |
+| **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                |
+| **Cached** or **Offline** | It is your last good reading, with its original time.                     |
+| **Demo**                  | It is sample data, shown when nothing real is available.                  |
+| **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean. |
+
+Vayu is not a medical device. A route rating compares routes. It doesn't measure what you breathe in.
+
+## Technical details
+
+### How a route gets its rating
+
+Vayu checks the air at 12 evenly spaced points on each route, then averages them. Here is one example:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/rating-dark.svg">
+  <img src="docs/images/rating-light.svg" width="100%" alt="An example route with 12 points: five station readings, five model estimates and two with no data. 82% has data, so the route is rated.">
+</picture>
+
+<sub>The values are made up. The points and the result come from Vayu's own <a href="src/app/lib/routes/sampling.ts">sampling</a> and <a href="src/app/lib/routes/scoring.ts">scoring</a> code.</sub>
+
+**Stations come first.** A CPCB reading counts if it is within 15 km and under 90 minutes old. Nearer and newer stations count for more. The model fills the points that no station reaches.
+
+**One good reading can't make a route look clean.** If less than 60% of the route has data, it stays unrated.
+
+**The street matters too.** Two routes can cross the same part of the city while only one follows a highway. Main roads, traffic hotspots, dust and climbs push a route's number up by as much as 28%. Trees, quiet lanes and water bring it down by as much as 22%. Vayu uses the adjusted number to pick the cleanest route.
+
+### Where the data goes
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
+  <img src="docs/images/flow-light.svg" width="100%" alt="The phone reads Open-Meteo directly. Everything else goes through Cloudflare, which holds the API keys and rates the routes.">
+</picture>
+
+There is no database and no analytics. Your places and settings stay on your phone. The API keys stay on Cloudflare, so the browser never sees them.
+
+### Built with
+
+| Part   | Tools                                                      |
+| :----- | :--------------------------------------------------------- |
+| App    | React 18, TypeScript, Vite, Tailwind CSS, Motion, MapLibre |
+| Server | Cloudflare Pages Functions                                 |
+| Tests  | Vitest, Playwright                                         |
+
+### Run it yourself
+
+You need Node.js 24.
 
 ```bash
 git clone https://github.com/emSoumik/vayu.git
 cd vayu
 npm ci
-npm run dev          # app on http://localhost:5173, Functions on :8788
+npm run dev
 ```
 
-`npm run dev` starts the Pages Functions (Wrangler, :8788) and Vite (:5173); Vite
-proxies `/api` to Wrangler. Current air and trends work immediately (no key
-needed). Routes and observed monitors need the provider keys, below.
+Open http://localhost:5173. Today and Trends work without any keys. For routes and station readings, add two free keys:
 
-### Provider keys (routes + monitors)
+1. Get a key from [OpenRouteService](https://openrouteservice.org/dev/#/signup) and one from [data.gov.in](https://www.data.gov.in/).
+2. Run `cp .dev.vars.example .dev.vars`.
+3. Paste both keys into `.dev.vars`.
+4. Restart `npm run dev`.
 
-1. Get free keys:
-   - [OpenRouteService](https://openrouteservice.org/dev/#/signup) for routes
-   - [data.gov.in](https://www.data.gov.in/) for CPCB monitors
-2. Create your secrets file:
-   ```bash
-   cp .dev.vars.example .dev.vars   # then paste your two keys
-   ```
-3. Restart `npm run dev`. Use `npm run dev:web` for the frontend alone (no `/api`).
+<details>
+<summary><b>Commands</b></summary>
+<br>
 
-Without keys the app still works: the Routes screen shows a clear "routing is
-not configured" state and the map omits observed monitors. Nothing is faked.
+| Command                | What it does                                                     |
+| :--------------------- | :--------------------------------------------------------------- |
+| `npm run dev`          | Starts the app on port 5173 and the Functions on port 8788       |
+| `npm run dev:web`      | Starts the app without `/api`                                    |
+| `npm run verify`       | Runs the type check, lint, tests and build                       |
+| `npm run format:check` | Checks formatting, as CI does                                    |
+| `npm run test:e2e`     | Runs the browser tests. Run `npx playwright install` once first. |
 
-### Dev URL parameters
+</details>
 
-The app has one UI. `?tab=today|routes|trends|you` opens a tab, `?onboard=1`
-replays first-run, and in dev `?aqi=N` overrides the Today number (to see every
-AQI colour). There is no variant switcher: the home theme is a setting (You >
-Home theme).
+<details>
+<summary><b>Development links</b></summary>
+<br>
 
-## Scripts
+| Add to the URL | What it does                                      |
+| :------------- | :------------------------------------------------ |
+| `?tab=trends`  | Opens a tab: `today`, `routes`, `trends` or `you` |
+| `?aqi=165`     | Shows Today at any air level, in development only |
+| `?onboard=1`   | Replays the first run                             |
+| `#/watch`      | Opens the watch companion                         |
 
-| Command                           | What it does                                   |
-| --------------------------------- | ---------------------------------------------- |
-| `npm run dev`                     | Wrangler Functions (:8788) plus Vite (:5173)   |
-| `npm run dev:web`                 | Vite only (no `/api`)                          |
-| `npm run dev:api`                 | Functions (:8788) plus a second Vite on :5199  |
-| `npm run build` / `preview`       | Production build to `dist/` and static preview |
-| `npm run typecheck`               | `tsc --noEmit` (strict)                        |
-| `npm run lint` / `lint:fix`       | ESLint                                         |
-| `npm run format` / `format:check` | Prettier                                       |
-| `npm run test:run`                | Vitest (jsdom), ~230 tests                     |
-| `npm run test:e2e`                | Playwright (run `npx playwright install` once) |
-| `npm run verify`                  | typecheck, lint, tests and build in one go     |
+</details>
 
-## Project structure
+<details>
+<summary><b>Project structure</b></summary>
+<br>
 
 ```text
-functions/api/            Cloudflare Pages Functions: routes.ts, air-monitors.ts
-src/app/
-  mobile/                 PhoneStage, AppShell, theme.ts, pigments.ts, chrome/, today/, routes/,
-                          trends/, you/, onboarding/, search/, themes/, chart/, lib/
-  watch/                  Watch companion UI and data adapter
-  hooks/                  useAirQuality, useAirHistory, useAirMonitors, useRoutes, usePrefs
-  context/                Language and saved-places providers
-  lib/                    air/, routes/, map-data/, storage: typed clients and pure logic
-src/components/ui/map.tsx Vendored MapCN (MapLibre) component
-docs/                     BACKEND.md, design/
-design/figma-source/      Original Figma Make exports (mobile, watch)
-tests/e2e/                Playwright smoke tests
+functions/api/     Routes, stations, place search and translation endpoints
+src/server/        Provider calls and route rating behind those endpoints
+src/app/mobile/    The app: today, routes, trends, you, onboarding
+src/app/watch/     The watch companion
+src/app/lib/       Air, route and place logic, shared by app and server
+src/app/i18n/      Languages
+design/            Scripts that draw the icon, cover and README pictures
+tests/e2e/         Browser tests
 ```
 
-## Deploy (Cloudflare Pages)
+</details>
 
-| Setting          | Value                                             |
-| ---------------- | ------------------------------------------------- |
-| Build command    | `npm run build`                                   |
-| Output directory | `dist`                                            |
-| Node.js          | `20` (see `.nvmrc`)                               |
-| Secrets          | `OPENROUTESERVICE_API_KEY`, `DATA_GOV_IN_API_KEY` |
+<details>
+<summary><b>Deployment</b></summary>
+<br>
 
-Every push to `main` that passes CI is deployed by the `deploy` job in
-`.github/workflows/ci.yml`. It needs one repository secret,
-`CLOUDFLARE_API_TOKEN` (permission: Account, Cloudflare Pages, Edit). To deploy
-by hand: `npm run build && npx wrangler pages deploy dist`. Add a
-Cloudflare WAF rate-limit rule on `/api/routes` before public traffic. Never
-expose either key as a `VITE_` variable.
+Cloudflare Pages is connected to this repository. When you push to `main`, Cloudflare runs `npm run verify` and publishes `dist` if it passes. A failed check leaves the live site as it was.
 
-## Honest data, in one table
+Set `OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` as secrets in the Pages project. Never give either one a `VITE_` prefix, because Vite would put it in the public bundle.
 
-| Label in the UI      | Meaning                                                                  |
-| -------------------- | ------------------------------------------------------------------------ |
-| **Observed**         | An official CPCB monitor record, with its station and timestamp          |
-| **Modelled**         | Open-Meteo atmospheric model at a grid point, never a monitor            |
-| **Cached / Offline** | Last known result, with its original timestamp                           |
-| **Demo**             | Illustrative fixture used only when nothing else exists                  |
-| **Derived**          | Computed in-app from real values (air comfort, air score)                |
-| **Sample**           | No data source exists (breath rate, lung load, SpO₂); design placeholder |
-| **Unrated**          | Not enough coverage to rate a route; never called "clean"                |
+</details>
 
-"Cleanest" means the lowest-rated route among those returned, nothing more. See
-[DATA_SOURCES.md](DATA_SOURCES.md) and [DATA_AND_PRIVACY.md](DATA_AND_PRIVACY.md).
+### Read more
 
-## Limitations
+- [Architecture](ARCHITECTURE.md)
+- [Backend guide and API contracts](docs/BACKEND.md)
+- [Data sources](DATA_SOURCES.md)
+- [Data and privacy](DATA_AND_PRIVACY.md)
+- [Credits](ATTRIBUTIONS.md)
 
-Route ratings sample up to 12 points per route and assume constant speed. They
-compare alternatives; they do not measure personal exposure or give health
-advice. A monitor reading describes its station and time, not your exact
-location. Coverage is Bengaluru-scoped. Local tests do not prove live provider
-behaviour; verify on a deployed preview.
-
-## Acknowledgements
-
-OpenRouteService, Open-Meteo, CPCB and data.gov.in, MapLibre GL JS and MapCN,
-CARTO, OpenStreetMap contributors. Full list in
-[ATTRIBUTIONS.md](ATTRIBUTIONS.md).
-
-## License
-
-Private, all rights reserved.
+Built by [Soumik](https://soumik.design) with open data from Open-Meteo, CPCB, OpenRouteService and OpenStreetMap contributors. All rights reserved.
