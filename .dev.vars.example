@@ -8,5 +8,7 @@ OPENROUTESERVICE_API_KEY=replace-with-your-openrouteservice-api-key
 # Free key: sign in at https://www.data.gov.in, then My Account.
 # DATA_GOV_IN_API_KEY=replace-with-your-data-gov-in-api-key
 
-# Optional: turns on the live controls at /admin. At least 16 characters.
+# Optional: turns on the live controls. Both need at least 16 characters.
+# The page is at /admin/<ADMIN_PATH> (letters, digits, - and _), and nowhere else.
+# ADMIN_PATH=replace-with-a-private-address
 # ADMIN_PASSWORD=replace-with-a-long-random-password

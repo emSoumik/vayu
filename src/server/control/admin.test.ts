@@ -9,12 +9,16 @@ import { onRequestPost as check } from '../../../functions/api/admin/check';
 import { onRequestGet as config } from '../../../functions/api/config';
 import { onRequest as apiGuard } from '../../../functions/api/_middleware';
 import { makeSession, COOKIE } from './adminAuth';
+import { openDoor } from './adminDoor';
+import { onRequest as adminPage } from '../../../functions/admin/[[path]]';
+import { onRequest as unknownApi } from '../../../functions/api/[[path]]';
 import { clearLimitMemory } from './limits';
 import { clearSettingsCache } from './settings';
 import { fakeDb } from './testDb';
 import type { Env } from './db';
 
 const PASSWORD = 'correct horse battery staple';
+const ADDRESS = 'quiet-river-stone-42';
 const ORIGIN = 'https://vayu.test';
 const call = (path: string, init: RequestInit = {}) =>
   new Request(`${ORIGIN}${path}`, {
@@ -37,9 +41,13 @@ beforeEach(() => {
   env = {
     DB: fakeDb(),
     ADMIN_PASSWORD: PASSWORD,
+    ADMIN_PATH: ADDRESS,
     OPENROUTESERVICE_API_KEY: 'ors-secret-key',
   };
 });
+
+const door = async () =>
+  (await openDoor(env, `/admin/${ADDRESS}`))!.split(';')[0];
 
 const signIn = async () => {
   const res = await login({
@@ -241,7 +249,7 @@ describe('api middleware', () => {
     const cross = await run(
       new Request(`${ORIGIN}/api/admin/settings`, {
         method: 'PUT',
-        headers: { origin: 'https://evil.test' },
+        headers: { origin: 'https://evil.test', cookie: await door() },
         body: '{}',
       }),
     );
@@ -249,6 +257,7 @@ describe('api middleware', () => {
     const noOrigin = await run(
       new Request(`${ORIGIN}/api/admin/settings`, {
         method: 'PUT',
+        headers: { cookie: await door() },
         body: '{}',
       }),
     );
@@ -257,8 +266,15 @@ describe('api middleware', () => {
       (await run(call('/api/routes', { method: 'PUT', body: '{}' }))).status,
     ).toBe(405);
     expect(
-      (await run(call('/api/admin/settings', { method: 'PUT', body: '{}' })))
-        .status,
+      (
+        await run(
+          call('/api/admin/settings', {
+            method: 'PUT',
+            body: '{}',
+            headers: { cookie: await door() },
+          }),
+        )
+      ).status,
     ).toBe(200);
   });
 
@@ -282,12 +298,13 @@ describe('api middleware', () => {
 
   it('gives sign-in its own strict budget even in open house', async () => {
     await putSettingsDirect(env, { openHouse: 'on' });
+    const cookie = await door();
     const attempt = () =>
       run(
         post(
           '/api/admin/login',
           { password: 'x' },
-          { 'cf-connecting-ip': '192.0.2.50' },
+          { 'cf-connecting-ip': '192.0.2.50', cookie },
         ),
       );
     const results = await Promise.all(Array.from({ length: 15 }, attempt));
@@ -331,5 +348,65 @@ describe('holes the review found', () => {
       );
     expect(statuses.filter((s) => s === 200)).toHaveLength(20);
     expect(statuses.slice(20).every((s) => s === 429)).toBe(true);
+  });
+});
+
+describe('the private address', () => {
+  const run = (request: Request, next: () => Promise<Response>) =>
+    apiGuard({ request, env, next });
+  const page = (path: string, e: Env = env) =>
+    adminPage({
+      request: call(path),
+      env: {
+        ...e,
+        ASSETS: {
+          fetch: async () => new Response('<html><head></head></html>'),
+        },
+      },
+      next: async () => new Response('the app'),
+    });
+
+  it('answers every admin route exactly like one that does not exist', async () => {
+    const seen = async (path: string) => {
+      const res = await run(post(path, { password: PASSWORD }), async () =>
+        unknownApi(),
+      );
+      return [res.status, await res.text(), JSON.stringify([...res.headers])];
+    };
+    const nowhere = await seen('/api/nothing-here');
+    expect(nowhere[0]).toBe(404);
+    for (const path of ['login', 'session', 'state', 'settings'])
+      expect(await seen(`/api/admin/${path}`)).toEqual(nowhere);
+    expect(await seen('/API/Admin/login/')).toEqual(nowhere);
+  });
+
+  it('serves the page only at the address, and opens the routes for that browser', async () => {
+    for (const path of [
+      '/admin',
+      '/admin/',
+      '/admin/wrong',
+      `/admin/${ADDRESS}x`,
+    ])
+      expect(await (await page(path)).text()).toBe('the app');
+    const res = await page(`/admin/${ADDRESS}`);
+    expect(await res.text()).toContain('vayu-page');
+    expect(res.headers.get('x-robots-tag')).toContain('noindex');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const reached = await run(
+      post('/api/admin/login', {}, { cookie: cookieOf(res) }),
+      async () => Response.json({ ok: true }),
+    );
+    expect(reached.status).toBe(200);
+  });
+
+  it('stays shut with no address, a short one, or no password', async () => {
+    for (const e of [
+      { ...env, ADMIN_PATH: undefined },
+      { ...env, ADMIN_PATH: 'short' },
+      { ...env, ADMIN_PASSWORD: undefined },
+    ])
+      expect(
+        await (await page(`/admin/${e.ADMIN_PATH ?? ADDRESS}`, e)).text(),
+      ).toBe('the app');
   });
 });

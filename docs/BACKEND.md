@@ -214,7 +214,8 @@ No key contains credentials. See [DATA_AND_PRIVACY.md](../DATA_AND_PRIVACY.md).
 | --------------------------------- | --------------- | ------------------------------ |
 | `OPENROUTESERVICE_API_KEY`        | `/api/routes`   | Routes come from Valhalla only |
 | `DATA_GOV_IN_API_KEY`             | `/api/stations` | Today shows the model estimate |
-| `ADMIN_PASSWORD` (16+ characters) | `/api/admin/*`  | `/admin` stays locked          |
+| `ADMIN_PASSWORD` (16+ characters) | `/api/admin/*`  | The control page stays shut    |
+| `ADMIN_PATH` (16+ characters)     | `/admin/<path>` | The control page stays shut    |
 
 Secrets are server-side only. Never prefix one with `VITE_`.
 

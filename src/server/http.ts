@@ -51,6 +51,9 @@ export function jsonResponse(
   });
 }
 
+export const notFound = (): Response =>
+  jsonResponse({ error: 'Not found' }, 404);
+
 /**
  * Bounds both an upstream response and its body parse. Aborting fetch alone
  * does not guarantee a stalled body parser settles, so the race rejects too.

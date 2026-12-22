@@ -1,10 +1,12 @@
 /** Guards every /api route: only this site's own pages may call it, only the methods each route serves, small bodies, and a per-IP request budget kept in memory (so a flood never reaches the database). Keeps the OpenRouteService key from being spent by other sites or scripts. */
 
 import { isOpenHouse } from '../../src/shared/control';
+import { throughDoor } from '../../src/server/control/adminDoor';
 import type { Env } from '../../src/server/control/db';
 import { maybePrune } from '../../src/server/control/limits';
 import { networkOf } from '../../src/server/control/person';
 import { getSettings } from '../../src/server/control/settings';
+import { notFound } from '../../src/server/http';
 
 interface Ctx {
   request: Request;
@@ -97,7 +99,10 @@ export const onRequest = async ({
   const url = new URL(request.url);
   // Pages matches paths in any case and with a trailing slash, so the budgets must too.
   const path = url.pathname.toLowerCase().replace(/\/+$/, '');
-  const admin = path.startsWith('/api/admin/');
+  const adminPath = path === '/api/admin' || path.startsWith('/api/admin/');
+  // To anyone who has not opened the private address, the admin routes do not exist.
+  const admin = adminPath && (await throughDoor(request, env));
+  const hidden = adminPath && !admin;
   if (
     request.method !== 'GET' &&
     request.method !== 'POST' &&
@@ -117,7 +122,7 @@ export const onRequest = async ({
 
   const ip = networkOf(request.headers.get('cf-connecting-ip') ?? 'local');
   const now = Date.now();
-  const name = budgetName(path);
+  const name = hidden ? 'default' : budgetName(path);
   const limit = BUDGET[name];
   const slot = countHit(ip, name, now);
   if (slot.n > limit) {
@@ -134,7 +139,7 @@ export const onRequest = async ({
   }
 
   await maybePrune(env, waitUntil);
-  const res = await next();
+  const res = hidden ? notFound() : await next();
   const out = new Response(res.body, res);
   out.headers.set('x-content-type-options', 'nosniff');
   out.headers.set('cross-origin-resource-policy', 'same-origin');

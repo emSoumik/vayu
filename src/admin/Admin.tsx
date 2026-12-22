@@ -1,4 +1,4 @@
-/** /admin: the owner's live controls. English only, since one person uses it. Loaded apart from the app, so visitors never download it. */
+/** The owner's live controls, at the private address functions/admin serves. English only, since one person uses it. Loaded apart from the app, so visitors never download it. */
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminAuthState, AdminState } from '../shared/control';
 import { COLORS, SP, TYPE, displayStyle } from '../app/mobile/theme';

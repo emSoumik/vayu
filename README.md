@@ -91,7 +91,7 @@ Vayu runs on free plans, and those have limits. This is how it copes with a crow
 - **Repeat trips are free.** Finished routes are cached and shared, so two people asking for the same trip cost one call.
 - **Nobody can use it all up.** Each person has a fair limit, and the whole app stays under the routing provider's daily and per-minute quota.
 - **There is always a backup.** If OpenRouteService runs out, Valhalla finds the route. If CARTO's map runs out, the map moves to OpenFreeMap by itself.
-- **The limits are live.** A private page at `/admin` shows today's usage and changes any limit without a deploy. "Open house" lifts the personal limits for an event and ends by itself.
+- **The limits are live.** A private page, at an address only the owner knows, shows today's usage and changes any limit without a deploy. "Open house" lifts the personal limits for an event and ends by itself.
 
 ### Built with
 
@@ -119,7 +119,7 @@ Open http://localhost:5173. Today and Trends work without any keys. Routes need 
 3. Paste the key into `.dev.vars`.
 4. Restart `npm run dev`.
 
-Two more settings are optional, and `.dev.vars.example` explains both: a free data.gov.in key for station readings, and a password for `/admin`. Please use your own keys, not someone else's.
+Two more settings are optional, and `.dev.vars.example` explains both: a free data.gov.in key for station readings, and a password and private address for the control page. Please use your own keys, not someone else's.
 
 <details>
 <summary><b>Commands</b></summary>
@@ -155,7 +155,7 @@ Two more settings are optional, and `.dev.vars.example` explains both: a free da
 ```text
 functions/api/     Routes, place search and translation endpoints
 src/server/        Provider calls, limits and route rating behind those endpoints
-src/admin/         The private control page at /admin
+src/admin/         The private control page
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/watch/     The watch companion
 src/app/lib/       Air, route and place logic, shared by app and server

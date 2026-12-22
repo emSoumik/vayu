@@ -116,8 +116,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // The owner's page always comes from the network, so its no-store headers apply.
-        navigateFallbackDenylist: [/^\/admin/],
+        // The app only lives at /. Every other address goes to the network.
+        navigateFallbackAllowlist: [/^\/(?:index\.html)?(?:\?|$)/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // MapLibre's lazy vendor and worker bundles are intentionally fetched on
         // demand. They are large and versioned, while live tiles and provider

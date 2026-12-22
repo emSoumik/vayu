@@ -16,6 +16,8 @@ export interface Env {
   DB?: D1Database;
   /** Pages secrets. Never prefix these with VITE_. */
   ADMIN_PASSWORD?: string;
+  /** The private end of the admin address. */
+  ADMIN_PATH?: string;
   OPENROUTESERVICE_API_KEY?: string;
   DATA_GOV_IN_API_KEY?: string;
   CF_PAGES_COMMIT_SHA?: string;

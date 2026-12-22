@@ -48,11 +48,14 @@ prove a route is navigable or that air measurements apply to every point.
 ## Limits and live controls
 
 `src/shared/control.ts` defines every setting, its default and its allowed range.
-The owner changes them at `/admin`, which loads apart from the app. They live in
+The owner changes them at `/admin/<ADMIN_PATH>`, which loads apart from the app. They live in
 Cloudflare D1 (`env.DB`).
 
 - **Visitors fail open.** Without the database, or if it is down, the app uses
   the defaults and an in-memory limiter.
+- **The panel is hidden.** `functions/admin` serves it only at the private
+  address, which leaves a cookie. Without that cookie `/admin` is the ordinary
+  app and `/api/admin/*` is a plain 404. The password is still what protects it.
 - **The panel fails closed.** Without the database or an `ADMIN_PASSWORD` of at
   least 16 characters, nobody can sign in.
 - **A trip costs as little as possible.** The shared cache answers first. Then

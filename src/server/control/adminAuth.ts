@@ -17,7 +17,7 @@ export const passwordSet = (env: Env): boolean =>
   typeof env.ADMIN_PASSWORD === 'string' &&
   env.ADMIN_PASSWORD.length >= MIN_PASSWORD;
 
-const b64url = (bytes: ArrayBuffer | Uint8Array): string =>
+export const b64url = (bytes: ArrayBuffer | Uint8Array): string =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
@@ -34,12 +34,16 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 const sha256 = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
 
+/** Compares two texts without giving away how much of them matched. */
+export const sameText = async (a: string, b: string): Promise<boolean> =>
+  sameBytes(await sha256(a), await sha256(b));
+
 export async function passwordMatches(
   env: Env,
   attempt: unknown,
 ): Promise<boolean> {
   if (!passwordSet(env) || typeof attempt !== 'string') return false;
-  return sameBytes(await sha256(attempt), await sha256(env.ADMIN_PASSWORD!));
+  return sameText(attempt, env.ADMIN_PASSWORD!);
 }
 
 async function sign(env: Env, epoch: string, payload: string): Promise<string> {

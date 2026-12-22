@@ -79,7 +79,7 @@ under hashed keys. Nothing in either place is linked to a person.
 
 ## Credentials and secrets
 
-`OPENROUTESERVICE_API_KEY`, `DATA_GOV_IN_API_KEY` and `ADMIN_PASSWORD` are
+`OPENROUTESERVICE_API_KEY`, `DATA_GOV_IN_API_KEY`, `ADMIN_PASSWORD` and `ADMIN_PATH` are
 server-side Cloudflare Pages secrets. The CARTO key is different: browsers must
 send it, so it is public, and CARTO limits it by website. A server-side secret
 must never be placed in `VITE_*`, committed to

@@ -12,8 +12,10 @@ const Agentation =
     ? lazy(() => import('agentation').then((m) => ({ default: m.Agentation })))
     : null;
 
-// The owner's controls live at /admin and load apart from the app, so visitors never download them.
-const isAdmin = /^\/admin\/?$/.test(window.location.pathname);
+// The server marks the owner's page (functions/admin) and nothing here knows its address. It loads apart from the app, so visitors never download it.
+const isAdmin =
+  document.querySelector('meta[name="vayu-page"]')?.getAttribute('content') ===
+  'controls';
 const Admin = lazy(() => import('./admin/Admin'));
 
 // Before the first render: the shell reads the onboarding key right away.
