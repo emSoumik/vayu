@@ -9,7 +9,7 @@
 See how clean the air is now, when it will be better,<br>
 and which way to walk or cycle to breathe less of the bad stuff.
 
-[Open the app](https://vayu.soumik.design) · [How routes are rated](#how-a-route-gets-its-rating) · [Run it yourself](#run-it-yourself)
+[Open the app](https://vayu.soumik.design) · [Read the case study](https://soumik.design/projects/vayu/) · [Run it yourself](#run-it-yourself)
 
 <br>
 
@@ -40,17 +40,20 @@ Vayu speaks English and Hindi, and you can download more languages. You can inst
 
 ## Every reading says where it came from
 
-A measurement and an estimate are different things, so Vayu labels them.
+Vayu shows estimates from an atmospheric model, not sensors on your street, and it labels them that way.
 
 | Label                     | What it means                                                             |
 | :------------------------ | :------------------------------------------------------------------------ |
-| **Observed**              | An official CPCB station measured it. You see the station and the time.   |
 | **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                |
 | **Cached** or **Offline** | It is your last good reading, with its original time.                     |
 | **Demo**                  | It is sample data, shown when nothing real is available.                  |
 | **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean. |
 
 Vayu is not a medical device. A route rating compares routes. It doesn't measure what you breathe in.
+
+## How it started
+
+Vayu began as a watch, a concept designed with Shardul N for FigBuild 2026. The watch would tap your wrist when the air turned bad and guide you along a cleaner route. Today Vayu is the phone app. The [case study](https://soumik.design/projects/vayu/) tells the original idea.
 
 ## Technical details
 
@@ -60,14 +63,14 @@ Vayu checks the air at 12 evenly spaced points on each route, then averages them
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/rating-dark.svg">
-  <img src="docs/images/rating-light.svg" width="100%" alt="An example route with 12 points: five station readings, five model estimates and two with no data. 82% has data, so the route is rated.">
+  <img src="docs/images/rating-light.svg" width="100%" alt="An example route with 12 points: ten model estimates and two with no data. 82% has data, so the route is rated.">
 </picture>
 
 <sub>The values are made up. The points and the result come from Vayu's own <a href="src/app/lib/routes/sampling.ts">sampling</a> and <a href="src/app/lib/routes/scoring.ts">scoring</a> code.</sub>
 
-**Stations come first.** A CPCB reading counts if it is within 15 km and under 90 minutes old. Nearer and newer stations count for more. The model fills the points that no station reaches.
+**Estimates stay estimates.** The PM2.5 at each point comes from Open-Meteo's model. A route rated on estimates alone is always marked low confidence.
 
-**One good reading can't make a route look clean.** If less than 60% of the route has data, it stays unrated.
+**One good point can't make a route look clean.** If less than 60% of the route has data, it stays unrated.
 
 **The street matters too.** Two routes can cross the same part of the city while only one follows a highway. Main roads, traffic hotspots, dust and climbs push a route's number up by as much as 28%. Trees, quiet lanes and water bring it down by as much as 22%. Vayu uses the adjusted number to pick the cleanest route.
 
@@ -75,10 +78,10 @@ Vayu checks the air at 12 evenly spaced points on each route, then averages them
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" width="100%" alt="The phone reads Open-Meteo directly. Everything else goes through Cloudflare, which holds the API keys and rates the routes.">
+  <img src="docs/images/flow-light.svg" width="100%" alt="The phone reads Open-Meteo directly. Everything else goes through Cloudflare, which holds the API key and rates the routes.">
 </picture>
 
-There is no database and no analytics. Your places and settings stay on your phone. The API keys stay on Cloudflare, so the browser never sees them.
+There is no database and no analytics. Your places and settings stay on your phone. The API key stays on Cloudflare, so the browser never sees it.
 
 ### Built with
 
@@ -99,11 +102,11 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Today and Trends work without any keys. For routes and station readings, add two free keys:
+Open http://localhost:5173. Today and Trends work without any keys. Routes need one free key:
 
-1. Get a key from [OpenRouteService](https://openrouteservice.org/dev/#/signup) and one from [data.gov.in](https://www.data.gov.in/).
+1. Get a key from [OpenRouteService](https://openrouteservice.org/dev/#/signup).
 2. Run `cp .dev.vars.example .dev.vars`.
-3. Paste both keys into `.dev.vars`.
+3. Paste the key into `.dev.vars`.
 4. Restart `npm run dev`.
 
 <details>
@@ -138,7 +141,7 @@ Open http://localhost:5173. Today and Trends work without any keys. For routes a
 <br>
 
 ```text
-functions/api/     Routes, stations, place search and translation endpoints
+functions/api/     Routes, place search and translation endpoints
 src/server/        Provider calls and route rating behind those endpoints
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/watch/     The watch companion
@@ -156,7 +159,7 @@ tests/e2e/         Browser tests
 
 Cloudflare Pages is connected to this repository. When you push to `main`, Cloudflare runs `npm run verify` and publishes `dist` if it passes. A failed check leaves the live site as it was.
 
-Set `OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` as secrets in the Pages project. Never give either one a `VITE_` prefix, because Vite would put it in the public bundle.
+Set `OPENROUTESERVICE_API_KEY` as a secret in the Pages project. Never give it a `VITE_` prefix, because Vite would put it in the public bundle.
 
 </details>
 
@@ -168,4 +171,4 @@ Set `OPENROUTESERVICE_API_KEY` and `DATA_GOV_IN_API_KEY` as secrets in the Pages
 - [Data and privacy](DATA_AND_PRIVACY.md)
 - [Credits](ATTRIBUTIONS.md)
 
-Built by [Soumik](https://soumik.design) with open data from Open-Meteo, CPCB, OpenRouteService and OpenStreetMap contributors. All rights reserved.
+Built by [Soumik](https://soumik.design) with open data from Open-Meteo, OpenRouteService and OpenStreetMap contributors. All rights reserved.

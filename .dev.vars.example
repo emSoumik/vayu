@@ -1,8 +1,5 @@
 # Copy to .dev.vars for `npm run dev:api` (Cloudflare Pages Functions only).
-# Never expose these as VITE_ variables and never commit .dev.vars.
+# Never expose this as a VITE_ variable and never commit .dev.vars.
 
 # https://openrouteservice.org/dev/#/signup  (free tier is enough for development)
 OPENROUTESERVICE_API_KEY=replace-with-your-openrouteservice-api-key
-
-# https://www.data.gov.in/  (register, then "My Account" -> API key)
-DATA_GOV_IN_API_KEY=replace-with-your-data-gov-in-api-key

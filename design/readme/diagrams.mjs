@@ -39,15 +39,10 @@ const text = (x, y, s, { size = 16, fill, weight = 400, anchor = 'start' }) =>
 const svg = (height, label, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" font-family="${FONT}" role="img" aria-label="${label}">${body}</svg>\n`;
 
-// Example values, start to end. Stations cover the first half, the model the rest.
-const OBSERVED = [46, 52, 64, 58, 41];
-const MODELLED = [33, 29, null, 26, 24, null, 28];
-const samples = [
-  ...OBSERVED.map((pm25) => ({ observed: { pm25, measuredAt: '' } })),
-  ...MODELLED.map((pm25) => ({
-    modelled: pm25 === null ? null : { pm25, timestamp: '' },
-  })),
-];
+// Example values, start to end. null is a point with no data.
+const samples = [46, 52, 64, 58, 41, 33, 29, null, 26, 24, null, 28].map(
+  (pm25) => ({ modelled: pm25 === null ? null : { pm25, timestamp: '' } }),
+);
 
 function rating(t) {
   const road = Array.from({ length: 401 }, (_, i) => {
@@ -62,22 +57,18 @@ function rating(t) {
     samples.map((s, i) => ({ ...s, weight: points[i].weight })),
   );
   const covered = points.reduce(
-    (sum, p, i) =>
-      sum + (samples[i].observed || samples[i].modelled ? p.weight : 0),
+    (sum, p, i) => sum + (samples[i].modelled ? p.weight : 0),
     0,
   );
   const d = `M${road.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
   let b = `<path d="${d}" fill="none" stroke="${t.road}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`;
   points.forEach(({ coordinate: [x, y] }, i) => {
-    const { observed, modelled } = samples[i];
-    const v = (observed ?? modelled)?.pm25;
+    const v = samples[i].modelled?.pm25;
     if (v === undefined) {
       b += `<circle cx="${x}" cy="${y}" r="10" fill="${t.page}" stroke="${t.soft}" stroke-width="2" stroke-dasharray="3 3.3"/>`;
       return;
     }
-    b += observed
-      ? `<circle cx="${x}" cy="${y}" r="12" fill="${tone(v)}"/>`
-      : `<circle cx="${x}" cy="${y}" r="10" fill="${t.page}" stroke="${tone(v)}" stroke-width="4"/>`;
+    b += `<circle cx="${x}" cy="${y}" r="12" fill="${tone(v)}"/>`;
     b += text(x, y - 24, v, {
       size: 18,
       weight: 600,
@@ -88,11 +79,6 @@ function rating(t) {
   const key = [
     [
       `<circle cx="48" cy="0" r="8" fill="${t.soft}"/>`,
-      'Station reading',
-      score.observedSampleCount,
-    ],
-    [
-      `<circle cx="48" cy="0" r="6.5" fill="none" stroke="${t.soft}" stroke-width="3"/>`,
       'Model estimate',
       score.modelledSampleCount,
     ],
@@ -104,7 +90,7 @@ function rating(t) {
   ];
   b += `<rect x="20" y="206" width="760" height="124" rx="20" fill="${t.panel}"/>`;
   key.forEach(([mark, label, n], i) => {
-    const y = 240 + i * 29;
+    const y = 252 + i * 32;
     b += `<g transform="translate(0 ${y})">${mark}</g>`;
     b += text(68, y + 6, label, { size: 17, fill: t.ink });
     b += text(222, y + 6, n, { size: 17, weight: 600, fill: t.ink });
@@ -138,11 +124,10 @@ function flow(t) {
   };
   const sources = [
     ['Open-Meteo', 'Modelled air'],
-    ['CPCB stations', 'Measured air'],
     ['OpenRouteService', 'Roads, with Valhalla'],
     ['Photon', 'Place search'],
   ];
-  const rowY = (i) => 20 + i * 82;
+  const rowY = (i) => 20 + i * 112;
   let b = box(20, 102, 206, 148);
   b += text(42, 138, 'Your phone', { size: 20, weight: 600, fill: t.ink });
   ['Saved places', 'Settings', 'Last good reading'].forEach((s, i) => {
@@ -150,7 +135,7 @@ function flow(t) {
   });
   b += box(300, 184, 206, 148);
   b += text(322, 220, 'Cloudflare', { size: 20, weight: 600, fill: t.ink });
-  ['API keys', 'Route rating', 'Short-lived cache'].forEach((s, i) => {
+  ['API key', 'Route rating', 'Short-lived cache'].forEach((s, i) => {
     b += text(322, 252 + i * 26, s, { size: 17, fill: t.soft });
   });
   sources.forEach(([name, what], i) => {
@@ -169,7 +154,7 @@ function flow(t) {
   });
   return svg(
     352,
-    'The phone reads Open-Meteo directly and everything else through Cloudflare, which holds the API keys',
+    'The phone reads Open-Meteo directly and everything else through Cloudflare, which holds the API key',
     b,
   );
 }
