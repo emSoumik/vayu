@@ -19,10 +19,15 @@ const answer = (station: StationReading | null) =>
   vi.fn(async () => new Response(JSON.stringify({ station })));
 
 beforeEach(() => {
+  // The code ages a fetched reading against the real clock: hold it at NOW.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   window.localStorage.clear();
   clearStationCache();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('station client', () => {
   it('asks once per 2-decimal spot and reuses the answer', async () => {
