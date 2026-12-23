@@ -50,7 +50,7 @@ const TILE = (() => {
 
 const full = await paint(1024, 2, { radius: 410 });
 const safe = await paint(1024, 2, { radius: 370 }); // inside Android's safe zone
-const small = await paint(144, 3, { radius: 480, weight: 16, halo: false }); // 16-48 px
+const small = await paint(144, 3, { radius: 460, weight: 16 }); // 16-48 px
 
 const square = (src, size) =>
   sharp(src)

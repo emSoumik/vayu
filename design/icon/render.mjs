@@ -27,7 +27,7 @@ const SKY = {
   peach: hex('#FFD9C4'),
   aqua: hex('#C4F1EE'),
 };
-const HALO_SHADE = hex('#5B7FC4');
+const DROP = hex('#5B7FC4');
 
 // Cubic Bezier chains, sampled into points.
 const curve = (start, ...segs) => {
@@ -68,8 +68,8 @@ const STROKES = [
   {
     pts: curve(
       [212, 500],
-      [262, 594, 372, 610, 500, 532],
-      [610, 462, 700, 400, 778, 434],
+      [262, 594, 372, 606, 500, 526],
+      [610, 450, 700, 396, 778, 432],
       [846, 466, 838, 570, 760, 566],
     ),
     r: 60,
@@ -78,11 +78,9 @@ const STROKES = [
   },
   { ...vee, pts: V.filter((p) => p.t > 0.58), glass: 0.88, over: true },
 ];
-const HALO = 34;
-
 // Centre the smallest circle that holds the whole mark, and measure its radius.
 const BOUND = (() => {
-  const all = STROKES.flatMap((s) => s.pts.map((p) => [p.x, p.y, s.r + HALO]));
+  const all = STROKES.flatMap((s) => s.pts.map((p) => [p.x, p.y, s.r]));
   let [x, y] = [512, 512];
   const far = () =>
     all.reduce(
@@ -113,13 +111,14 @@ const sky = (x, y) => {
 
 /**
  * radius: the mark's size, as the radius in canvas px of the circle holding it.
- * weight: extra stroke width in canvas px, and halo: false drops the white
- * border; both are for small sizes. Returns size x size x 3 sRGB bytes.
+ * weight: extra stroke width in canvas px, for small sizes. Returns size x size x 3 sRGB bytes.
  */
-export function render(size, samples, { radius = 360, weight = 0, halo = true } = {}) {
+export function render(size, samples, { radius = 360, weight = 0 } = {}) {
   const k = radius / BOUND.r;
   const paintAt = (s, hit, x, y) =>
-    s.color(s.across ? 0.5 + ((x - 512) / k - (y - 512) / (5 * k)) / 430 : hit.t);
+    s.color(
+      s.across ? 0.5 + ((x - 512) / k - (y - 512) / (5 * k)) / 430 : hit.t,
+    );
   const strokes = STROKES.map((s) => ({
     ...s,
     r: (s.r + weight) * k,
@@ -153,31 +152,42 @@ export function render(size, samples, { radius = 360, weight = 0, halo = true } 
         const x = (i + ((a % samples) + 0.5) / samples) * px;
         const y = (j + (Math.floor(a / samples) + 0.5) / samples) * px;
         let c = sky(x, y);
-        if (halo) {
-          const edge = HALO * k;
-          const under = Math.min(...strokes.map((s) => near(s, x, y - 24).d)) - edge;
-          c = mix(c, HALO_SHADE, 0.26 * Math.exp(-Math.max(0, under) / 34));
-          const d = Math.min(...strokes.map((s) => near(s, x, y).d)) - edge;
-          if (d <= 0) c = mix(c, WHITE, 0.82);
-        }
+        // A soft shadow lifts the mark off the sky.
+        const under = Math.max(
+          0,
+          Math.min(...strokes.map((s) => near(s, x, y - 24).d)),
+        );
+        c = mix(c, DROP, 0.24 * Math.exp(-under / 34));
         let painted = 0;
         strokes.forEach((s, n) => {
           const hit = near(s, x, y);
           const own = paintAt(s, hit, x, y);
           // The arm on top is only needed where it crosses the breeze.
-          const solid = s.over ? ss(14 * k, 6 * k, near(strokes[1], x, y).d) : 1;
+          const solid = s.over ? ss(3, 0, near(strokes[1], x, y).d) : 1;
           // A shadow only where this stroke passes over paint already there.
           if (painted && hit.d > 0) {
             const under = Math.max(0, near(s, x - 4, y - 16).d);
-            c = mix(c, mix(c, own, 0.5).map((v) => v * 0.55), 0.3 * painted * solid * Math.exp(-under / 20));
+            c = mix(
+              c,
+              mix(c, own, 0.5).map((v) => v * 0.55),
+              0.3 * painted * solid * Math.exp(-under / 20),
+            );
           }
           if (hit.d > 0) return;
           const depth = -hit.d / s.r; // 0 at the edge, 1 along the middle
           // Light falls from the top left: a lit flank and a deeper one.
           const lit = near(s, x + 0.34 * s.r, y + 0.42 * s.r).d;
           const dim = near(s, x - 0.34 * s.r, y - 0.42 * s.r).d;
-          let ink = mix(own, WHITE, 0.3 * ss(-0.5 * s.r, 0.3 * s.r, lit) * ss(0, 0.45, depth));
-          ink = mix(ink, own.map((v) => v * 0.7), 0.45 * ss(-0.5 * s.r, 0.3 * s.r, dim));
+          let ink = mix(
+            own,
+            WHITE,
+            0.3 * ss(-0.5 * s.r, 0.3 * s.r, lit) * ss(0, 0.45, depth),
+          );
+          ink = mix(
+            ink,
+            own.map((v) => v * 0.7),
+            0.45 * ss(-0.5 * s.r, 0.3 * s.r, dim),
+          );
           ink = mix(ink, WHITE, 0.5 * bell(-hit.d - 3, 4));
           // Frosted: what is underneath shows through, with soft edges.
           let clear = 0;
