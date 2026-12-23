@@ -165,7 +165,7 @@ export function render(size, samples, { radius = 360, weight = 0, halo = true } 
           const hit = near(s, x, y);
           const own = paintAt(s, hit, x, y);
           // The arm on top is only needed where it crosses the breeze.
-          const solid = s.over ? ss(0, -10 * k, near(strokes[1], x, y).d) : 1;
+          const solid = s.over ? ss(14 * k, 6 * k, near(strokes[1], x, y).d) : 1;
           // A shadow only where this stroke passes over paint already there.
           if (painted && hit.d > 0) {
             const under = Math.max(0, near(s, x - 4, y - 16).d);
