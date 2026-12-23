@@ -10,8 +10,8 @@ import { render } from './render.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const pub = join(here, '../../public');
 
-const paint = (size, samples, options) =>
-  sharp(render(size, samples, options), {
+const paint = (size, options) =>
+  sharp(render(size, options), {
     raw: { width: size, height: size, channels: 3 },
   })
     .png()
@@ -48,9 +48,9 @@ const TILE = (() => {
   return `M${path[0].slice(1)}${path.slice(1).join('')}Z`;
 })();
 
-const full = await paint(1024, 2, { radius: 440 });
-const safe = await paint(1024, 2, { radius: 385 }); // inside Android's safe zone
-const small = await paint(144, 3, { radius: 490, weight: 14, solid: 0.8 }); // 16-48 px
+const full = await paint(1024, { radius: 400 });
+const safe = await paint(1024, { radius: 372 }); // inside Android's safe zone
+const small = await paint(144, { radius: 430, weight: 12 }); // 16-48 px
 
 const square = (src, size) =>
   sharp(src)
