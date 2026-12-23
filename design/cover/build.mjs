@@ -43,7 +43,7 @@ h1{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-.045em;margin-
 .side::after{content:'';position:absolute;inset:0;background:rgb(24 84 190/.13)}
 .left{left:104px}.right{right:104px}
 </style>
-<header><div class="brand"><img src="${uri(readFileSync(join(pub, 'icons/gust-192.png')))}">Vayu</div>
+<header><div class="brand"><img src="${uri(readFileSync(join(pub, 'icons/vayu-192.png')))}">Vayu</div>
 <h1>Clear AQI readings. Hours ahead.</h1></header>
 ${phones.join('')}`;
 

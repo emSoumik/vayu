@@ -52,7 +52,7 @@ export function Login({
   return (
     <div style={{ paddingTop: 'max(96px, 22dvh)' }}>
       <img
-        src="/icons/gust-192.png"
+        src="/icons/vayu-192.png"
         width={56}
         height={56}
         alt=""

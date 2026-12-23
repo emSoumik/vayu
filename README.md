@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icons/gust-192.png" width="96" alt="">
+<img src="public/icons/vayu-192.png" width="96" alt="">
 
 # Vayu
 
