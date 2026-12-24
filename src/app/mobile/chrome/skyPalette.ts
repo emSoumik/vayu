@@ -256,6 +256,8 @@ export function lightAt(hour: number) {
 }
 
 const SLATE = '#3E4A63';
+/** A yellow ember mixed straight out of slate turns to mustard: it goes through a dusty rose to a pale gold instead. */
+const ROSE = '#8A6670';
 
 /** Night, top to bottom: a near-black zenith that holds, then a long ease into one ember band of the air's hue at the horizon.
  * One power curve from zenith to ember, so there is no stop the eye can catch. */
@@ -265,7 +267,10 @@ function nightPoints(
   p: number,
 ): Array<readonly [string, number]> {
   const [, C, h] = oklch(glow);
-  const ember = fromOklch(0.68, Math.min(0.14, C * 1.35), h);
+  const gold = h > 60 && h < 115;
+  const ember = gold
+    ? fromOklch(0.84, 0.095, h - 6)
+    : fromOklch(0.68, Math.min(0.14, C * 1.35), h);
   const end = p - 2;
   const N = 18;
   const out: Array<readonly [string, number]> = [];
@@ -274,7 +279,10 @@ function nightPoints(
     // Cools into slate first, then warms into the ember: a straight mix of the two goes muddy.
     const cool = mixOk(zen, SLATE, Math.min(1, t / 0.72) ** 1.9);
     const warm = smoothStep(Math.max(0, (t - 0.55) / 0.45));
-    out.push([mixOk(cool, ember, warm), end * t]);
+    const to = gold
+      ? mixOk(ROSE, ember, smoothStep(Math.max(0, (t - 0.72) / 0.28)))
+      : ember;
+    out.push([mixOk(cool, to, warm), end * t]);
   }
   out.push([mixOk(ember, PALE, 0.4), p + 8]);
   return out;

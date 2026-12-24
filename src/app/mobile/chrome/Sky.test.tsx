@@ -13,6 +13,7 @@ function setStoredTheme(theme: 'calm' | 'bloom' | 'horizon') {
 describe('Sky theme switching', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    setStoredTheme('calm');
     setThemePreview(null);
   });
   afterEach(() => {

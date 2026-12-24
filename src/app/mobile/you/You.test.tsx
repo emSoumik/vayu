@@ -55,6 +55,10 @@ describe('You tab', () => {
     );
     window.localStorage.clear();
     window.localStorage.setItem(ONBOARDED_KEY, '1');
+    window.localStorage.setItem(
+      'vayu.prefs',
+      JSON.stringify({ homeTheme: 'calm' }),
+    );
   });
   afterEach(() => {
     cleanup();

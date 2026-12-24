@@ -68,10 +68,10 @@ Cloudflare D1 (`env.DB`).
 
 Today sits on a sky that takes the colour of the air. There are three looks, all
 drawn by `src/app/mobile/chrome/Sky.tsx` and shown by name in You > Home theme: **Calm** (one soft
-wash easing into the page, the default), **Bloom** (the colour opens from behind
-the number) and **Horizon** (soft bands with a haze that rises as the air gets
-worse). The saved choice is `homeTheme` in `usePrefs` (`vayu.prefs`); an unknown
-or missing value reads as Calm, and server rendering and tests see Calm.
+wash easing into the page), **Bloom** (the colour opens from behind
+the number) and **Horizon** (the default: a sky lit by the local hour, with stars at
+night). The saved choice is `homeTheme` in `usePrefs` (`vayu.prefs`); an unknown
+or missing value reads as Horizon, and server rendering and tests see Horizon.
 
 Choosing is a preview first. Tapping a theme card calls `useThemePicker.start`
 (`src/app/mobile/themes/picker.ts`), which switches to the real Today tab, resets its scroll,

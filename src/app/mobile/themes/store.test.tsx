@@ -16,12 +16,12 @@ describe('home theme store', () => {
     setThemePreview(null);
   });
 
-  it('is calm until a theme is saved, and follows the saved theme after that', () => {
+  it('is horizon until a theme is saved, and follows the saved theme after that', () => {
     const theme = renderHook(() => useHomeTheme());
     const prefs = renderHook(() => usePrefs());
-    expect(theme.result.current).toBe('calm');
-    act(() => prefs.result.current.update({ homeTheme: 'horizon' }));
     expect(theme.result.current).toBe('horizon');
+    act(() => prefs.result.current.update({ homeTheme: 'calm' }));
+    expect(theme.result.current).toBe('calm');
   });
 
   it('shows the preview over the saved theme without saving it, and drops back when the preview ends', () => {
@@ -33,11 +33,11 @@ describe('home theme store', () => {
     act(() => setThemePreview('bloom'));
     expect(theme.result.current).toBe('bloom');
     expect(preview.result.current).toBe('bloom');
-    expect(prefs.result.current.prefs.homeTheme).toBe('calm');
+    expect(prefs.result.current.prefs.homeTheme).toBe('horizon');
     expect(window.localStorage.getItem('vayu.prefs')).toBeNull();
 
     act(() => setThemePreview(null));
-    expect(theme.result.current).toBe('calm');
+    expect(theme.result.current).toBe('horizon');
     expect(getThemePreview()).toBeNull();
   });
 

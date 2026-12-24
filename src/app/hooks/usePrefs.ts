@@ -8,8 +8,8 @@ export type DistanceUnit = 'metric' | 'imperial';
 export type AlertLevel = 100 | 150;
 /** The look of the sky behind the home screen. Chosen in You, saved on this device. */
 export type HomeTheme = 'calm' | 'bloom' | 'horizon';
-export const HOME_THEMES: readonly HomeTheme[] = ['calm', 'bloom', 'horizon'];
-export const DEFAULT_HOME_THEME: HomeTheme = 'calm';
+export const HOME_THEMES: readonly HomeTheme[] = ['horizon', 'calm', 'bloom'];
+export const DEFAULT_HOME_THEME: HomeTheme = 'horizon';
 
 export interface Prefs {
   /** km or miles wherever Vayu shows a distance. */
@@ -20,7 +20,7 @@ export interface Prefs {
   alertLevel: AlertLevel;
   /** Show illustrative sample data instead of live readings (demos, offline). */
   sampleData: boolean;
-  /** Sky style behind the home screen (calm by default). */
+  /** Sky style behind the home screen (horizon by default). */
   homeTheme: HomeTheme;
 }
 

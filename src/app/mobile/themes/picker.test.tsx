@@ -78,13 +78,17 @@ describe('You > Home theme picker', () => {
     );
     window.localStorage.clear();
     window.localStorage.setItem(ONBOARDED_KEY, '1');
+    window.localStorage.setItem(
+      'vayu.prefs',
+      JSON.stringify({ homeTheme: 'calm' }),
+    );
   });
   afterEach(() => {
     cleanup();
     setThemePreview(null);
   });
 
-  it('lists Calm, Bloom and Horizon as portraits; Calm is the one in use by default', async () => {
+  it('lists Horizon, Calm and Bloom as portraits and marks the one in use', async () => {
     await openYou();
     expect(row('Calm')).toHaveAccessibleName('Calm, Current');
     expect(row('Bloom')).toHaveAccessibleName('Bloom');
@@ -100,7 +104,7 @@ describe('You > Home theme picker', () => {
     expect(getThemePreview()).toBe('bloom');
     expect(dockTab()).toHaveAttribute('aria-label', 'Today');
     expect(within(preview).getByRole('radio', { name: 'Bloom' })).toBeChecked();
-    expect(window.localStorage.getItem('vayu.prefs')).toBeNull();
+    expect(savedTheme()).toBe('calm');
 
     // The three themes can be tried one after another.
     await user.click(within(preview).getByRole('radio', { name: 'Horizon' }));

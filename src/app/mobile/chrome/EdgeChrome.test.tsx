@@ -15,6 +15,10 @@ describe('EdgeChrome', () => {
 
   beforeEach(() => {
     document.head.innerHTML = '';
+    window.localStorage.setItem(
+      'vayu.prefs',
+      JSON.stringify({ homeTheme: 'calm' }),
+    );
     meta = document.createElement('meta');
     meta.name = 'theme-color';
     meta.content = '#123456';

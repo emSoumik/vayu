@@ -23,7 +23,7 @@ describe('parsePrefs', () => {
       aqiAlerts: false,
       alertLevel: 150,
       sampleData: false,
-      homeTheme: 'calm',
+      homeTheme: 'horizon',
     });
     expect(parsePrefs('{"sampleData":true}').sampleData).toBe(true);
     expect(parsePrefs('{"sampleData":"yes"}').sampleData).toBe(false);
@@ -32,13 +32,13 @@ describe('parsePrefs', () => {
     );
   });
 
-  it('defaults the home theme to calm and only accepts the known themes', () => {
-    expect(DEFAULT_PREFS.homeTheme).toBe('calm');
-    expect(parsePrefs('{"units":"metric"}').homeTheme).toBe('calm');
+  it('defaults the home theme to horizon and only accepts the known themes', () => {
+    expect(DEFAULT_PREFS.homeTheme).toBe('horizon');
+    expect(parsePrefs('{"units":"metric"}').homeTheme).toBe('horizon');
     expect(parsePrefs('{"homeTheme":"bloom"}').homeTheme).toBe('bloom');
-    expect(parsePrefs('{"homeTheme":"horizon"}').homeTheme).toBe('horizon');
-    expect(parsePrefs('{"homeTheme":"orb"}').homeTheme).toBe('calm');
-    expect(parsePrefs('{"homeTheme":7}').homeTheme).toBe('calm');
+    expect(parsePrefs('{"homeTheme":"calm"}').homeTheme).toBe('calm');
+    expect(parsePrefs('{"homeTheme":"orb"}').homeTheme).toBe('horizon');
+    expect(parsePrefs('{"homeTheme":7}').homeTheme).toBe('horizon');
   });
 });
 
@@ -68,7 +68,7 @@ describe('usePrefs', () => {
       aqiAlerts: false,
       alertLevel: 100,
       sampleData: false,
-      homeTheme: 'calm',
+      homeTheme: 'horizon',
     });
     expect(
       JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? '{}'),
@@ -78,17 +78,17 @@ describe('usePrefs', () => {
   it('persists the home theme and shares it between consumers', () => {
     const a = renderHook(() => usePrefs());
     const b = renderHook(() => usePrefs());
-    expect(b.result.current.prefs.homeTheme).toBe('calm');
-
-    act(() => a.result.current.update({ homeTheme: 'horizon' }));
-
     expect(b.result.current.prefs.homeTheme).toBe('horizon');
+
+    act(() => a.result.current.update({ homeTheme: 'bloom' }));
+
+    expect(b.result.current.prefs.homeTheme).toBe('bloom');
     expect(
       JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? '{}'),
-    ).toMatchObject({ homeTheme: 'horizon' });
+    ).toMatchObject({ homeTheme: 'bloom' });
     // A fresh read from storage (a reload) keeps the choice.
     expect(parsePrefs(window.localStorage.getItem(PREFS_KEY)).homeTheme).toBe(
-      'horizon',
+      'bloom',
     );
   });
 });
