@@ -35,6 +35,7 @@ import {
   calmBgBase,
   down,
   horizonBg,
+  lightAt,
   skyDark,
 } from './skyPalette';
 
@@ -53,9 +54,47 @@ const MASK_EDGE = {
   maskImage: TOP_EDGE_MASK,
 } as const;
 
+/** A fixed scatter of small stars for the upper sky: the same every time, so nothing jumps between renders. */
+const STARS = Array.from({ length: 46 }, (_, i) => {
+  const at = (n: number) => (((i + 1) * n) % 1000) / 1000;
+  return {
+    x: at(618.034),
+    y: at(414.214),
+    r: i % 11 === 0 ? 1.2 : i % 3 === 0 ? 0.85 : 0.6,
+    o: 0.25 + 0.55 * at(732.051),
+  };
+});
+
+function HorizonSky({ band, hour }: { band: number; hour: number }) {
+  return (
+    <>
+      <div style={{ ...FILL_ABS, background: horizonBg(band, hour) }} />
+      {lightAt(hour).d >= 0.78 && (
+        <svg
+          data-sky-stars=""
+          width="100%"
+          height="36%"
+          style={{ position: 'absolute', left: 0, top: 0 }}
+        >
+          {STARS.map((k, i) => (
+            <circle
+              key={i}
+              cx={`${k.x * 100}%`}
+              cy={`${k.y * 100}%`}
+              r={k.r}
+              fill="#FFFFFF"
+              // Fades out toward the lighter sky.
+              opacity={k.o * (1 - k.y * 0.75)}
+            />
+          ))}
+        </svg>
+      )}
+    </>
+  );
+}
+
 function LiveHorizonBackdrop({ band }: { band: number }) {
-  const now = useSkyHour();
-  return <div style={{ ...FILL_ABS, background: horizonBg(band, now) }} />;
+  return <HorizonSky band={band} hour={useSkyHour()} />;
 }
 
 /** One backdrop for one band (-1: no reading yet). The full-screen Sky keeps warmed looks mounted; thumbnails draw the same code smaller (`still` keeps Bloom from breathing). */
@@ -130,7 +169,7 @@ export const SkyBackdrop = memo(function SkyBackdrop({
     return hour == null ? (
       <LiveHorizonBackdrop band={band} />
     ) : (
-      <div style={{ ...FILL_ABS, background: horizonBg(band, hour) }} />
+      <HorizonSky band={band} hour={hour} />
     );
   }
   if (theme === 'bloom') {

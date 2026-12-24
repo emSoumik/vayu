@@ -9,10 +9,9 @@ export const STATION_COPY = {
   distShort: { en: '{km} km', hi: '{km} किमी' },
   india: { en: 'India AQI {n}', hi: 'भारत AQI {n}' },
   usDayAverage: { en: 'US AQI · 24-hour average', hi: 'US AQI · 24 घंटे का औसत' },
-  pmNow: {
-    en: 'PM2.5 now {n} µg/m³, modelled',
-    hi: 'अभी PM2.5 {n} µg/m³, मॉडल अनुमान',
-  },
+  dayAverage: { en: '{band} · 24-hour average', hi: '{band} · 24 घंटे का औसत' },
+  pmNow: { en: 'PM2.5 now {n}', hi: 'अभी PM2.5 {n}' },
+  pmUnit: { en: 'µg/m³ · modelled', hi: 'µg/m³ · मॉडल अनुमान' },
   good: { en: 'Good', hi: 'अच्छा' },
   satisfactory: { en: 'Satisfactory', hi: 'संतोषजनक' },
   moderate: { en: 'Moderate', hi: 'मध्यम' },

@@ -16,54 +16,47 @@ const PALE = '#F4F6FA';
 export const HORIZON = [
   {
     day: '#6FB8D6',
-    night: '#041E2A',
+    night: '#02090F',
     glow: '#9FE8C8',
     nglow: '#86DCC4',
-    path: 'hue',
   },
   {
     day: '#7FAEE0',
-    night: '#0B1838',
+    night: '#040814',
     glow: '#FCE08C',
     nglow: '#F4C977',
-    path: 'light',
   },
   {
     day: '#8EA6DC',
-    night: '#141641',
+    night: '#070818',
     glow: '#FFBE85',
     nglow: '#F6A877',
-    path: 'light',
   },
   {
     day: '#A59ACB',
-    night: '#20133A',
+    night: '#0D0716',
     glow: '#FF9F8E',
     nglow: '#F2907F',
-    path: 'hue',
   },
   {
     day: '#A98BCB',
-    night: '#220E36',
+    night: '#0F0617',
     glow: '#E9A8EA',
     nglow: '#DC9EE2',
-    path: 'hue',
   },
   {
     day: '#B0849A',
-    night: '#260A1C',
+    night: '#10040B',
     glow: '#E896AE',
     nglow: '#E58FA8',
-    path: 'hue',
   },
 ] as const;
 
 export const HORIZON_NEUTRAL = {
   day: '#86AEE0',
-  night: '#0B1838',
+  night: '#040814',
   glow: '#CFE0F6',
   nglow: '#A9C4EE',
-  path: 'hue',
 } as const;
 
 export const LIGHT = [
@@ -262,47 +255,24 @@ export function lightAt(hour: number) {
   };
 }
 
+/** Night, top to bottom: a near-black zenith that holds, then a long ease into one ember band of the air's hue at the horizon.
+ * One power curve from zenith to ember, so there is no stop the eye can catch. */
 function nightPoints(
   zen: string,
   glow: string,
   p: number,
 ): Array<readonly [string, number]> {
-  const [L0, C0, h0] = oklch(zen);
-  const [L1, C1, h1] = oklch(glow);
-  const cool = h1 >= 120 && h1 <= 235;
-  const dh = cool
-    ? -((((h0 - h1) % 360) + 360) % 360)
-    : (((h1 - h0) % 360) + 360) % 360;
+  const [, C, h] = oklch(glow);
+  const ember = fromOklch(0.68, Math.min(0.14, C * 1.35), h);
+  const end = p + 3;
+  const N = 18;
   const out: Array<readonly [string, number]> = [];
-  const N = 16;
   for (let k = 0; k <= N; k++) {
     const t = k / N;
-    const L = L0 + (L1 - L0) * t ** 2.6;
-    const h = h0 + dh * (1 - (1 - t) ** 1.25);
-    const C = Math.min(
-      0.13,
-      C0 + (C1 - C0) * t + 0.028 * Math.sin(Math.PI * t),
-    );
-    out.push([fromOklch(L, C, h), p * t]);
+    out.push([mixOk(zen, ember, t ** 2.3), end * t]);
   }
+  out.push([mixOk(ember, PALE, 0.4), p + 11]);
   return out;
-}
-
-function nightLightPoints(
-  zen: string,
-  glow: string,
-  p: number,
-): Array<readonly [string, number]> {
-  const [L0, C0, h0] = oklch(zen);
-  return [
-    [zen, 0],
-    [fromOklch(L0 + 0.08, C0 + 0.02, h0 + 4), p * 0.42],
-    [fromOklch(0.5, 0.085, h0 + 8), p * 0.74],
-    [fromOklch(0.74, 0.055, h0 + 10), p * 0.86],
-    [mixOk('#FFFFFF', glow, 0.55), p * 0.97],
-    [mixOk('#FFFFFF', glow, 0.85), p + 5],
-    [glow, p + 10],
-  ];
 }
 
 export function horizonPoints(
@@ -314,16 +284,11 @@ export function horizonPoints(
   const zen = mixOk(c.day, c.night, k.d);
   if (k.d >= 0.78) {
     const glow = mixOk(PALE, c.nglow, Math.max(k.i, 0.85));
-    const p = k.p + 2;
-    const sky =
-      c.path === 'light'
-        ? nightLightPoints(zen, glow, p)
-        : nightPoints(zen, glow, p);
+    const sky = nightPoints(zen, glow, k.p + 2);
     return [
       ...sky,
-      ...(c.path === 'light' ? [] : ([[glow, p + 10]] as const)),
-      [mixOk(glow, PALE, 0.4), 74],
-      [COLORS.ground, 88],
+      [mixOk(sky[sky.length - 1][0], PALE, 0.6), 74],
+      [COLORS.ground, 90],
     ];
   }
   const glow = mixOk(PALE, c.glow, k.i);

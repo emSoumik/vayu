@@ -47,9 +47,9 @@ import { TodayBottom } from './sections/TodaySections';
 import { FreshnessLine, FreshnessSheet, type Fresh } from './Freshness';
 import { StationCard } from './StationCard';
 import { stationLead } from './stationLead';
-import { STATION_COPY, bandText } from './stationText';
+import { OfficialFacts } from './OfficialFacts';
+import { STATION_COPY } from './stationText';
 import { useCopy } from '../copy';
-import { indiaBand } from '../../lib/air/cpcb';
 import {
   DUR,
   EASE,
@@ -431,16 +431,8 @@ export function Today({
   const st = useCopy(STATION_COPY);
   // A leading station makes the number a 24-hour average: say so, with India's own figure and the model's PM2.5 for this hour.
   const official =
-    station && stationNow.aqi != null && scrub == null && devAqi == null
-      ? station
-      : null;
+    station && stationNow.aqi != null && devAqi == null ? station : null;
   const pmNow = reading?.pollutants.find((p) => p.id === 'pm25')?.value ?? null;
-  const officialLine = {
-    ...bodyStyle(lang, TYPE.body),
-    color: 'var(--sky-text)',
-    textShadow: 'var(--sky-shadow)',
-  } as const;
-
   const hero = (
     <div
       style={{
@@ -476,7 +468,7 @@ export function Today({
           marginTop: 6,
         }}
       >
-        {official ? st('usDayAverage') : 'AQI'}
+        {official && scrub == null ? st('usDayAverage') : 'AQI'}
       </div>
       <AqiScale
         compact
@@ -505,18 +497,6 @@ export function Today({
           </Chip>
         )}
       </div>
-      {official && (
-        <div style={{ marginTop: SP.sm }}>
-          <div style={{ ...officialLine, fontWeight: 600 }}>
-            {`${st('india', { n: official.indiaAqi })} · ${bandText(indiaBand(official.indiaAqi), st)}`}
-          </div>
-          {pmNow != null && (
-            <div style={officialLine}>
-              {st('pmNow', { n: Math.round(pmNow) })}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 
@@ -617,6 +597,14 @@ export function Today({
         </div>
 
         <Block i={3} style={{ marginTop: SP.lg }}>
+          {official && (
+            <OfficialFacts
+              india={official.indiaAqi}
+              pmNow={pmNow}
+              hidden={scrub != null}
+              lang={lang}
+            />
+          )}
           <HeadlineBlock
             ready={!!reading}
             lead={lead}
