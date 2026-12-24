@@ -255,6 +255,8 @@ export function lightAt(hour: number) {
   };
 }
 
+const SLATE = '#3E4A63';
+
 /** Night, top to bottom: a near-black zenith that holds, then a long ease into one ember band of the air's hue at the horizon.
  * One power curve from zenith to ember, so there is no stop the eye can catch. */
 function nightPoints(
@@ -264,14 +266,17 @@ function nightPoints(
 ): Array<readonly [string, number]> {
   const [, C, h] = oklch(glow);
   const ember = fromOklch(0.68, Math.min(0.14, C * 1.35), h);
-  const end = p + 3;
+  const end = p - 2;
   const N = 18;
   const out: Array<readonly [string, number]> = [];
   for (let k = 0; k <= N; k++) {
     const t = k / N;
-    out.push([mixOk(zen, ember, t ** 2.3), end * t]);
+    // Cools into slate first, then warms into the ember: a straight mix of the two goes muddy.
+    const cool = mixOk(zen, SLATE, Math.min(1, t / 0.72) ** 1.9);
+    const warm = smoothStep(Math.max(0, (t - 0.55) / 0.45));
+    out.push([mixOk(cool, ember, warm), end * t]);
   }
-  out.push([mixOk(ember, PALE, 0.4), p + 11]);
+  out.push([mixOk(ember, PALE, 0.4), p + 8]);
   return out;
 }
 

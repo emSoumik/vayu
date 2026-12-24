@@ -514,7 +514,7 @@ export const Pill = memo(function Pill({
 
 /** Sparkles float in the clear band above the rim, between the place name and the Now button (x as a share of the width, y px above the rim). */
 const SPARKS = [
-  { x: 0.3, y: -34, s: 4.5 },
+  { x: 0.46, y: -34, s: 4.5 },
   { x: 0.68, y: -44, s: 6 },
   { x: 0.58, y: -60, s: 4 },
 ] as const;

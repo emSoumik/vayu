@@ -2,7 +2,7 @@
 import type { Lang } from '../../i18n/strings';
 import { indiaBand } from '../../lib/air/cpcb';
 import { useCopy } from '../copy';
-import { PAGE_X, SP, TYPE, COLORS, bodyStyle } from '../theme';
+import { SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { STATION_COPY, bandText } from './stationText';
 
 export function OfficialFacts({
@@ -32,7 +32,6 @@ export function OfficialFacts({
       style={{
         display: 'flex',
         gap: SP.lg,
-        padding: `0 var(--vw-page-x, ${PAGE_X}px)`,
         marginBottom: SP.lg,
         visibility: hidden ? 'hidden' : 'visible',
       }}
@@ -48,7 +47,7 @@ export function OfficialFacts({
           >
             {value}
           </div>
-          <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
+          <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink }}>
             {note}
           </div>
         </div>
