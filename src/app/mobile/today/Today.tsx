@@ -222,6 +222,12 @@ export function Today({
     setChooser(true);
   }, []);
   const [scrub, setScrub] = useState<number | null>(null);
+  // Another place always opens on Now, never on the hour last looked at.
+  const [scrubPlace, setScrubPlace] = useState(id);
+  if (scrubPlace !== id) {
+    setScrubPlace(id);
+    setScrub(null);
+  }
   const [freshOpen, setFreshOpen] = useState(false);
   const [range, setRange] = useState<SeriesRange>('day');
   const seriesState = useAirSeries(location);
