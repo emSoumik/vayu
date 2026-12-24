@@ -47,6 +47,9 @@ import { TodayBottom } from './sections/TodaySections';
 import { FreshnessLine, FreshnessSheet, type Fresh } from './Freshness';
 import { StationCard } from './StationCard';
 import { stationLead } from './stationLead';
+import { STATION_COPY, bandText } from './stationText';
+import { useCopy } from '../copy';
+import { indiaBand } from '../../lib/air/cpcb';
 import {
   DUR,
   EASE,
@@ -425,6 +428,19 @@ export function Today({
     ['--arc-text' as string]: headerArcText,
   } as CSSProperties;
 
+  const st = useCopy(STATION_COPY);
+  // A leading station makes the number a 24-hour average: say so, with India's own figure and the model's PM2.5 for this hour.
+  const official =
+    station && stationNow.aqi != null && scrub == null && devAqi == null
+      ? station
+      : null;
+  const pmNow = reading?.pollutants.find((p) => p.id === 'pm25')?.value ?? null;
+  const officialLine = {
+    ...bodyStyle(lang, TYPE.body),
+    color: 'var(--sky-text)',
+    textShadow: 'var(--sky-shadow)',
+  } as const;
+
   const hero = (
     <div
       style={{
@@ -460,7 +476,7 @@ export function Today({
           marginTop: 6,
         }}
       >
-        AQI
+        {official ? st('usDayAverage') : 'AQI'}
       </div>
       <AqiScale
         compact
@@ -489,6 +505,18 @@ export function Today({
           </Chip>
         )}
       </div>
+      {official && (
+        <div style={{ marginTop: SP.sm }}>
+          <div style={{ ...officialLine, fontWeight: 600 }}>
+            {`${st('india', { n: official.indiaAqi })} · ${bandText(indiaBand(official.indiaAqi), st)}`}
+          </div>
+          {pmNow != null && (
+            <div style={officialLine}>
+              {st('pmNow', { n: Math.round(pmNow) })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -617,7 +645,9 @@ export function Today({
               <Skel h={12} w={164} r={6} />
             </div>
           )}
-          {station && <StationCard station={station} />}
+          {station && stationNow.aqi == null && (
+            <StationCard station={station} />
+          )}
         </Block>
 
         <Block i={5} style={{ marginTop: SP.xl, padding: 0 }}>

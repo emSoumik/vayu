@@ -23,6 +23,8 @@ import type { DaySlot } from '../../lib/air/dayTimeline';
 import { useI18n } from '../../i18n/useI18n';
 import { bandOf, hourLabel } from '../helpers';
 import { rollDir } from './ruler';
+import { useSkyHour } from '../chrome/skyClock';
+import { lightAt } from '../chrome/skyPalette';
 import { EASE_INOUT, EASE, PRESS_T, bodyStyle } from '../theme';
 import { elementScale } from '../measure';
 import {
@@ -153,6 +155,8 @@ export function HourDial({
   const [ring, setRing] = useState(false);
   const grab = useMotionValue(0);
   const focus = useSpring(grab, ACTIVE_SPRING);
+  // The same hour and darkness the sky is painted with.
+  const night = lightAt(useSkyHour()).d >= 0.78;
   const holdTimer = useRef(0);
   const show = useCallback(() => {
     window.clearTimeout(holdTimer.current);
@@ -530,7 +534,7 @@ export function HourDial({
     >
       {W > 0 && (
         <>
-          <Wheel pos={pos} focus={focus} width={W} top={PAD} />
+          <Wheel pos={pos} focus={focus} width={W} top={PAD} night={night} />
           <div
             aria-hidden="true"
             style={{

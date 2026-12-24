@@ -8,6 +8,11 @@ export const STATION_COPY = {
   distShortUnder: { en: 'under 1 km', hi: '1 किमी से कम' },
   distShort: { en: '{km} km', hi: '{km} किमी' },
   india: { en: 'India AQI {n}', hi: 'भारत AQI {n}' },
+  usDayAverage: { en: 'US AQI · 24-hour average', hi: 'US AQI · 24 घंटे का औसत' },
+  pmNow: {
+    en: 'PM2.5 now {n} µg/m³, modelled',
+    hi: 'अभी PM2.5 {n} µg/m³, मॉडल अनुमान',
+  },
   good: { en: 'Good', hi: 'अच्छा' },
   satisfactory: { en: 'Satisfactory', hi: 'संतोषजनक' },
   moderate: { en: 'Moderate', hi: 'मध्यम' },
@@ -20,8 +25,8 @@ export const STATION_COPY = {
     hi: 'आधिकारिक स्टेशन की मापी हुई रीडिंग',
   },
   measuredBody: {
-    en: 'From CPCB, India’s Central Pollution Control Board: the 24-hour average at {name}, {dist}. India AQI is CPCB’s own scale (0 to 500). The big number is the same air on the US scale, worked out from CPCB’s particle readings (PM2.5 and PM10). Hours after now, the pollutant tiles and the chart are still modelled estimates.',
-    hi: 'CPCB (केंद्रीय प्रदूषण नियंत्रण बोर्ड) से: {name} का 24 घंटे का औसत, {dist}। भारत AQI CPCB का अपना पैमाना है (0 से 500)। बड़ा अंक इसी हवा का US पैमाने पर रूप है, जो CPCB के PM2.5 और PM10 से निकाला गया है। अभी के बाद के घंटे, प्रदूषक टाइल और चार्ट अब भी मॉडल के अनुमान हैं।',
+    en: 'From CPCB, India’s Central Pollution Control Board: the 24-hour average at {name}, {dist}. India AQI is CPCB’s own scale (0 to 500). The big number is the same air on the US scale, worked out from CPCB’s particle readings (PM2.5 and PM10). PM2.5 now is a modelled estimate for this hour, so it can differ a lot from the 24-hour average. Hours after now, the pollutant tiles and the chart are modelled too.',
+    hi: 'CPCB (केंद्रीय प्रदूषण नियंत्रण बोर्ड) से: {name} का 24 घंटे का औसत, {dist}। भारत AQI CPCB का अपना पैमाना है (0 से 500)। बड़ा अंक इसी हवा का US पैमाने पर रूप है, जो CPCB के PM2.5 और PM10 से निकाला गया है। “अभी PM2.5” इस घंटे का मॉडल अनुमान है, इसलिए वह 24 घंटे के औसत से काफ़ी अलग हो सकता है। अभी के बाद के घंटे, प्रदूषक टाइल और चार्ट भी मॉडल के अनुमान हैं।',
   },
   measuredBodyBeside: {
     en: 'From CPCB, India’s Central Pollution Control Board: the 24-hour average at {name}, {dist}. India AQI is CPCB’s own scale (0 to 500). The big number above is still a modelled estimate for this spot.',

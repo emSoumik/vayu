@@ -527,7 +527,9 @@ const Spark = memo(function Spark({
   pos,
   focus,
   width,
+  night,
 }: {
+  night: boolean;
   i: number;
   pos: MotionValue<number>;
   focus: MotionValue<number>;
@@ -541,7 +543,8 @@ const Spark = memo(function Spark({
   );
   const o = useTransform(
     [pos, focus],
-    ([p, f]: number[]) => wheelOpacity(f) * (0.28 + 0.5 * twinkle(p, i)),
+    ([p, f]: number[]) =>
+      (night ? 1 : wheelOpacity(f)) * (0.28 + 0.5 * twinkle(p, i)),
   );
   return (
     <motion.path
@@ -552,14 +555,16 @@ const Spark = memo(function Spark({
   );
 });
 
-/** The rim and its marks: hairline arc, the ruler's ten-minute ticks standing up from it in the lens and a few sparkles. The rim and ticks stay quietly at rest; sparkles appear only while swiping. */
+/** The rim and its marks: hairline arc, the ruler's ten-minute ticks standing up from it in the lens and a few sparkles. The sparkles show while swiping, and stay at rest when the sky is dark. */
 const EMPTY_TICKS = { minor: '', major: '' };
 export const Wheel = memo(function Wheel({
   pos,
   focus,
   width,
   top,
+  night,
 }: {
+  night: boolean;
   pos: MotionValue<number>;
   focus: MotionValue<number>;
   width: number;
@@ -660,7 +665,14 @@ export const Wheel = memo(function Wheel({
           style={{ display: 'block', overflow: 'visible' }}
         >
           {SPARKS.map((_, i) => (
-            <Spark key={i} i={i} pos={pos} focus={focus} width={width} />
+            <Spark
+              night={night}
+              key={i}
+              i={i}
+              pos={pos}
+              focus={focus}
+              width={width}
+            />
           ))}
         </svg>
       </div>
