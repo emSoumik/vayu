@@ -75,6 +75,7 @@ export function placeFromPick(
     country?: string;
     countryCode?: string;
     fromGps?: boolean;
+    approximate?: boolean;
   },
 ): Omit<SavedPlace, 'id'> {
   return {
@@ -89,6 +90,7 @@ export function placeFromPick(
     ...(meta.fromGps
       ? {
           fromGps: true,
+          ...(meta.approximate ? { approximate: true } : {}),
           ...(!isMyLocationName(meta.name) && !isCoordinateText(meta.name)
             ? { namedV: NAMING_V }
             : {}),

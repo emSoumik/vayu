@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { currentPosition } from './position';
 
 /** 'outside' is no longer produced (places work worldwide); it stays in the union so older callers still compile. */
 export type GeolocationStatus =
@@ -13,6 +14,8 @@ export type GeolocationStatus =
 export interface Coords {
   latitude: number;
   longitude: number;
+  /** Radius in metres the device is sure about, when it says. */
+  accuracy?: number;
 }
 
 /** True when geolocation is blocked because the page is served over plain HTTP (not HTTPS/localhost). */
@@ -47,30 +50,16 @@ export function useGeolocation(): {
       return Promise.resolve(null);
     }
     setStatus('locating');
-    return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
-          const { latitude, longitude } = coords;
-          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-            if (mountedRef.current) setStatus('unavailable');
-            resolve(null);
-            return;
-          }
-          if (mountedRef.current) setStatus('ok');
-          resolve({ latitude, longitude });
-        },
-        (error) => {
-          if (mountedRef.current) {
-            if (isGeolocationInsecure(error)) {
-              setStatus('insecure');
-            } else {
-              setStatus(error.code === 1 ? 'denied' : 'unavailable');
-            }
-          }
-          resolve(null);
-        },
-        { timeout: 10_000, maximumAge: 60_000 },
-      );
+    return currentPosition().then((result) => {
+      if (result.ok) {
+        if (mountedRef.current) setStatus('ok');
+        return result.fix;
+      }
+      if (mountedRef.current) {
+        if (isGeolocationInsecure(result.error)) setStatus('insecure');
+        else setStatus(result.error?.code === 1 ? 'denied' : 'unavailable');
+      }
+      return null;
     });
   }, []);
 

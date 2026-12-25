@@ -4,6 +4,7 @@ import { usePlaces } from '../../context/PlacesContext';
 import { useI18n } from '../../i18n/useI18n';
 import { NAMING_V, needsNaming } from '../../lib/geo/gpsPlace';
 import { reverseLocality } from '../../lib/geo/places';
+import { nameForFix } from '../../lib/geo/position';
 
 const MAX_TRIED = 64;
 const tried = new Set<string>();
@@ -20,7 +21,7 @@ export const resetNameHere = () => tried.clear();
 export function useNameHere(): void {
   const { activePlace, updatePlace } = usePlaces();
   const { lang } = useI18n();
-  const { id, latitude, longitude } = activePlace;
+  const { id, latitude, longitude, approximate } = activePlace;
   const wants = needsNaming(activePlace);
   useEffect(() => {
     if (!wants || tried.has(id)) return;
@@ -34,9 +35,10 @@ export function useNameHere(): void {
           tried.delete(id);
           return;
         }
+        const { name, area } = nameForFix(here, !!approximate);
         updatePlace(id, {
-          name: here.name,
-          area: here.area ? `${here.name}, ${here.area}` : here.name,
+          name,
+          area: area ? `${name}, ${area}` : name,
           fromGps: true,
           namedV: NAMING_V,
         });
@@ -49,5 +51,5 @@ export function useNameHere(): void {
       // React strict mode re-runs the effect: let the second run try again.
       tried.delete(id);
     };
-  }, [wants, id, latitude, longitude, lang, updatePlace]);
+  }, [wants, id, latitude, longitude, approximate, lang, updatePlace]);
 }

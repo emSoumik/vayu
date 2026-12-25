@@ -105,7 +105,7 @@ src/app/
     routes/             Routes screen, AirMap/AirMapGL, RouteSheet, TimeStrip, Along, colors
     trends/             Trends screen, TrendParts, heroKey
     you/                You/Settings screen, Profile, Language, Places, HomeTheme, Legal
-    onboarding/         First-run onboarding flow (Welcome, Language, Place, Theme, Alerts)
+    onboarding/         First run: one screen (sky, AirThreads ribbon, use my location or choose a place)
     search/             PlaceChooser, PlaceSearch, SearchSheet, SearchRows
     themes/             Home themes (Calm, Bloom, Horizon): store, picker, preview bar
     chart/              Shared air series chart (24-hour / 3-day scrubbable curve)
