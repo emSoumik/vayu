@@ -189,6 +189,8 @@ export function RouteSheet({
       Array.from(list).find((t) => t.identifier === id) ?? null;
 
     const start = (e: TouchEvent) => {
+      // A drag by touch usually ends without a click, so the guard must not outlive it and swallow the next tap.
+      suppressClick.current = false;
       if (e.touches.length > 1) {
         if (active?.owner === 'sheet') finishDrag(active.samples, true);
         active = null;

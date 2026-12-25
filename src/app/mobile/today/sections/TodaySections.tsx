@@ -1,4 +1,4 @@
-/** Today bottom variant U (default): one calm page below the headline. A quiet "For you" strip (one button, opens the full guide), then variant A's pull line, Today / 3 days switch and the chart drawn on the paper, one wide tile for the main driver, the other three pollutants in one row, and a quiet "Trends and details" row. Every pollutant value appears once. */
+/** Today below the headline, one calm page: four pieces of advice to tap through, the pull line with the Today / 3 days switch and the chart drawn on the paper, what is in the air as particles you can sort, and a quiet "Trends and details" row. */
 import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -18,8 +18,7 @@ import { SeriesChart } from '../../chart';
 import { Safe } from '../../chrome/Safe';
 import { hourLabel } from '../../helpers';
 import { useCopy } from '../../copy';
-import { DriverTile } from './DriverTile';
-import { splitPollutants } from './pollutantModel';
+import { AirField } from './AirField';
 import { ChartSlot, CHART_PLOT_H } from './ChartSlot';
 import { LEDGER_COPY } from './ledgerCopy';
 import { PullLine } from './PullLine';
@@ -28,7 +27,6 @@ import { airOutAt, bestTimeOf } from './bestWindow';
 import { COPY as C_COPY } from './guideCopy';
 import { guideFor } from './guide';
 import { ForYou } from './ForYou';
-import { InAir } from './InAir';
 import { UCOPY } from './forYouCopy';
 import { Segmented } from '../../chrome/Ui';
 import type { BottomProps } from './types';
@@ -97,12 +95,6 @@ export default function Bottom(props: BottomProps) {
       ? c('forAt', { time: hourLabel(p.scrubHour, lang) })
       : c('forNow');
 
-  const { driver, rest } = useMemo(
-    () => splitPollutants(p.pols ?? []),
-    [p.pols],
-  );
-  const restReady = !p.loading && !!p.pols && !!driver;
-
   return (
     <section
       aria-label={t('today')}
@@ -146,14 +138,7 @@ export default function Bottom(props: BottomProps) {
       </div>
 
       <div style={{ marginTop: SP.xxl }}>
-        <DriverTile flat wide i={0} pols={p.pols} loading={p.loading} />
-      </div>
-
-      <div style={{ marginTop: SP.xxl }}>
-        <InAir
-          rest={restReady ? rest : null}
-          loading={!restReady && (p.loading || !p.pols)}
-        />
+        <AirField pols={p.pols} loading={p.loading} />
       </div>
 
       {p.onMore && (

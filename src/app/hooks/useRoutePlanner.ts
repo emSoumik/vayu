@@ -5,31 +5,36 @@ import type { RouteOption, RouteTravelMode } from '../lib/routes';
 import { usePlaces } from '../context/PlacesContext';
 import { useI18n } from '../i18n/useI18n';
 import { reverseLocality } from '../lib/geo/places';
-import { currentPosition, isApproximate } from '../lib/geo/position';
+import {
+  currentPosition,
+  isApproximate,
+  nameForFix,
+} from '../lib/geo/position';
+import { isGpsPlace, isMyLocationName } from '../lib/geo/gpsPlace';
+import { rememberFix } from '../lib/geo/lastFix';
 import { isGeolocationInsecure } from '../lib/geo/useGeolocation';
+import type { LocationPoint } from '../data/navigation';
+import type { SavedPlace } from '../data/profile';
 import {
-  PRESET_LOCATIONS,
-  isWithinBengaluruDemoBounds,
-  type LocationPoint,
-} from '../data/navigation';
-import {
-  locationFromPlace,
   describeRouteError,
   pinnedLocation,
   rankRoutes,
   routeCoverageGap,
-  sameLocation,
   statusFromError,
   toRoutePoint,
-  OUT_OF_BOUNDS_MESSAGE,
   ROUTES_COVERAGE_BODY,
   ROUTES_COVERAGE_TITLE,
   type RouteErrorView,
   type StatusKind,
 } from '../mobile/lib/routes-view';
 
-export type RoutePlannerState = 'loading' | 'available' | 'error';
-export type Notice = { id: number; text: string } | null;
+/** 'setup': the trip still needs a start or a destination, so nothing is requested. */
+export type RoutePlannerState = 'setup' | 'loading' | 'available' | 'error';
+export type NoticeKind = 'locateFail' | 'outside';
+export type Notice = { id: number; kind: NoticeKind } | null;
+
+/** One end of a trip. `approximate`: the device only gave a rough position, so the screen says to check it. */
+export type TripPoint = LocationPoint & { approximate?: boolean };
 
 export interface RouteFailure {
   title: string;
@@ -40,48 +45,53 @@ export interface RouteFailure {
   cardKind: StatusKind;
 }
 
+/** Stands in for a missing end; no request is made with it. */
+const NOWHERE = { latitude: 0, longitude: 0 };
 const IDLE_STATE: ReturnType<typeof useRoutes> = { status: 'idle' };
 
-/** About 1.5 km of latitude. */
-const NEARBY_OFFSET_DEG = 0.0135;
+/** "My location · Indiranagar", or just "My location" until the area has a name. */
+export const myLocationLabel = (label: string, area?: string): string =>
+  area && !isMyLocationName(area) ? `${label} · ${area}` : label;
 
 /**
- * Bengaluru keeps the preset list; anywhere else gets a point about 1.5 km
- * north of the origin, so the first request is always a real journey.
+ * Where a trip starts: the point the person chose, else where the device is, else the place Today saved from their own position.
+ * Never a searched city or the city guessed from the network: its centre is not where anyone is standing.
  */
-export function defaultDestination(origin: LocationPoint): LocationPoint {
-  if (isWithinBengaluruDemoBounds(origin)) {
-    const pick =
-      PRESET_LOCATIONS.find((p) => !sameLocation(p, origin)) ??
-      PRESET_LOCATIONS[0];
-    return { name: pick.name, lat: pick.lat, lng: pick.lng };
-  }
+export function tripStart(
+  chosen: TripPoint | null,
+  device: TripPoint | null,
+  active: SavedPlace,
+  label: string,
+): TripPoint | null {
+  if (chosen) return chosen;
+  if (device) return device;
+  if (!isGpsPlace(active)) return null;
   return {
-    name: 'Nearby',
-    lat: origin.lat + NEARBY_OFFSET_DEG,
-    lng: origin.lng,
+    name: myLocationLabel(label, active.name),
+    lat: active.latitude,
+    lng: active.longitude,
+    ...(active.approximate ? { approximate: true } : {}),
   };
 }
 
-export function useRoutePlanner(opts: { paused?: boolean } = {}) {
-  const { paused = false } = opts;
+export function useRoutePlanner(
+  opts: { paused?: boolean; active?: boolean } = {},
+) {
+  const { paused = false, active = true } = opts;
   const online = useOnlineStatus();
   const { activePlace } = usePlaces();
-  const { lang } = useI18n();
+  const { lang, s } = useI18n();
+  const myLocation = s('myLocation');
 
-  // Origin follows the active place until the person chooses another point.
-  const [originOverride, setOriginOverride] = useState<LocationPoint | null>(
-    null,
-  );
+  const [originOverride, setOriginOverride] = useState<TripPoint | null>(null);
+  const [device, setDevice] = useState<TripPoint | null>(null);
   const origin = useMemo(
-    () => originOverride ?? locationFromPlace(activePlace),
-    [originOverride, activePlace],
+    () => tripStart(originOverride, device, activePlace, myLocation),
+    [originOverride, device, activePlace, myLocation],
   );
-  const [destinationOverride, setDestinationOverride] =
-    useState<LocationPoint | null>(null);
-  const destination = useMemo(
-    () => destinationOverride ?? defaultDestination(origin),
-    [destinationOverride, origin],
+  // The destination is always the person's own choice: there is no default trip.
+  const [destination, setDestinationOverride] = useState<TripPoint | null>(
+    null,
   );
 
   const [mode, setModeState] = useState<RouteTravelMode>('walk');
@@ -95,20 +105,22 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     if (retryPause) setRetryPause(false);
   }, [retryPause]);
 
+  const ready = origin !== null && destination !== null;
   // Routes cover India only: a trip with an end elsewhere is not requested.
   const coverageGap = useMemo(
-    () => routeCoverageGap(origin, destination),
+    () =>
+      origin && destination ? routeCoverageGap(origin, destination) : null,
     [origin, destination],
   );
   const liveState = useRoutes(
-    toRoutePoint(origin),
-    toRoutePoint(destination),
+    origin ? toRoutePoint(origin) : NOWHERE,
+    destination ? toRoutePoint(destination) : NOWHERE,
     mode,
-    !paused && !retryPause && coverageGap === null,
+    ready && !paused && !retryPause && coverageGap === null,
     retryNonce,
   );
   // Routes found for an earlier trip must not linger on the map once an end moves outside coverage.
-  const routesState = coverageGap === null ? liveState : IDLE_STATE;
+  const routesState = ready && coverageGap === null ? liveState : IDLE_STATE;
   const routes = useMemo<RouteOption[]>(
     () =>
       routesState.status === 'available' ? rankRoutes(routesState.routes) : [],
@@ -117,9 +129,9 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0];
 
   const noticeCounter = useRef(0);
-  const showNotice = useCallback((text: string) => {
+  const showNotice = useCallback((kind: NoticeKind) => {
     noticeCounter.current += 1;
-    setNotice({ id: noticeCounter.current, text });
+    setNotice({ id: noticeCounter.current, kind });
   }, []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
@@ -133,14 +145,14 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
 
   /** Swaps a placeholder name ("My location", "Pinned location") for the nearest locality once it is known, if that end hasn't moved on. */
   const nameWhenKnown = useCallback(
-    (target: 'start' | 'end', point: LocationPoint, prefix?: string) => {
+    (target: 'start' | 'end', point: LocationPoint) => {
       void reverseLocality(point.lat, point.lng, { lang }).then((here) => {
         if (!here || !mountedRef.current) return;
         const named = {
           ...point,
-          name: prefix ? `${prefix} · ${here.name}` : here.name,
+          name: here.name,
         };
-        const same = (cur: LocationPoint | null) =>
+        const same = (cur: TripPoint | null) =>
           cur && cur.lat === point.lat && cur.lng === point.lng ? named : cur;
         if (target === 'start') setOriginOverride(same);
         else setDestinationOverride(same);
@@ -149,12 +161,12 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     [lang],
   );
 
-  const setOrigin = useCallback((loc: LocationPoint) => {
+  const setOrigin = useCallback((loc: TripPoint) => {
     setOriginOverride(loc);
     setSelectedId(null);
     setNotice(null);
   }, []);
-  const setDestination = useCallback((loc: LocationPoint) => {
+  const setDestination = useCallback((loc: TripPoint) => {
     setDestinationOverride(loc);
     setSelectedId(null);
     setNotice(null);
@@ -170,7 +182,7 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     (target: 'start' | 'end', lat: number, lng: number): boolean => {
       const result = pinnedLocation(lat, lng);
       if (!result.ok) {
-        showNotice(result.message);
+        showNotice('outside');
         return false;
       }
       if (target === 'start') setOrigin(result.point);
@@ -181,45 +193,65 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     [setOrigin, setDestination, showNotice, nameWhenKnown],
   );
 
+  /** Reads the device's position into `device`; resolves to it, or to null when the device would not say. */
+  const readDevice = useCallback(async (): Promise<TripPoint | null> => {
+    const found = await currentPosition();
+    if (!found.ok || !mountedRef.current) return null;
+    const { latitude: lat, longitude: lng } = found.fix;
+    const approximate = isApproximate(found.fix);
+    rememberFix({ latitude: lat, longitude: lng });
+    const here: TripPoint = {
+      name: myLocation,
+      lat,
+      lng,
+      ...(approximate ? { approximate } : {}),
+    };
+    setDevice(here);
+    void reverseLocality(lat, lng, { lang }).then((area) => {
+      if (!area || !mountedRef.current) return;
+      const name = myLocationLabel(
+        myLocation,
+        nameForFix(area, approximate).name,
+      );
+      setDevice((cur) =>
+        cur && cur.lat === lat && cur.lng === lng ? { ...cur, name } : cur,
+      );
+    });
+    return here;
+  }, [lang, myLocation]);
+
+  // Location already allowed: start from where they are, without a prompt.
+  const looked = useRef(false);
+  useEffect(() => {
+    if (!active || looked.current) return;
+    looked.current = true;
+    if (typeof navigator === 'undefined' || !navigator.permissions?.query)
+      return;
+    navigator.permissions
+      .query({ name: 'geolocation' as PermissionName })
+      .then((status) => (status.state === 'granted' ? readDevice() : undefined))
+      .catch(() => undefined);
+  }, [active, readDevice]);
+
+  const [locating, setLocating] = useState(false);
+  /** "Use my location": may show the permission prompt. */
   const locate = useCallback(() => {
     if (isGeolocationInsecure()) {
-      showNotice(
-        'Location needs a secure HTTPS connection. Open Vayu over HTTPS, or pick a start point from the list.',
-      );
+      showNotice('locateFail');
       return;
     }
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      showNotice(
-        'Location is not available on this device. Pick a start point from the list instead.',
-      );
-      return;
-    }
-    void currentPosition().then((found) => {
+    setLocating(true);
+    setNotice(null);
+    void readDevice().then((here) => {
       if (!mountedRef.current) return;
-      if (!found.ok) {
-        showNotice(
-          isGeolocationInsecure(found.error)
-            ? 'Location needs a secure HTTPS connection. Open Vayu over HTTPS, or pick a start point from the list.'
-            : 'Could not get your location. Allow location access, or pick a start point from the list.',
-        );
-        return;
-      }
-      const result = pinnedLocation(found.fix.latitude, found.fix.longitude);
-      if (!result.ok) {
-        showNotice(OUT_OF_BOUNDS_MESSAGE);
-        return;
-      }
-      const here = { ...result.point, name: 'My location' };
-      setOrigin(here);
-      nameWhenKnown('start', here, 'My location');
-      if (isApproximate(found.fix))
-        showNotice(
-          'Your location is approximate, so check the start point before you go.',
-        );
+      setLocating(false);
+      if (here) setOriginOverride(null);
+      else showNotice('locateFail');
     });
-  }, [showNotice, setOrigin, nameWhenKnown]);
+  }, [readDevice, showNotice]);
 
   const swap = useCallback(() => {
+    if (!origin || !destination) return;
     setOriginOverride(destination);
     setDestinationOverride(origin);
     setSelectedId(null);
@@ -230,8 +262,9 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     setRetryPause(true);
   }, []);
 
-  const state: RoutePlannerState =
-    coverageGap !== null || routesState.status === 'error'
+  const state: RoutePlannerState = !ready
+    ? 'setup'
+    : coverageGap !== null || routesState.status === 'error'
       ? 'error'
       : routesState.status === 'available'
         ? 'available'
@@ -278,6 +311,7 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
     showNotice,
     pinPoint,
     locate,
+    locating,
     online,
     coverageGap,
     fetchedAt:

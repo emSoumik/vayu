@@ -16,6 +16,21 @@ export const SHORT_VERDICT: Record<Verdict, UKey> = {
   stayIn: 'vStayIn',
 };
 
+/** The sentence under the strip for each verdict. */
+export const SENTENCE: Record<Verdict, UKey> = {
+  good: 'sGood',
+  easy: 'sEasy',
+  avoid: 'sAvoid',
+  open: 'sOpen',
+  shut: 'sShut',
+  none: 'sNone',
+  optional: 'sOptional',
+  n95: 'sN95',
+  fine: 'sFine',
+  care: 'sCare',
+  stayIn: 'sStayIn',
+};
+
 export type StripKey = 'walk' | 'windows' | 'mask' | 'sensitive';
 /** The four columns, in order. */
 export const STRIP: readonly StripKey[] = [
