@@ -1,4 +1,4 @@
-/** The day in a few large lines, one per stretch. The one being described is dark and opens its advice; while it is not now, it also asks the sky for its air (onLook), so the whole screen turns with the day. Plays through the rest of the day once, then settles on now. A tap takes over for a while, and a tap on the open line opens the plan sheet. */
+/** The day in a few lines under the paragraph, one per stretch. The one being described is dark and opens its advice; while it is not now, it also asks the sky for its air (onLook), so the whole screen turns with the day. Plays through the rest of the day once, then settles on now. A tap takes over for a while, and a tap on the open line opens the plan sheet. */
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
@@ -22,7 +22,8 @@ const DWELL_MS = 4200;
 const START_MS = 1800;
 /** A tapped stretch gives the sky back to now after this. */
 const HOLD_MS = 9000;
-const SIZE = 28;
+/** Under the paragraph, so a step smaller than it. */
+const SIZE = 21;
 
 /** Days already played in this session: coming back to Today does not replay them. */
 const played = new Set<string>();
@@ -168,12 +169,12 @@ export function DayLines({
                 display: 'block',
                 width: '100%',
                 minHeight: 44,
-                padding: '7px 0',
+                padding: '6px 0',
                 border: 'none',
                 borderRadius: 12,
                 background: 'transparent',
                 color: COLORS.ink,
-                textAlign: 'left',
+                textAlign: 'center',
                 cursor: 'pointer',
                 opacity: on ? 1 : 0.55,
                 transition: reduce ? undefined : `opacity 1100ms ${CALM}`,
@@ -212,7 +213,8 @@ export function DayLines({
               >
                 <span
                   style={{
-                    ...bodyStyle(lang, 16),
+                    ...bodyStyle(lang, 15),
+                    textWrap: 'balance',
                     overflow: 'hidden',
                     minHeight: 0,
                   }}
@@ -244,7 +246,10 @@ export function DayLines({
 /** Room for the lines while the day loads. */
 export function DayLinesSkeleton() {
   return (
-    <div aria-hidden="true" style={{ display: 'grid', rowGap: SP.lg }}>
+    <div
+      aria-hidden="true"
+      style={{ display: 'grid', rowGap: SP.lg, justifyItems: 'center' }}
+    >
       {['78%', '62%', '70%'].map((w) => (
         <span
           key={w}

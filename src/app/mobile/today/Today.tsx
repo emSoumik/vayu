@@ -492,14 +492,6 @@ export function Today({
     ['--arc-text' as string]: headerArcText,
   } as CSSProperties;
 
-  // By day the lines say what the paragraph would. It stays for a steady day, a station that disagrees, the evening's look back, and languages the lines are not written in.
-  const dayTold =
-    !!plan &&
-    !quiet &&
-    plan.phase === 'day' &&
-    plan.stretches.length > 1 &&
-    isBuiltInLang(lang);
-
   const st = useCopy(STATION_COPY);
   // A leading station makes the number a 24-hour average: say so. India's own figure and the model's PM2.5 for this hour are in the sheet behind the line.
   const official =
@@ -662,16 +654,14 @@ export function Today({
           </Block>
         </div>
 
-        {!dayTold && (
-          <Block i={3} style={{ marginTop: SP.lg }}>
-            <DayParagraph
-              text={calmText}
-              lang={lang}
-              loadingLabel={s('loading')}
-              scope={id}
-            />
-          </Block>
-        )}
+        <Block i={3} style={{ marginTop: SP.lg }}>
+          <DayParagraph
+            text={calmText}
+            lang={lang}
+            loadingLabel={s('loading')}
+            scope={id}
+          />
+        </Block>
 
         <Block i={4} style={{ marginTop: SP.xl }}>
           <DayAhead
@@ -689,7 +679,7 @@ export function Today({
           <div
             style={{
               display: 'flex',
-              justifyContent: dayTold ? 'flex-start' : 'center',
+              justifyContent: 'center',
             }}
           >
             {reading ? (
