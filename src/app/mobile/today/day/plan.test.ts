@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AirSeries } from '../../../lib/air/airSeries';
 import { DAY_COPY, PARA, type DayKey, type ParaKey } from './copy';
-import { dayPlan, hourColour } from './plan';
+import { dayPlan } from './plan';
 import { durationText, paragraph, stretchText, usefulLine } from './words';
 
 const ZONE = 'Asia/Kolkata';
@@ -223,14 +223,5 @@ describe('words', () => {
     expect(durationText(92 * 60_000, d)).toBe('1 h 30 min');
     expect(durationText(2 * H, d)).toBe('2 h');
     expect(durationText(1000, d)).toBe('5 min');
-  });
-});
-
-describe('hour colour', () => {
-  it('gets one continuous colour with no jump at a band edge', () => {
-    for (let v = 1; v < 480; v += 1) {
-      const [a, b] = [hourColour(v), hourColour(v + 1)];
-      for (const k of [0, 1, 2]) expect(Math.abs(a[k] - b[k])).toBeLessThan(6);
-    }
   });
 });

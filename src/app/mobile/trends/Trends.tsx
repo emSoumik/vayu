@@ -1,4 +1,4 @@
-/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the best time today, the last seven days, the same days hour by hour, and the air this minute. */
+/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the best time today, the last seven days, the picked day by level, and the air this minute. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, MapPin, RefreshCw } from 'lucide-react';
@@ -30,7 +30,7 @@ import {
 } from '../../lib/air/time';
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
-import { HOUR_COPY, HourMap } from './HourGrid';
+import { LevelCard } from './LevelCard';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
 import { hourText, rangeText, weekdayLong } from '../chart/impl/format';
@@ -720,7 +720,7 @@ function TrendsBody({
 }) {
   const { s, lang } = useI18n();
   const a = useCopy(LEDGER_COPY);
-  const h = useCopy(HOUR_COPY);
+  const [day, setDay] = useState<string | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- read again whenever the series is
   const now = useMemo(() => Date.now(), [location]);
   const history = useAirHistory(location);
@@ -806,17 +806,12 @@ function TrendsBody({
                     }
                   />
                 )}
-                {data && <Week history={data} stats={stats} />}
+                {data && <Week history={data} stats={stats} onDay={setDay} />}
               </motion.div>
             </AnimatePresence>
           </Section>
           {series.status === 'available' && (
-            <section>
-              <SectionLabel style={{ margin: `0 0 ${SP.xs}px` }}>
-                {h('title')}
-              </SectionLabel>
-              <HourMap series={series.series} now={now} />
-            </section>
+            <LevelCard series={series.series} now={now} date={day} />
           )}
           <Air location={location} />
         </div>
@@ -881,8 +876,11 @@ function weekLine(
 function Week({
   history,
   stats,
+  onDay,
 }: {
   history: AirHistory;
+  /** The picked day's date, for the card that follows it. */
+  onDay: (date: string) => void;
   stats: ReturnType<typeof weekStats>;
 }) {
   const { s, lang } = useI18n();
@@ -928,7 +926,10 @@ function Week({
           days={days}
           selected={sel}
           today={today}
-          onSelect={setPicked}
+          onSelect={(i) => {
+            setPicked(i);
+            onDay(days[i].date);
+          }}
         />
       </motion.div>
 

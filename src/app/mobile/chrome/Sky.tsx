@@ -22,7 +22,7 @@ import {
   useThemePreview,
   type HomeTheme,
 } from '../themes/store';
-import { useSkyHour } from './skyClock';
+import { skyFadeMs, useSkyHour } from './skyClock';
 import {
   AURA_H,
   GRAIN_OPACITY,
@@ -311,7 +311,7 @@ export function Sky({
       ? 0
       : themeChanged || previewing
         ? SKY_FADE_THEME_MS
-        : SKY_FADE_BAND_MS;
+        : skyFadeMs(SKY_FADE_BAND_MS);
 
   return (
     // --sky-play: the slow drifts stop while another tab covers or lifts the sky.

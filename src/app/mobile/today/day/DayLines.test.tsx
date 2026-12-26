@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreshnessLine, type Fresh } from '../Freshness';
-import { DayLine } from './DayLine';
+import { DayLines } from './DayLines';
 import { plainOf, wordsOf } from './marked';
 import type { DayPlan, Stretch } from './plan';
 
@@ -35,27 +35,27 @@ const plan: DayPlan = {
   change: null,
 };
 const texts = [
-  { title: 'Easy walks until 4 pm', advice: 'Windows shut.' },
-  { title: 'Stay in from 4 pm', advice: 'Wear an N95.' },
+  { title: '*Easy walks* until 4 pm', advice: 'Windows shut.' },
+  { title: '*Stay in* from 4 pm', advice: 'Wear an N95.' },
 ];
-const setup = (over: Partial<Parameters<typeof DayLine>[0]> = {}) => {
+const setup = (over: Partial<Parameters<typeof DayLines>[0]> = {}) => {
   const onOpen = vi.fn();
+  const onLook = vi.fn();
   const props = {
     plan,
     texts,
     only: null,
-    nowHour: 14.5,
     lookHour: null,
     playKey: 'a',
     playable: false,
     lang: 'en' as const,
     label: 'Your day',
-    hourLabel: (h: number) => `${h}h`,
     onOpen,
+    onLook,
     ...over,
   };
-  const view = render(<DayLine {...props} />);
-  return { onOpen, props, ...view };
+  const view = render(<DayLines {...props} />);
+  return { onOpen, onLook, props, ...view };
 };
 const pressed = () =>
   screen
@@ -64,29 +64,31 @@ const pressed = () =>
 
 afterEach(cleanup);
 
-describe('DayLine', () => {
+describe('DayLines', () => {
   it('opens on now, and a tap shows that stretch and opens its guide', () => {
-    const { onOpen } = setup();
+    const { onOpen, onLook } = setup();
+    expect(onLook).toHaveBeenLastCalledWith(null);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
     expect(pressed()).toEqual(['Stay in from 4 pm. Wear an N95.']);
-    fireEvent.click(screen.getAllByRole('button').at(-1)!);
+    expect(onLook).toHaveBeenLastCalledWith(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
     expect(onOpen).toHaveBeenCalledWith(1);
   });
   it('follows an hour chosen elsewhere, and starts afresh for another place', () => {
     const { rerender, props } = setup({ lookHour: 18 });
     expect(pressed()).toEqual(['Stay in from 4 pm. Wear an N95.']);
-    rerender(<DayLine {...props} lookHour={null} />);
+    rerender(<DayLines {...props} lookHour={null} />);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
-    rerender(<DayLine {...props} lookHour={9} />);
-    rerender(<DayLine {...props} lookHour={null} />);
+    rerender(<DayLines {...props} lookHour={9} />);
+    rerender(<DayLines {...props} lookHour={null} />);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
-    rerender(<DayLine {...props} lookHour={null} playKey="b" />);
+    rerender(<DayLines {...props} lookHour={null} playKey="b" />);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
   });
   it('offers no stretches when only now can be described', () => {
-    setup({ only: { title: 'Stay in for now', advice: 'Windows shut.' } });
+    setup({ only: { title: '*Stay in for now*', advice: 'Windows shut.' } });
     expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
     expect(screen.getByText('Stay in for now')).toBeInTheDocument();
   });

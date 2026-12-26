@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AirSeries, SeriesPoint } from '../../lib/air/airSeries';
 import { metricView } from '../chart/impl/metric';
 import { buildSeriesView } from '../../lib/air/airSeries';
-import { hourPattern, hourRows } from './hourMap';
+import { dayLevels, hourRows } from './hourMap';
 
 const H = 3_600_000;
 const tz = 'Asia/Kolkata';
@@ -37,23 +37,37 @@ describe('the week by hour', () => {
       Array.from({ length: 24 }, (_, h) => h),
     );
   });
-  it('names the usual best and worst hours, and stays quiet on a flat week', () => {
-    const swing = series((h) =>
-      h >= 14 && h < 16 ? 60 : h >= 7 && h < 9 ? 160 : 100,
+  it('cuts a day into runs of one level and adds up the time at each', () => {
+    const rows = hourRows(
+      series((h) => (h === 3 ? null : h < 10 ? 90 : h < 16 ? 160 : 120)),
+      now,
     );
-    expect(hourPattern(hourRows(swing, now), now)).toEqual({
-      best: 14,
-      worst: 7,
+    const d = dayLevels(rows[2], rows[1], now);
+    expect(d.runs).toEqual([
+      { from: 0, to: 3, level: 1 },
+      { from: 4, to: 10, level: 1 },
+      { from: 10, to: 16, level: 3 },
+      { from: 16, to: 24, level: 2 },
+    ]);
+    expect(d.time).toEqual([
+      { level: 1, hours: 9 },
+      { level: 2, hours: 8 },
+      { level: 3, hours: 6 },
+    ]);
+    expect(d).toMatchObject({ over: 14, best: 0, change: 0 });
+  });
+  it('compares only hours already past, and names no best hour on a flat day', () => {
+    const base = series(() => 100);
+    const points = base.points.map((p, i) => ({
+      ...p,
+      aqi: i >= 6 * 24 ? (i < 6 * 24 + 14 ? 103 : 300) : 100,
+    }));
+    const rows = hourRows({ ...base, points }, now);
+    expect(dayLevels(rows[6], rows[5], now).change).toBe(3);
+    expect(dayLevels(rows[5], null, now)).toMatchObject({
+      best: null,
+      change: null,
     });
-    expect(
-      hourPattern(
-        hourRows(
-          series(() => 90),
-          now,
-        ),
-        now,
-      ),
-    ).toBeNull();
   });
 });
 

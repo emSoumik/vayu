@@ -1,4 +1,4 @@
-/** Today. One vertical scroll on the sky: place row, hour arc, the number and its level, a paragraph that follows the day, the day as hour bars, then Cleanest, the chart and what is in the air. */
+/** Today. One vertical scroll on the sky: place row, hour arc, the number and its level, a paragraph that follows the day, the day in a few large lines that turn the sky, then Cleanest, the chart and what is in the air. */
 import {
   Suspense,
   lazy,
@@ -69,7 +69,13 @@ import { arcText, skyText } from '../chrome/skyPalette';
 import { useHomeTheme } from '../themes/store';
 import { releaseTodayScroll, trackTodayScroll } from '../chrome/skyScroll';
 import { useWarmPlaces } from './warmPlaces';
-import { hourIn, setSkyHour, useSkyHour } from '../chrome/skyClock';
+import {
+  glideSkyHour,
+  hourIn,
+  setSkyHour,
+  setSkyLook,
+  useSkyHour,
+} from '../chrome/skyClock';
 
 const PlaceChooser = lazy(() =>
   import('../search/PlaceChooser').then((m) => ({ default: m.PlaceChooser })),
@@ -455,16 +461,28 @@ export function Today({
   // The sky's text colours reach everything on it (the hero, the dial, the header and the pull indicator) through these variables.
   // Horizon paints the hour: the place's local time, or the hour being scrubbed.
   const scrubHour = scrub;
+  // A line of the day being told turns the sky to its own middle hour and its heaviest air.
+  const [look, setLook] = useState<number | null>(null);
+  const told = look == null ? null : (plan?.stretches[look] ?? null);
+  const toldAqi = told?.peak ?? null;
+  const toldHour = told ? (told.from + told.to) / 2 : null;
+  useEffect(() => setSkyLook(toldAqi), [toldAqi]);
+  useEffect(() => () => setSkyLook(null), []);
+  const wasTold = useRef(false);
   useEffect(() => {
+    const back = wasTold.current && scrubHour == null;
+    wasTold.current = toldHour != null;
+    if (toldHour != null) return glideSkyHour(toldHour);
+    if (back) return glideSkyHour(hourIn(Date.now(), day.timeZone));
     setSkyHour(
       scrubHour != null
         ? scrubHour + 0.5
         : hourIn(minuteKey * 60_000, day.timeZone),
     );
-  }, [scrubHour, minuteKey, day.timeZone]);
+  }, [scrubHour, minuteKey, day.timeZone, toldHour]);
   const skyHour = useSkyHour();
-  const primarySkyText = skyText(shown, skyStyle, skyHour);
-  const headerArcText = arcText(shown, skyStyle, skyHour);
+  const primarySkyText = skyText(toldAqi ?? shown, skyStyle, skyHour);
+  const headerArcText = arcText(toldAqi ?? shown, skyStyle, skyHour);
   const skyColours = {
     ['--sky-text' as string]: primarySkyText,
     ['--sky-glow' as string]:
@@ -473,6 +491,14 @@ export function Today({
       headerArcText === '#FFFFFF' ? '0 1px 2px rgba(10,25,60,0.35)' : 'none',
     ['--arc-text' as string]: headerArcText,
   } as CSSProperties;
+
+  // By day the lines say what the paragraph would. It stays for a steady day, a station that disagrees, the evening's look back, and languages the lines are not written in.
+  const dayTold =
+    !!plan &&
+    !quiet &&
+    plan.phase === 'day' &&
+    plan.stretches.length > 1 &&
+    isBuiltInLang(lang);
 
   const st = useCopy(STATION_COPY);
   // A leading station makes the number a 24-hour average: say so. India's own figure and the model's PM2.5 for this hour are in the sheet behind the line.
@@ -636,14 +662,16 @@ export function Today({
           </Block>
         </div>
 
-        <Block i={3} style={{ marginTop: SP.lg }}>
-          <DayParagraph
-            text={calmText}
-            lang={lang}
-            loadingLabel={s('loading')}
-            scope={id}
-          />
-        </Block>
+        {!dayTold && (
+          <Block i={3} style={{ marginTop: SP.lg }}>
+            <DayParagraph
+              text={calmText}
+              lang={lang}
+              loadingLabel={s('loading')}
+              scope={id}
+            />
+          </Block>
+        )}
 
         <Block i={4} style={{ marginTop: SP.xl }}>
           <DayAhead
@@ -652,13 +680,18 @@ export function Today({
             quiet={quiet}
             aqi={nowAqi}
             nowHour={nowHour}
-            clock={hourIn(nowMs, day.timeZone)}
+            onLook={setLook}
             scrub={scrub}
             playKey={`${id}:${plan?.hours[0].t ?? 0}`}
             active={active && live}
             airOut={airOut}
           />
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: dayTold ? 'flex-start' : 'center',
+            }}
+          >
             {reading ? (
               <FreshnessLine
                 fresh={fresh}
