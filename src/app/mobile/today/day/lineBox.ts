@@ -1,5 +1,5 @@
-/** Type size of a line under the paragraph (a step smaller than it), which the sheet's heading starts at. */
-export const LINE_SIZE = 21;
+/** Type size of the line under the paragraph, which the sheet's heading starts at. */
+export const LINE_SIZE = 17;
 
 /** Where a line stands on screen (client px), for the sheet to grow out of. */
 export interface LineBox {

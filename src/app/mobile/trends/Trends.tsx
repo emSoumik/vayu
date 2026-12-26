@@ -1,4 +1,4 @@
-/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the week hour by hour, the best time today, and the air this minute. */
+/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the week as a high and a low for each day, the best time today, and the air this minute. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, MapPin, RefreshCw } from 'lucide-react';
@@ -29,7 +29,7 @@ import {
 } from '../../lib/air/time';
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
-import { WeekCard } from './WeekCard';
+import { Week } from './Week';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
 import { hourText, rangeText, weekdayLong } from '../chart/impl/format';
@@ -677,7 +677,7 @@ function TrendsBody({
         >
           {series.status === 'available' ? (
             <section>
-              <WeekCard key={location.id} series={series.series} now={now} />
+              <Week key={location.id} series={series.series} now={now} />
               <Measured series={series.series} />
             </section>
           ) : series.status === 'error' ? (

@@ -78,7 +78,7 @@ export interface DayPlan {
     | null;
 }
 
-const RANK: Record<GuideLevel, number> = { ok: 0, caution: 1, avoid: 2 };
+export const RANK: Record<GuideLevel, number> = { ok: 0, caution: 1, avoid: 2 };
 const nums = (hs: readonly DayHour[]) =>
   hs.flatMap((h) => (h.aqi == null ? [] : [h.aqi]));
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -91,7 +91,7 @@ const swings = (xs: number[]) =>
  * What carries an hour's number. US AQI reads particles as a 24-hour average and ozone as an 8-hour one, so ozone
  * is named only when the particles fall clearly short of the number and its own average is high.
  */
-function causeOf(
+export function causeOf(
   points: AirSeries['points'],
   i: number,
   aqi: number | null,

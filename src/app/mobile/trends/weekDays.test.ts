@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AirSeries, SeriesPoint } from '../../lib/air/airSeries';
 import { metricView } from '../chart/impl/metric';
 import { buildSeriesView } from '../../lib/air/airSeries';
-import { dayLevels, hourPattern, hourRows, weekLevels } from './hourMap';
+import { airColour, dayRange, hourRows, weekEnds } from './weekDays';
 
 const H = 3_600_000;
 const tz = 'Asia/Kolkata';
@@ -37,56 +37,54 @@ describe('the week by hour', () => {
       Array.from({ length: 24 }, (_, h) => h),
     );
   });
-  it('cuts a day into runs of one level and adds up the time at each', () => {
+  it('gives a finished day its range and average, skipping missing hours', () => {
     const rows = hourRows(
-      series((h) => (h === 3 ? null : h < 10 ? 90 : h < 16 ? 160 : 120)),
+      series((h) => (h === 3 ? null : h === 5 ? 40 : h === 18 ? 160 : 100)),
       now,
     );
-    const d = dayLevels(rows[2], rows[1], now);
-    expect(d.runs).toEqual([
-      { from: 0, to: 3, level: 1 },
-      { from: 4, to: 10, level: 1 },
-      { from: 10, to: 16, level: 3 },
-      { from: 16, to: 24, level: 2 },
-    ]);
-    expect(d.time).toEqual([
-      { level: 1, hours: 9 },
-      { level: 2, hours: 8 },
-      { level: 3, hours: 6 },
-    ]);
-    expect(d).toMatchObject({ average: 119, peak: 10, change: 0 });
-  });
-  it('compares only hours already past, and leaves the first day without a comparison', () => {
-    const base = series(() => 100);
-    const points = base.points.map((p, i) => ({
-      ...p,
-      aqi: i >= 6 * 24 ? (i < 6 * 24 + 14 ? 103 : 300) : 100,
-    }));
-    const rows = hourRows({ ...base, points }, now);
-    expect(dayLevels(rows[6], rows[5], now).change).toBe(3);
-    expect(dayLevels(rows[5], null, now)).toMatchObject({
-      average: 100,
-      change: null,
+    const d = dayRange(rows[2], now);
+    expect(d).toMatchObject({
+      low: { aqi: 40 },
+      high: { aqi: 160 },
+      past: { low: 40, high: 160, average: 100 },
+      open: false,
     });
-    expect(weekLevels(rows, now)).toMatchObject({ over: 14 });
   });
-  it('names the usual best and worst hours, and stays quiet on a flat week', () => {
-    const swing = series((h) =>
-      h >= 14 && h < 16 ? 60 : h >= 7 && h < 9 ? 160 : 100,
+  it('keeps what is forecast for today apart from what has passed', () => {
+    const rows = hourRows(
+      series((h) => (h === 20 ? 200 : 100)),
+      now,
     );
-    expect(hourPattern(hourRows(swing, now), now)).toEqual({
-      best: 14,
-      worst: 7,
+    expect(dayRange(rows[6], now)).toMatchObject({
+      high: { aqi: 200 },
+      past: { low: 100, high: 100, average: 100 },
+      open: true,
     });
-    expect(
-      hourPattern(
-        hourRows(
-          series(() => 90),
-          now,
-        ),
+  });
+  it('names the cleanest and heaviest finished days, never today, and stays quiet on a flat week', () => {
+    const base = series(() => 100);
+    const days = (by: (day: number) => number) =>
+      hourRows(
+        {
+          ...base,
+          points: base.points.map((p, i) => ({
+            ...p,
+            aqi: by(Math.floor(i / 24)),
+          })),
+        },
         now,
-      ),
-    ).toBeNull();
+      ).flatMap((r) => dayRange(r, now) ?? []);
+    const ends = weekEnds(
+      days((d) => [90, 120, 80, 100, 100, 100, 10][d] ?? 5),
+    );
+    expect(ends?.best.key).toBe('2026-12-22');
+    expect(ends?.worst.key).toBe('2026-12-21');
+    expect(weekEnds(days((d) => 100 + (d % 2)))).toBeNull();
+  });
+  it('blends its colours and holds the ends', () => {
+    expect(airColour(5)).toBe(airColour(35));
+    expect(airColour(500)).toBe(airColour(340));
+    expect(airColour(48)).not.toBe(airColour(60));
   });
 });
 

@@ -6,6 +6,7 @@ import { wordsOf } from './marked';
 
 const CALM = [0.3, 0.5, 0.3, 1] as const;
 const BLUR = 'blur(8px)';
+const WORD_GAP = '0.12em';
 
 export function SettleWords({
   text,
@@ -53,7 +54,7 @@ export function SettleWords({
             transition: { duration: reduce ? 0.1 : 0.24, ease: CALM },
           }}
           transition={{ layout: { duration: 0.5, ease: CALM } }}
-          style={{ display: 'inline-block', marginInline: '0.12em' }}
+          style={{ display: 'inline-block', marginInline: WORD_GAP }}
         >
           {parts.map((x, j) => (
             <span
@@ -70,4 +71,13 @@ export function SettleWords({
       ))}
     </AnimatePresence>
   );
+}
+
+/** The same words standing still, taking exactly the same room. */
+export function StillWords({ text }: { text: string }) {
+  return wordsOf(text).map((parts, i) => (
+    <span key={i} style={{ display: 'inline-block', marginInline: WORD_GAP }}>
+      {parts.map((x) => x.text).join('')}
+    </span>
+  ));
 }

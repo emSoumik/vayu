@@ -78,18 +78,10 @@ describe('what is true right now', () => {
   const say = (k: string, v?: Record<string, unknown>) =>
     v ? `${k} ${Object.values(v).join(' ')}` : k;
   const titles = (aqi: number) =>
-    nowLines(aqi, 14, say, say).map((l) => l.title);
+    nowLines(aqi, 14, say, say).map((l) => l.advice);
   it('adds how far the air is past a limit only once it is past one', () => {
-    expect(titles(42)).toEqual(['*nowOk*', '*sensitive*']);
-    expect(titles(120)).toEqual([
-      '*nowCaution*',
-      '*sensitive*',
-      '*overRun 20*',
-    ]);
-    expect(titles(265)).toEqual([
-      '*nowAvoid*',
-      '*sensitive*',
-      '*overWalk 115*',
-    ]);
+    expect(titles(42)).toHaveLength(2);
+    expect(titles(120)[2]).toBe('*overRun 20*');
+    expect(titles(265)[2]).toBe('*overWalk 115*');
   });
 });

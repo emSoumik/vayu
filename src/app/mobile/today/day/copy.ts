@@ -2,8 +2,6 @@
 import type { CopyTable } from '../../copy';
 
 const DAY = {
-  barsAria: { en: 'Your day, hour by hour', hi: 'आपका दिन, घंटे दर घंटे' },
-
   /* What a stretch is for. */
   ok: { en: 'Good for a walk', hi: 'टहलने के लिए अच्छा' },
   caution: { en: 'Easy walks', hi: 'हल्का टहलना ठीक' },
@@ -29,40 +27,40 @@ const DAY = {
 
   /* One line of advice for a stretch. */
   doOk: {
-    en: 'Open the windows and head out.',
-    hi: 'खिड़कियाँ खोलें और बाहर निकलें।',
+    en: '*Open the windows* and head out.',
+    hi: '*खिड़कियाँ खोलें* और बाहर निकलें।',
   },
   doCaution: {
-    en: 'Keep windows shut and skip hard exercise.',
-    hi: 'खिड़कियाँ बंद रखें, तेज़ कसरत न करें।',
+    en: '*Keep windows shut* and skip hard exercise.',
+    hi: '*खिड़कियाँ बंद रखें*, तेज़ कसरत न करें।',
   },
   doPm: {
-    en: 'Keep windows shut, and wear an N95 if you go out.',
-    hi: 'खिड़कियाँ बंद रखें, बाहर जाएँ तो N95 पहनें।',
+    en: '*Keep windows shut*, and wear an *N95* if you go out.',
+    hi: '*खिड़कियाँ बंद रखें*, बाहर जाएँ तो *N95* पहनें।',
   },
   doOzone: {
-    en: 'Ozone builds up, and a mask won’t stop it.',
-    hi: 'ओज़ोन बढ़ेगी, और मास्क इसे नहीं रोकता।',
+    en: '*Ozone builds up*, and a mask *won’t stop it*.',
+    hi: '*ओज़ोन बढ़ेगी*, और मास्क इसे *नहीं रोकता*।',
   },
   doAvoid: {
-    en: 'Keep windows shut and skip exercise outdoors.',
-    hi: 'खिड़कियाँ बंद रखें, बाहर कसरत न करें।',
+    en: '*Keep windows shut* and skip exercise outdoors.',
+    hi: '*खिड़कियाँ बंद रखें*, बाहर कसरत न करें।',
   },
   doNight: {
-    en: 'Keep windows shut overnight.',
-    hi: 'रात भर खिड़कियाँ बंद रखें।',
+    en: '*Keep windows shut* overnight.',
+    hi: 'रात भर *खिड़कियाँ बंद रखें*।',
   },
   doNightOk: {
-    en: 'Windows can stay open overnight.',
-    hi: 'रात भर खिड़कियाँ खुली रख सकते हैं।',
+    en: 'Windows *can stay open* overnight.',
+    hi: 'रात भर *खिड़कियाँ खुली* रख सकते हैं।',
   },
   doLightOk: {
-    en: 'The best time for a run.',
-    hi: 'दौड़ने का सबसे अच्छा समय।',
+    en: '*The best time* for a run.',
+    hi: 'दौड़ने का *सबसे अच्छा समय*।',
   },
   doLight: {
-    en: 'Still not clean, but the best time to step out.',
-    hi: 'साफ़ नहीं, पर बाहर निकलने का सबसे अच्छा समय।',
+    en: 'Still not clean, but *the best time* to step out.',
+    hi: 'साफ़ नहीं, पर बाहर निकलने का *सबसे अच्छा समय*।',
   },
   doPast: {
     en: 'That part of the day is over.',
@@ -98,6 +96,10 @@ const DAY = {
     en: 'The forecast reads higher than the station',
     hi: 'पूर्वानुमान स्टेशन से ज़्यादा बता रहा है',
   },
+  storyNext: { en: 'Next part of the story', hi: 'आगे बताएँ' },
+  forecastAt: { en: 'Forecast for {time}', hi: '{time} का पूर्वानुमान' },
+  earlierAt: { en: 'Earlier today at {time}', hi: 'आज पहले {time} पर' },
+  aboutReading: { en: 'About this reading', hi: 'इस रीडिंग के बारे में' },
   hoursMinutes: { en: '{h} h {m} min', hi: '{h} घंटे {m} मिनट' },
   hours: { en: '{h} h', hi: '{h} घंटे' },
   minutes: { en: '{m} min', hi: '{m} मिनट' },
