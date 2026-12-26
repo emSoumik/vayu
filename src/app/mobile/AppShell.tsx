@@ -432,7 +432,6 @@ export default function AppShell({ framed }: { framed: boolean }) {
                           ? {
                               opacity: 1,
                               x: 0,
-                              visibility: 'visible',
                               transition: {
                                 duration: DUR.tabIn,
                                 ease: EASE,
@@ -442,12 +441,11 @@ export default function AppShell({ framed }: { framed: boolean }) {
                           : {
                               opacity: 0,
                               x: off,
-                              transitionEnd: { visibility: 'hidden' },
                               transition: { duration: DUR.tabOut, ease: EASE },
                             }
                       }
                       onAnimationComplete={() => {
-                        if (!on)
+                        if (tabNow.current !== t)
                           setParked((p) => (p.includes(t) ? p : [...p, t]));
                       }}
                       style={{
@@ -458,8 +456,13 @@ export default function AppShell({ framed }: { framed: boolean }) {
                         ...(t === 'routes' ? null : reachUnder),
                         zIndex: Z.content,
                         pointerEvents: on ? 'auto' : 'none',
-                        contentVisibility:
-                          !on && parked.includes(t) ? 'hidden' : undefined,
+                        // Set here, not by the exit animation: its end could land after a quick return and leave the tab blank.
+                        ...(!on && parked.includes(t)
+                          ? {
+                              visibility: 'hidden',
+                              contentVisibility: 'hidden',
+                            }
+                          : { visibility: 'visible' }),
                       }}
                     >
                       {render(t)}
@@ -479,11 +482,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
               {!onboarding && (
                 <motion.div
                   initial={landing ? { opacity: 0 } : false}
-                  animate={
-                    picker.preview
-                      ? { opacity: 0, transitionEnd: { visibility: 'hidden' } }
-                      : { opacity: 1, visibility: 'visible' }
-                  }
+                  animate={{ opacity: picker.preview ? 0 : 1 }}
                   transition={{
                     duration: picker.preview ? 0.16 : 0.28,
                     ease: EASE,
