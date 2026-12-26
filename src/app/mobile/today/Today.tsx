@@ -685,7 +685,8 @@ export function Today({
               style={{
                 display: 'flex',
                 justifyContent: 'center',
-                marginTop: SP.xxl,
+                // Both rows carry room for a finger, so what shows is about 20 px: close to the step from the paragraph to its line.
+                marginTop: -SP.xs,
               }}
             >
               <FreshnessLine
@@ -702,7 +703,7 @@ export function Today({
           )}
         </Block>
 
-        <Block i={4} style={{ marginTop: SP.xxl, padding: 0 }}>
+        <Block i={4} style={{ marginTop: SP.xxxl, padding: 0 }}>
           <TodayBottom
             lang={lang}
             s={s}
