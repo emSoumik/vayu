@@ -1,4 +1,4 @@
-/** The week as seven pills: each runs from the day's lowest AQI to its highest on one shared scale, with the average on a white marker. One headline sums it up; tapping a day makes the headline about that day. */
+/** The week as seven pills: each runs from the day's lowest AQI to its highest on one shared scale, split at the average: full colour above it, pale below. The averages stand in one row below, so the days compare at a glance. One headline sums it up; tapping a day makes the headline about that day. */
 import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { AirSeries } from '../../lib/air/airSeries';
@@ -36,16 +36,20 @@ const COPY = {
     hi: '*पूरे हफ़्ते हवा एक जैसी रही,* दिनों में ज़्यादा फ़र्क नहीं।',
   },
   day: {
-    en: '*{day} was heaviest at {highAt},* lightest at {lowAt}.',
-    hi: '*{day} को {highAt} पर सबसे भारी,* {lowAt} पर सबसे हल्की।',
+    en: '*{day} averaged {avg}.* Heaviest at {highAt}, lightest at {lowAt}.',
+    hi: '*{day} का औसत {avg} रहा।* {highAt} पर सबसे भारी, {lowAt} पर सबसे हल्की।',
   },
   flat: {
-    en: '*{day} stayed at {high}* all day.',
-    hi: '*{day} को दिन भर {high}* रहा।',
+    en: '*{day} averaged {avg},* steady all day.',
+    hi: '*{day} का औसत {avg} रहा,* दिन भर एक जैसा।',
   },
   open: {
-    en: '*Today runs from {low} to {high},* counting the hours ahead.',
-    hi: '*आज {low} से {high} तक,* आने वाले घंटे मिलाकर।',
+    en: '*Today averages {avg} so far.* From {low} to {high} with the hours ahead.',
+    hi: '*आज अब तक का औसत {avg} है।* आने वाले घंटे मिलाकर {low} से {high}।',
+  },
+  ahead: {
+    en: '*Today looks set to run from {low} to {high}.*',
+    hi: '*आज {low} से {high} तक रहने का अनुमान है।*',
   },
   today: { en: 'Today', hi: 'आज' },
   group: {
@@ -57,19 +61,19 @@ const COPY = {
     hi: '{day}: औसत {avg}, सबसे कम {low}, सबसे ज़्यादा {high}',
   },
   key: {
-    en: 'White marks the day’s average.',
-    hi: 'सफ़ेद निशान दिन का औसत है।',
+    en: 'Average below, marked by the gap.',
+    hi: 'नीचे औसत है, पिल में खाली जगह पर।',
   },
-  later: { en: 'Pale is forecast.', hi: 'हल्का रंग पूर्वानुमान है।' },
+  later: { en: 'Outline is forecast.', hi: 'रेखा पूर्वानुमान है।' },
 } satisfies CopyTable<string>;
 
 /** From the top of the highest pill to the foot of the lowest. */
 const PLOT_H = 236;
-const PILL_W = 40;
-const MARK_H = 32;
-const INSET = 4;
-/** The shortest pill is a circle around its marker. */
-const MIN_H = MARK_H + INSET * 2;
+const PILL_W = 28;
+/** The shortest pill is a circle. */
+const MIN_H = PILL_W;
+/** The gap at the average. */
+const GAP = 3;
 /** Room for the number above and below a pill. */
 const NUM = 22;
 /** A quiet week still spans this many points, so a small wobble stays small. */
@@ -101,16 +105,20 @@ export function Week({ series, now }: { series: AirSeries; now: number }) {
   const long = (d: DayRange) => weekdayLong(d.t, tz, lang);
   const n = Math.round;
   const nb = (time: string) => time.replace(/\s/g, '\u00a0');
-  const about = (d: DayRange) =>
-    d.open
-      ? t('open', { low: n(d.low.aqi), high: n(d.high.aqi) })
-      : n(d.low.aqi) === n(d.high.aqi)
-        ? t('flat', { day: long(d), high: n(d.high.aqi) })
-        : t('day', {
-            day: long(d),
-            highAt: nb(hourText(d.high.t, tz, lang)),
-            lowAt: nb(hourText(d.low.t, tz, lang)),
-          });
+  const about = (d: DayRange) => {
+    const low = n(d.low.aqi);
+    const high = n(d.high.aqi);
+    if (!d.past) return t('ahead', { low, high });
+    const avg = d.past.average;
+    if (d.open) return t('open', { avg, low, high });
+    if (low === high) return t('flat', { day: long(d), avg });
+    return t('day', {
+      day: long(d),
+      avg,
+      highAt: nb(hourText(d.high.t, tz, lang)),
+      lowAt: nb(hourText(d.low.t, tz, lang)),
+    });
+  };
   const whole = ends
     ? t('ends', { best: long(ends.best), worst: long(ends.worst) })
     : t('steady');
@@ -194,9 +202,20 @@ export function Week({ series, now }: { series: AirSeries; now: number }) {
                 <DayPill day={d} y={y} delay={i * 0.04} />
                 <span
                   style={{
+                    ...displayStyle(lang, 19),
+                    display: 'block',
+                    marginTop: SP.md,
+                    lineHeight: '24px',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {d.past?.average ?? '–'}
+                </span>
+                <span
+                  style={{
                     ...bodyStyle(lang, TYPE.caption),
                     display: 'block',
-                    marginTop: SP.sm,
+                    marginTop: 2,
                     whiteSpace: 'nowrap',
                     fontWeight: last || d === day ? 600 : 400,
                     color: last || d === day ? COLORS.ink : COLORS.ink2,
@@ -217,11 +236,15 @@ export function Week({ series, now }: { series: AirSeries; now: number }) {
         }}
       >
         {t('key')}
-        {days[days.length - 1].open && ` ${t('later')}`}
+        {reachesAhead(days[days.length - 1]) && ` ${t('later')}`}
       </p>
     </div>
   );
 }
+
+/** Whether the hours still to come go beyond what today has been. */
+const reachesAhead = ({ past, low, high }: DayRange) =>
+  !past || low.aqi < past.low || high.aqi > past.high;
 
 function DayPill({
   day,
@@ -238,11 +261,13 @@ function DayPill({
   const { past } = day;
   const pastTop = past ? y(past.high) - top : 0;
   const pastH = past ? y(past.low) - y(past.high) + MIN_H : 0;
+  /** Where the average falls, from the top of the past part. */
+  const split = past ? y(past.average) - y(past.high) + MIN_H / 2 : 0;
   const number = {
     position: 'absolute',
     left: 0,
     right: 0,
-    fontSize: 13,
+    fontSize: 12,
     lineHeight: `${NUM}px`,
     color: COLORS.ink2,
     fontVariantNumeric: 'tabular-nums',
@@ -277,16 +302,18 @@ function DayPill({
           height,
         }}
       >
-        <span
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: PILL_W / 2,
-            background: rangeFill(day.high.aqi, day.low.aqi),
-            opacity: day.open ? 0.36 : 1,
-          }}
-        />
-        {past && day.open && (
+        {reachesAhead(day) && (
+          <span
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: PILL_W / 2,
+              border: `1.5px solid ${airColour(past?.average ?? day.high.aqi)}`,
+              opacity: 0.6,
+            }}
+          />
+        )}
+        {past && (
           <span
             style={{
               position: 'absolute',
@@ -295,32 +322,24 @@ function DayPill({
               top: pastTop,
               height: pastH,
               borderRadius: PILL_W / 2,
-              background: rangeFill(past.high, past.low),
-            }}
-          />
-        )}
-        {past && (
-          <span
-            style={{
-              position: 'absolute',
-              left: INSET,
-              right: INSET,
-              top: y(past.average) - top + INSET,
-              height: MARK_H,
-              borderRadius: MARK_H / 2,
-              display: 'grid',
-              placeItems: 'center',
-              background: COLORS.white,
-              boxShadow: `0 1px 3px ${airColour(past.average)
-                .replace('rgb', 'rgba')
-                .replace(')', ',0.5)')}`,
-              fontSize: 14,
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
-              fontVariantNumeric: 'tabular-nums',
+              overflow: 'hidden',
             }}
           >
-            {past.average}
+            <span
+              style={{
+                position: 'absolute',
+                inset: `0 0 ${pastH - split + GAP / 2}px`,
+                background: rangeFill(past.high, past.average),
+              }}
+            />
+            <span
+              style={{
+                position: 'absolute',
+                inset: `${split + GAP / 2}px 0 0`,
+                background: rangeFill(past.average, past.low),
+                opacity: 0.45,
+              }}
+            />
           </span>
         )}
       </motion.span>
