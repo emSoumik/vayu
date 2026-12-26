@@ -1,12 +1,6 @@
-/** You > Places. Chips (tap one to switch; the ink fill slides between them), Edit/Done to remove with a confirm sheet, + Add place opens the chooser. */
-import {
-  forwardRef,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+/** You > Places. A row per place with its area under it and a tick on the current one, Edit/Done to remove with a confirm sheet, + Add place last. */
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { usePlaces } from '../../context/PlacesContext';
 import type { SavedPlace } from '../../data/profile';
@@ -16,18 +10,8 @@ import { placeLabel, placeTitle } from '../helpers';
 import { useCopy } from '../copy';
 import { PlaceChooser } from '../search/PlaceChooser';
 import { SwapText } from '../chrome/Ui';
-import {
-  DUR,
-  EASE,
-  PRESS,
-  PRESS_T,
-  SP,
-  SPRING,
-  TYPE,
-  COLORS,
-  bodyStyle,
-} from '../theme';
-import { ACCENT_TEXT, Block } from './YouParts';
+import { PRESS, PRESS_T, SP, TYPE, bodyStyle } from '../theme';
+import { ACCENT_TEXT, Cell, Check, DANGER, Group, RowText } from './YouParts';
 import { ConfirmSheet } from './ConfirmSheet';
 import { YOU_COPY } from './copy';
 import { rovingKeys } from './hooks';
@@ -97,20 +81,6 @@ function EditButton({
   );
 }
 
-const CHIP: CSSProperties = {
-  position: 'relative',
-  display: 'inline-flex',
-  alignItems: 'center',
-  minHeight: 44,
-  maxWidth: '100%',
-  boxSizing: 'border-box',
-  borderRadius: 22,
-  border: `1px solid ${COLORS.hairline}`,
-  background: COLORS.white,
-  margin: 0,
-  textAlign: 'left',
-};
-
 /** The area under a place's name, without repeating the city ("London, England" under "London" says London twice). */
 function areaOf(place: SavedPlace, s: Parameters<typeof placeTitle>[1]) {
   const gps = placeTitle(place, s);
@@ -124,7 +94,7 @@ function areaOf(place: SavedPlace, s: Parameters<typeof placeTitle>[1]) {
   return { label: gps.title, caption };
 }
 
-interface ChipProps {
+interface RowProps {
   place: SavedPlace;
   active: boolean;
   editing: boolean;
@@ -135,63 +105,25 @@ interface ChipProps {
   refEl: (el: HTMLElement | null) => void;
 }
 
-/** forwardRef: AnimatePresence (popLayout) measures the chip it is about to remove. */
-const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
-  { place, active, editing, tabbable, onSelect, onAsk, onKeys, refEl },
-  ref,
-) {
-  const { s, lang } = useI18n();
-  const reduce = useReducedMotion();
+/** One place: its name, the area under it, and a tick on the one you are on. */
+function PlaceRow({
+  place,
+  active,
+  editing,
+  tabbable,
+  onSelect,
+  onAsk,
+  onKeys,
+  refEl,
+}: RowProps) {
+  const { s } = useI18n();
   const { label, caption } = areaOf(place, s);
-  const color = active ? COLORS.white : COLORS.ink;
-  const text = {
-    ...bodyStyle(lang, TYPE.bodyL),
-    fontWeight: 500,
-    color,
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    transition: 'color 200ms cubic-bezier(0.23,1,0.32,1)',
-  } as CSSProperties;
-  const mark = active && (
-    <motion.span
-      layoutId="place-active"
-      aria-hidden="true"
-      transition={reduce ? { duration: 0 } : SPRING}
-      style={{
-        position: 'absolute',
-        inset: -1,
-        borderRadius: 22,
-        background: COLORS.ink,
-      }}
-    />
-  );
-  return (
-    <motion.div
-      ref={ref}
-      layout="position"
-      role={editing ? 'listitem' : undefined}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: DUR.swapOut, ease: EASE } }}
-      transition={{
-        layout: reduce ? { duration: 0 } : SPRING,
-        opacity: { duration: DUR.swapIn, ease: EASE },
-      }}
-      style={{ minWidth: 0, maxWidth: '100%' }}
-    >
-      {editing ? (
-        <div
-          style={{
-            ...CHIP,
-            paddingLeft: SP.lg,
-            paddingRight: 2,
-            gap: 2,
-            background: active ? COLORS.ink : COLORS.white,
-          }}
-        >
-          <span style={text}>{label}</span>
+  const words = <RowText title={label} caption={caption || undefined} />;
+  if (editing)
+    return (
+      <div role="listitem">
+        <Cell minHeight={60} padding={`${SP.sm}px 6px ${SP.sm}px ${SP.lg}px`}>
+          {words}
           <motion.button
             type="button"
             aria-label={s('yoRemovePlace', { name: label })}
@@ -205,7 +137,7 @@ const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
               border: 'none',
               borderRadius: 22,
               background: 'transparent',
-              color,
+              color: DANGER,
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
@@ -215,38 +147,28 @@ const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
           >
             <X size={18} strokeWidth={2} aria-hidden="true" />
           </motion.button>
-        </div>
-      ) : (
-        <motion.button
-          ref={refEl as (el: HTMLButtonElement | null) => void}
-          type="button"
-          role="radio"
-          aria-checked={active}
-          aria-label={`${label}${caption ? `, ${caption}` : ''}${active ? `, ${s('yoActive')}` : ''}`}
-          tabIndex={tabbable ? 0 : -1}
-          onClick={onSelect}
-          onKeyDown={onKeys}
-          whileTap={{ scale: PRESS }}
-          transition={PRESS_T}
-          className="app-focus"
-          style={{
-            ...CHIP,
-            padding: `0 ${SP.lg}px`,
-            cursor: 'pointer',
-            touchAction: 'manipulation',
-            WebkitTapHighlightColor: 'transparent',
-          }}
-        >
-          {mark}
-          <span style={{ ...text, position: 'relative' }}>{label}</span>
-        </motion.button>
-      )}
-    </motion.div>
+        </Cell>
+      </div>
+    );
+  return (
+    <Cell
+      role="radio"
+      checked={active}
+      label={`${label}${caption ? `, ${caption}` : ''}${active ? `, ${s('yoActive')}` : ''}`}
+      tabIndex={tabbable ? 0 : -1}
+      onClick={onSelect}
+      onKeyDown={onKeys}
+      innerRef={refEl}
+      minHeight={60}
+    >
+      {words}
+      <Check on={active} />
+    </Cell>
   );
-});
+}
 
 export function PlacesGroup({ i }: { i: number }) {
-  const { s, lang } = useI18n();
+  const { s } = useI18n();
   const t = useCopy(YOU_COPY);
   const { places, activePlace, setActivePlaceId, addAndActivate, removePlace } =
     usePlaces();
@@ -265,10 +187,9 @@ export function PlacesGroup({ i }: { i: number }) {
     setActivePlaceId(p.id);
     refs.current[n]?.focus();
   };
-  const area = areaOf(activePlace, s).caption;
   return (
     <>
-      <Block
+      <Group
         i={i}
         label={s('yoPlaces')}
         trailing={
@@ -281,62 +202,33 @@ export function PlacesGroup({ i }: { i: number }) {
         }
       >
         <div
+          className="you-list"
           role={isEditing ? 'list' : 'radiogroup'}
           aria-label={s('yoPlaces')}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: SP.sm }}
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            {places.map((p, n) => (
-              <PlaceChip
-                key={p.id}
-                place={p}
-                active={n === active}
-                editing={isEditing}
-                tabbable={n === Math.max(0, active)}
-                onSelect={() => setActivePlaceId(p.id)}
-                onAsk={() => {
-                  setTarget(p);
-                  setConfirm(true);
-                }}
-                onKeys={(e) => rovingKeys(e, n, places.length, go)}
-                refEl={(el) => {
-                  refs.current[n] = el;
-                }}
-              />
-            ))}
-          </AnimatePresence>
-          <motion.button
-            layout="position"
-            type="button"
-            onClick={() => setAdding(true)}
-            whileTap={{ scale: PRESS }}
-            transition={{ layout: SPRING, default: PRESS_T }}
-            className="app-focus"
-            style={{
-              ...CHIP,
-              padding: `0 ${SP.lg}px`,
-              ...bodyStyle(lang, TYPE.bodyL),
-              fontWeight: 500,
-              color: ACCENT_TEXT,
-              cursor: 'pointer',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            + {s('locAdd')}
-          </motion.button>
+          {places.map((p, n) => (
+            <PlaceRow
+              key={p.id}
+              place={p}
+              active={n === active}
+              editing={isEditing}
+              tabbable={n === Math.max(0, active)}
+              onSelect={() => setActivePlaceId(p.id)}
+              onAsk={() => {
+                setTarget(p);
+                setConfirm(true);
+              }}
+              onKeys={(e) => rovingKeys(e, n, places.length, go)}
+              refEl={(el) => {
+                refs.current[n] = el;
+              }}
+            />
+          ))}
+          <Cell onClick={() => setAdding(true)}>
+            <RowText title={`+ ${s('locAdd')}`} tone="accent" />
+          </Cell>
         </div>
-        <p
-          style={{
-            margin: `${SP.sm}px 0 0`,
-            minHeight: 22,
-            ...bodyStyle(lang, 15),
-            color: COLORS.ink2,
-          }}
-        >
-          {area}
-        </p>
-      </Block>
+      </Group>
       <PlaceChooser
         open={adding}
         title={s('locAdd')}

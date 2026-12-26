@@ -1,18 +1,22 @@
-/** You > Clear data. A quiet red text button in the footer; the confirmation is a bottom sheet. */
+/** You > Clear data. A red row in a card of its own; the confirmation is a bottom sheet. */
 import { useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { clearVayuStorage } from '../lib/newPlace';
-import { TextButton } from './YouParts';
+import { Card } from '../chrome/Ui';
+import { FLAT } from './surface';
+import { Cell, RowText } from './YouParts';
 import { ConfirmSheet } from './ConfirmSheet';
 
-export function ClearButton() {
+export function ClearRow() {
   const { s } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <TextButton tone="danger" onClick={() => setOpen(true)}>
-        {s('setClearData')}
-      </TextButton>
+      <Card className="you-card" radius={20} style={{ padding: 0, ...FLAT }}>
+        <Cell onClick={() => setOpen(true)}>
+          <RowText title={s('setClearData')} tone="danger" />
+        </Cell>
+      </Card>
       <ConfirmSheet
         open={open}
         onClose={() => setOpen(false)}

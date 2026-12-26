@@ -6,6 +6,7 @@ import { Overlay, Tray } from '../chrome/Tray';
 import { SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { ACCENT_TEXT, Cell, Chevron, Group, RowText } from './YouParts';
 import { YOU_COPY } from './copy';
+import { AboutRow } from './Data';
 import { useOverlayHeight } from './hooks';
 
 type LegalSheetKey = 'privacy' | 'terms' | 'sources' | null;
@@ -233,6 +234,7 @@ export function LegalGroup({ i = 5 }: { i?: number }) {
   return (
     <>
       <Group i={i} label={t('moreTitle')}>
+        <AboutRow />
         <Cell onClick={() => setActive('privacy')}>
           <RowText title={t('privacyTitle')} caption={t('privacyCaption')} />
           <Chevron />
