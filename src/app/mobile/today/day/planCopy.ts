@@ -30,6 +30,7 @@ const T = {
   },
 
   now: { en: 'Now', hi: 'अभी' },
+  at: { en: 'If it were', hi: 'अगर हो' },
   backToNow: { en: 'Back to now', hi: 'अभी पर लौटें' },
   aria: { en: 'Hour of the day', hi: 'दिन का घंटा' },
 
@@ -60,13 +61,22 @@ const T = {
   noMask: { en: 'Not needed', hi: 'ज़रूरी नहीं' },
   ozone: { en: 'No help with ozone', hi: 'ओज़ोन नहीं रोकता' },
 
+  /* The same answers against the AQI instead of the clock. */
+  ariaAqi: { en: 'AQI', hi: 'AQI' },
+  out2To: { en: 'Good up to {n}', hi: '{n} तक अच्छा' },
+  out1To: { en: 'Easy up to {n}', hi: '{n} तक आराम से' },
+  out0Over: { en: 'Skip above {n}', hi: '{n} से ऊपर नहीं' },
+  openTo: { en: 'Open up to {n}', hi: '{n} तक खुली' },
+  shutOver: { en: 'Shut above {n}', hi: '{n} से ऊपर बंद' },
+  wearOver: { en: 'Wear above {n}', hi: '{n} से ऊपर पहनें' },
+
   legend: {
     en: 'Wide means go ahead, a thread means skip it. From the forecast; general guidance, not medical advice.',
     hi: 'चौड़ी पट्टी यानी करें, पतली रेखा यानी न करें। पूर्वानुमान पर आधारित सामान्य सलाह, चिकित्सकीय नहीं।',
   },
   legendNow: {
-    en: 'For this moment only, because the forecast and the station disagree. General guidance, not medical advice.',
-    hi: 'सिर्फ़ अभी के लिए, क्योंकि पूर्वानुमान और स्टेशन मेल नहीं खाते। सामान्य सलाह, चिकित्सकीय नहीं।',
+    en: 'Each ribbon is wide at the AQI where it is fine. No times here, because the forecast and the station disagree. General guidance, not medical advice.',
+    hi: 'जिस AQI पर ठीक है, वहाँ पट्टी चौड़ी है। समय नहीं दिया, क्योंकि पूर्वानुमान और स्टेशन मेल नहीं खाते। सामान्य सलाह, चिकित्सकीय नहीं।',
   },
 } as const;
 

@@ -102,19 +102,37 @@ export function headlineOf(walk: readonly Amount[], i: number): Headline {
   return { kind: walk[end] > amount ? 'cleaner' : 'before', at: end };
 }
 
-/** Amounts for one number alone, when no forecast can be trusted beside it. A station that leads measures particles. */
-export function actsNow(
-  aqi: number | null,
-  sensitive: boolean,
-): Record<Act, Amount> | null {
-  const level = guideLevel(aqi);
-  if (!level || aqi == null) return null;
+/** Width of one step on the AQI scale. The cut-offs are all multiples of it. */
+export const AQI_STEP = 10;
+
+/** The step that holds an AQI: 1 to 10 is step 0. */
+export const stepOf = (aqi: number, steps: number) =>
+  Math.max(0, Math.min(steps - 1, Math.ceil(Math.round(aqi) / AQI_STEP) - 1));
+
+/** The AQI each step ends at, far enough to hold `aqi`. */
+export const aqiScale = (aqi: number | null): number[] =>
+  Array.from(
+    { length: ((aqi ?? 0) > 300 ? 500 : 300) / AQI_STEP },
+    (_, i) => (i + 1) * AQI_STEP,
+  );
+
+/**
+ * One amount per step of the AQI, for when no forecast can be trusted beside the number: it says how far the air is
+ * from being fine instead of when it will be. A station that leads measures particles.
+ */
+export function actLimits(scale: readonly number[], sensitive: boolean) {
   const of = (act: Act) =>
-    amountOf(act, level, { sensitive, aqi, cause: 'pm' });
+    scale.map((aqi) =>
+      amountOf(act, guideLevel(aqi) ?? 'avoid', {
+        sensitive,
+        aqi,
+        cause: 'pm',
+      }),
+    );
   return {
     walk: of('walk'),
     run: of('run'),
     windows: of('windows'),
     mask: of('mask'),
-  };
+  } satisfies ActHours;
 }

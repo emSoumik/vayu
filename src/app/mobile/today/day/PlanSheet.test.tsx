@@ -78,10 +78,17 @@ describe('PlanSheet', () => {
     ).toBe('true');
   });
 
-  it('speaks only of now when the station and the forecast disagree', () => {
-    show({ quiet: true, aqi: 170 });
-    expect(screen.queryByRole('slider')).toBeNull();
+  it('gives limits, not times, when the station and the forecast disagree', () => {
+    show({ quiet: true, aqi: 260, startHour: 16 });
     expect(screen.getByText('Better to stay in')).toBeTruthy();
-    expect(screen.getAllByText('Skip it')).toHaveLength(2);
+    const scale = screen.getByRole('slider');
+    expect(scale.getAttribute('aria-valuetext')).toBe(
+      'Now, AQI 260. Walk: Skip above 150. Run: Skip above 100. Windows: Shut above 100. N95 mask: Wear above 150',
+    );
+    expect(document.body.textContent).not.toMatch(/\d\s?[ap]m/i);
+    fireEvent.keyDown(scale, { key: 'Home' });
+    expect(scale.getAttribute('aria-valuetext')).toMatch(
+      /AQI 10\. Walk: Good up to 100/,
+    );
   });
 });

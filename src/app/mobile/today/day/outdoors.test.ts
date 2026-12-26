@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   actHours,
-  actsNow,
+  actLimits,
+  aqiScale,
+  stepOf,
   headlineOf,
   maskIsUseless,
   spellAt,
@@ -35,11 +37,14 @@ const plan = (
   change: null,
 });
 
-describe('actsNow', () => {
+describe('actLimits', () => {
   it('follows the documented table', () => {
-    const row = (aqi: number, sensitive = false) =>
-      Object.values(actsNow(aqi, sensitive) ?? {}).join('');
-    // walk, run, windows, mask
+    const scale = aqiScale(260);
+    const row = (aqi: number, sensitive = false) => {
+      const a = actLimits(scale, sensitive);
+      const i = stepOf(aqi, scale.length);
+      return [a.walk[i], a.run[i], a.windows[i], a.mask[i]].join('');
+    };
     expect(row(50)).toBe('2220');
     expect(row(100)).toBe('2220');
     expect(row(101)).toBe('1001');
@@ -48,7 +53,13 @@ describe('actsNow', () => {
     expect(row(50, true)).toBe('2220');
     expect(row(51, true)).toBe('2120');
     expect(row(101, true)).toBe('1002');
-    expect(actsNow(null, false)).toBeNull();
+  });
+
+  it('reaches as far as the number needs', () => {
+    expect(aqiScale(260).at(-1)).toBe(300);
+    expect(aqiScale(301).at(-1)).toBe(500);
+    expect(stepOf(0, 30)).toBe(0);
+    expect(stepOf(900, 50)).toBe(49);
   });
 });
 
