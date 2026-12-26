@@ -303,11 +303,11 @@ export function PlaceSearch({
   }, []);
 
   const sections = useMemo<Section[]>(() => {
+    const mine: Section = {
+      key: 'gps',
+      items: [{ type: 'gps', key: 'gps', stale: false }],
+    };
     if (!typed) {
-      const mine: Section = {
-        key: 'gps',
-        items: [{ type: 'gps', key: 'gps', stale: false }],
-      };
       // In a card the places come first: choosing one of them is what it is mostly opened for.
       const out: Section[] = gps && !card ? [mine] : [];
       if (places.length)
@@ -321,7 +321,6 @@ export function PlaceSearch({
             place,
           })),
         });
-      if (gps && card) out.push(mine);
       const rest = recents.filter(
         (r) => !nearestWithin(places, r, SAME_PLACE_KM),
       );
@@ -365,6 +364,7 @@ export function PlaceSearch({
             place,
           })),
         });
+      if (gps && card) out.push(mine);
       return out;
     }
     const nq = normaliseText(query);
@@ -429,7 +429,8 @@ export function PlaceSearch({
         place,
       });
     }
-    return [{ key: 'results', items }];
+    const found: Section = { key: 'results', items };
+    return gps && card ? [found, mine] : [found];
   }, [
     typed,
     query,
@@ -451,9 +452,11 @@ export function PlaceSearch({
   ]);
 
   const flat = useMemo(() => sections.flatMap((sec) => sec.items), [sections]);
+  /** Everything but "use my location", which is there whatever was typed. */
+  const found = flat.filter((i) => i.type !== 'gps').length;
   const rowsKey = flat.map((i) => i.key).join('|');
   const cursor = cursorState?.key === rowsKey ? cursorState.index : null;
-  const activeIndex = cursor ?? (typed && flat[0] && !flat[0].stale ? 0 : -1);
+  const activeIndex = cursor ?? (typed && found > 0 && !flat[0].stale ? 0 : -1);
 
   const points = useMemo(
     () => flat.flatMap((i) => (i.type === 'gps' ? [] : [i.place])),
@@ -611,7 +614,7 @@ export function PlaceSearch({
     online &&
     !search.loading &&
     !search.error &&
-    flat.length === 0;
+    found === 0;
   const announce = !typed
     ? ''
     : search.loading && online
@@ -620,11 +623,11 @@ export function PlaceSearch({
         ? t('offline')
         : search.error
           ? s('searchError')
-          : flat.length === 0
+          : found === 0
             ? s('searchEmpty', { q: query })
-            : flat.length === 1
+            : found === 1
               ? t('foundOne')
-              : t('foundMany', { n: flat.length });
+              : t('foundMany', { n: found });
 
   const gpsLabel = naming
     ? t('gpsNaming')
@@ -840,6 +843,23 @@ export function PlaceSearch({
           </motion.button>
         )}
       </form>
+      {card && gps && (
+        <div
+          role="listbox"
+          id={`${uid}-lb-gps`}
+          aria-label={s('locUseMine')}
+          style={{ flexShrink: 0, padding: `${SP.sm}px ${SP.sm}px 0` }}
+        >
+          <GpsRow
+            id={optionId(flat.length - 1)}
+            active={activeIndex === flat.length - 1}
+            label={gpsLabel}
+            note={gpsNote}
+            locating={gpsLocating}
+            onPick={() => void pick(flat[flat.length - 1])}
+          />
+        </div>
+      )}
 
       <span
         aria-hidden="true"
@@ -906,6 +926,7 @@ export function PlaceSearch({
         {sections.map((sec) => {
           const base = offset;
           offset += sec.items.length;
+          if (card && sec.key === 'gps') return null;
           const headId = `${uid}-h-${sec.key}`;
           const tiles = card && !any && sec.key === 'saved';
           return (
@@ -1037,9 +1058,7 @@ export function PlaceSearch({
           online &&
           search.loading &&
           search.previous === null &&
-          !short && (
-            <SkeletonRows count={flat.length ? 2 : 3} label={s('loading')} />
-          )}
+          !short && <SkeletonRows count={found ? 2 : 3} label={s('loading')} />}
         {typed && online && search.error && (
           <Notice action={{ label: s('retry'), onClick: search.retry }}>
             {s('searchError')}
@@ -1051,7 +1070,7 @@ export function PlaceSearch({
             tip={any ? t('tipAny') : t('tip')}
           />
         )}
-        {short && flat.length === 0 && <EmptyNote title={s('searchHint')} />}
+        {short && found === 0 && <EmptyNote title={s('searchHint')} />}
         {!typed && places.length === 0 && recents.length === 0 && (
           <p
             style={{
