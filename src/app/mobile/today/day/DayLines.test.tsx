@@ -73,7 +73,7 @@ describe('DayLines', () => {
     expect(pressed()).toEqual(['Stay in from 4 pm. Wear an N95.']);
     expect(onLook).toHaveBeenLastCalledWith(1);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
-    expect(onOpen).toHaveBeenCalledWith(1);
+    expect(onOpen).toHaveBeenCalledWith(1, expect.anything());
   });
   it('follows an hour chosen elsewhere, and starts afresh for another place', () => {
     const { rerender, props } = setup({ lookHour: 18 });

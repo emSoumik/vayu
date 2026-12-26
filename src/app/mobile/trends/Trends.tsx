@@ -39,7 +39,6 @@ import { EDGE_INNER, EDGE_SCROLL, FLAT } from '../you/surface';
 import { ActionButton } from '../you/YouParts';
 import {
   DUR,
-  EASE_INOUT,
   EASE,
   PAGE_X,
   PRESS,
@@ -143,7 +142,6 @@ function Notice({
   action?: ReactNode;
 }) {
   const { lang } = useI18n();
-  const reduce = useReducedMotion();
   return (
     <div
       role={role}
@@ -159,12 +157,7 @@ function Notice({
         textAlign: 'center',
       }}
     >
-      <motion.span
-        animate={reduce ? undefined : { y: [0, -5, 0] }}
-        transition={{ repeat: Infinity, duration: 2.6, ease: EASE_INOUT }}
-      >
-        <KolamMark size={64} />
-      </motion.span>
+      <KolamMark size={64} />
       <div
         style={{ ...bodyStyle(lang, 17), fontWeight: 600, textWrap: 'balance' }}
       >
@@ -784,7 +777,7 @@ function Measured({ series }: { series: AirSeries }) {
             animate={{
               opacity: 1,
               height: 'auto',
-              transition: { duration: 0.35, ease: EASE },
+              transition: { duration: DUR.section, ease: EASE },
             }}
             exit={{
               opacity: 0,

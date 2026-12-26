@@ -22,7 +22,7 @@ export function Status({
       role={kind === 'empty' ? 'status' : 'alert'}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: EASE }}
+      transition={{ duration: 0.24, ease: EASE }}
       style={{ paddingTop: SP.xs, minHeight: 132 }}
     >
       <div

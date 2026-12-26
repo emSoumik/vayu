@@ -6,7 +6,7 @@ import { hourLabel } from '../../helpers';
 import { DAY_COPY } from './copy';
 import type { Vars } from '../../../i18n/translate';
 import type { DayKey } from './copy';
-import { DayLines, DayLinesSkeleton } from './DayLines';
+import { DayLines, DayLinesSkeleton, type LineBox } from './DayLines';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
 import { nowText, stretchText } from './words';
@@ -42,6 +42,7 @@ export function DayAhead({
   const d = useCopy(DAY_COPY);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<number | null>(null);
+  const [from, setFrom] = useState<LineBox | null>(null);
   const label = useCallback((h: number) => hourLabel(h, lang), [lang]);
   const texts = useMemo(() => {
     // Marks what to do, so it can be set darker than when.
@@ -74,8 +75,9 @@ export function DayAhead({
         lang={lang}
         label={d('barsAria')}
         onLook={onLook}
-        onOpen={(i) => {
+        onOpen={(i, box) => {
           setTarget(i);
+          setFrom(box);
           setOpen(true);
         }}
       />
@@ -88,6 +90,7 @@ export function DayAhead({
         nowHour={nowHour}
         startHour={isNow ? null : s.from}
         airOut={airOut}
+        from={from}
       />
     </>
   );

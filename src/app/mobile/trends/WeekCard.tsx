@@ -506,7 +506,7 @@ function Track({
         initial={reduce ? false : { clipPath: 'inset(0% 100% 0% 0%)' }}
         whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
         viewport={{ once: true }}
-        transition={{ duration: 0.9, delay, ease: EASE }}
+        transition={{ duration: 0.6, delay, ease: EASE }}
       >
         {/* Holds the group at full size, so the reveal runs across the whole day. */}
         <rect width={W} height={H} fill="none" />

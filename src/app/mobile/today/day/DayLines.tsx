@@ -28,6 +28,24 @@ const SIZE = 21;
 /** Days already played in this session: coming back to Today does not replay them. */
 const played = new Set<string>();
 
+/** Where a line stands on screen (client px), for the sheet to grow out of. */
+export interface LineBox {
+  line: DOMRect;
+  /** Its large words. */
+  words: DOMRect;
+}
+function boxOf(el: HTMLElement): LineBox {
+  const range = document.createRange();
+  range.selectNodeContents(el.firstElementChild ?? el);
+  const line = el.getBoundingClientRect();
+  return {
+    line,
+    words: range.getClientRects?.()[0] ? range.getBoundingClientRect() : line,
+  };
+}
+/** Type size of a line, which the sheet's heading starts at. */
+export const LINE_SIZE = SIZE;
+
 export interface StretchText {
   /** *What* is marked, when is not. */
   title: string;
@@ -57,7 +75,7 @@ export function DayLines({
   lang: Lang;
   label: string;
   /** Opens the plan sheet for a stretch (null: for now). */
-  onOpen: (index: number | null) => void;
+  onOpen: (index: number | null, from: LineBox) => void;
   /** The stretch the sky should show, or null for now. */
   onLook: (index: number | null) => void;
 }) {
@@ -142,6 +160,8 @@ export function DayLines({
   }, [lookAt, onLook]);
   useEffect(() => () => onLook(null), [onLook]);
 
+  // Playing by itself it takes its time; a tap is answered at once.
+  const ms = picked == null ? 900 : 380;
   const lines = only ? [only] : texts;
   const lineH = Math.round(SIZE * (lang === 'en' ? 1.18 : 1.36));
   const { inner, minHeight } = useStableHeight(`${lang}:${playKey}`, lineH);
@@ -159,10 +179,10 @@ export function DayLines({
               aria-pressed={only ? undefined : on}
               aria-haspopup={on ? 'dialog' : undefined}
               aria-label={`${plainOf(w.title)}. ${w.advice}`}
-              onClick={() => {
+              onClick={(e) => {
                 played.add(playKey);
                 setStep(null);
-                if (on) onOpen(only ? null : i);
+                if (on) onOpen(only ? null : i, boxOf(e.currentTarget));
                 else setPicked(i);
               }}
               style={{
@@ -177,7 +197,7 @@ export function DayLines({
                 textAlign: 'center',
                 cursor: 'pointer',
                 opacity: on ? 1 : 0.55,
-                transition: reduce ? undefined : `opacity 1100ms ${CALM}`,
+                transition: reduce ? undefined : `opacity ${ms}ms ${CALM}`,
                 touchAction: 'manipulation',
                 WebkitTapHighlightColor: 'transparent',
               }}
@@ -208,7 +228,7 @@ export function DayLines({
                   opacity: on ? 1 : 0,
                   transition: reduce
                     ? undefined
-                    : `grid-template-rows 1100ms ${CALM}, opacity 900ms ${CALM}`,
+                    : `grid-template-rows ${ms}ms ${CALM}, opacity ${ms}ms ${CALM}`,
                 }}
               >
                 <span

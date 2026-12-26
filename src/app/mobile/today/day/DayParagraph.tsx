@@ -82,14 +82,19 @@ export function DayParagraph({
                       filter: reduce ? 'none' : 'blur(0px)',
                       transition: reduce
                         ? { duration: 0.15 }
-                        : { duration: 0.8, delay: i * 0.028, ease: CALM },
+                        : {
+                            duration: 0.5,
+                            // The last word starts within a quarter second, however long the text.
+                            delay: (i / words.length) * 0.24,
+                            ease: CALM,
+                          },
                     }}
                     exit={{
                       opacity: 0,
                       filter: reduce ? 'none' : BLUR,
-                      transition: { duration: reduce ? 0.1 : 0.4, ease: CALM },
+                      transition: { duration: reduce ? 0.1 : 0.24, ease: CALM },
                     }}
-                    transition={{ layout: { duration: 0.7, ease: CALM } }}
+                    transition={{ layout: { duration: 0.5, ease: CALM } }}
                     style={{ display: 'inline-block', marginInline: '0.12em' }}
                   >
                     {parts.map((x, j) => (

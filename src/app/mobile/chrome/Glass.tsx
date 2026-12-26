@@ -22,8 +22,6 @@ export const GlassStyles = memo(function GlassStyles() {
       .app-seg-btn { position: relative; }
       .app-seg-btn::before { content: ''; position: absolute; inset: -3px 0; }
       @keyframes skyWispA { from { transform: translateX(0) } to { transform: translateX(14%) } }
-      @keyframes skyWispB { from { transform: translateX(0) } to { transform: translateX(-12%) } }
-      @keyframes skyDiya { 0%,100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.04); opacity: 0.92 } }
       @keyframes skyBloom {
         0%, 100% { transform: translate3d(-2.5%, 0, 0) scale(1.02); }
         35% { transform: translate3d(2.8%, 1.6%, 0) scale(1.06); }
@@ -31,8 +29,6 @@ export const GlassStyles = memo(function GlassStyles() {
       }
       @media (prefers-reduced-motion: no-preference) {
         .sky-wisp-a { animation: skyWispA 38s ease-in-out infinite alternate; }
-        .sky-wisp-b { animation: skyWispB 46s ease-in-out infinite alternate; }
-        .sky-diya { animation: skyDiya 5.5s ease-in-out infinite; }
         .sky-bloom { animation: skyBloom 14s ease-in-out infinite; transform-origin: 50% 42%; }
       }
     `}</style>
