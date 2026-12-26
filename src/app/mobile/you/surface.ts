@@ -1,4 +1,4 @@
-/** Surface helpers the You tab, Trends and first-run steps share. FLAT: a raised surface with ONE depth cue. EDGE_*: nothing scrolls under the status bar or the island. */
+/** Surface helpers the You tab and Trends share. FLAT: a raised surface with ONE depth cue. EDGE_*: nothing scrolls under the status bar or the island. */
 import type { CSSProperties } from 'react';
 import { COLORS } from '../theme';
 

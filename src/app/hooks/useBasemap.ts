@@ -68,7 +68,7 @@ function publish(next: Provider) {
 }
 
 /** The provider to credit: the live map's, or the one a new map would start on. */
-export function useBasemapProvider(): Provider {
+function useBasemapProvider(): Provider {
   return useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
@@ -84,7 +84,7 @@ export const useBasemapCredit = () => CREDITS[useBasemapProvider()];
 const num = (value: unknown) => (typeof value === 'number' ? value : undefined);
 
 /** Reads what MapLibre's error event carries (an AJAXError has `status` and `url`; tile errors carry `tile`). */
-export function signalOf(
+function signalOf(
   event: { error?: unknown } & Record<string, unknown>,
 ): Signal | null {
   const err = (event.error ?? {}) as Record<string, unknown>;

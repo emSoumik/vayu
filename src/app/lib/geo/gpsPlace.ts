@@ -18,9 +18,9 @@ type PlaceLike = Pick<SavedPlace, 'name' | 'area'> & { fromGps?: boolean };
 export const isGpsPlace = (p: PlaceLike): boolean =>
   !!p.fromGps || isMyLocationName(p.name) || isCoordinateText(p.area);
 
-/** A GPS place that still has no locality name. */
 /** Bump when the locality-naming rule changes: GPS places named by an older rule get renamed once. */
 export const NAMING_V = 3;
+/** A GPS place that has no locality name, or one from an older naming rule. */
 export const needsNaming = (p: PlaceLike & { namedV?: number }): boolean =>
   isGpsPlace(p) &&
   (isMyLocationName(p.name) ||

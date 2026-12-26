@@ -1,10 +1,10 @@
-/** Variant A, part 1: the pull-line. "Cleanest 7 to 9 pm" in the same 24/600 voice as the headline above it (the hours in ink, the lead word receding), with one caption underneath. It words the same window the chart brackets, so the two always agree. */
-import { useLayoutEffect, useRef, useState } from 'react';
+/** The pull-line: "Cleanest 7 to 9 pm" in the same 24/600 voice as the headline above it (the hours in ink, the lead word receding), with one caption underneath. It words the same window the chart brackets, so the two always agree. */
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Lang } from '../../../i18n/useI18n';
 import type { Vars } from '../../../i18n/translate';
 import type { AirSeriesState, SeriesView } from '../../../lib/air/airSeries';
 import { useCopy } from '../../copy';
+import { useStableHeight } from '../day/useStableHeight';
 import {
   DUR,
   EASE,
@@ -36,7 +36,8 @@ export function PullLine({
 }) {
   const t = useCopy(LEDGER_COPY);
   const reduce = useReducedMotion();
-  const { inner, minHeight } = useRatchet(lang);
+  // Holds the room of the longest sentence shown, so the switch and chart below never jump back; starts over when the language changes.
+  const { inner, minHeight } = useStableHeight(lang, 0);
   if (status === 'error') return null; // the chart says so once; no second message here
 
   const en = lang === 'en';
@@ -121,26 +122,6 @@ export function PullLine({
       </div>
     </div>
   );
-}
-
-/** A height that only grows: the block keeps the room of the longest sentence it has shown, so the switch and chart below never jump back when the words get shorter. Starts over when the language changes. */
-function useRatchet(lang: Lang) {
-  const inner = useRef<HTMLDivElement>(null);
-  const [min, setMin] = useState({ lang, h: 0 });
-  useLayoutEffect(() => {
-    const el = inner.current;
-    if (!el) return;
-    const measure = () =>
-      setMin((m) => {
-        const h = Math.ceil(el.offsetHeight);
-        return m.lang !== lang ? { lang, h } : h > m.h ? { lang, h } : m;
-      });
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [lang]);
-  return { inner, minHeight: min.lang === lang ? min.h : 0 };
 }
 
 /** The three pieces of the sentence: text before the hours, the hours, text after. No hours means the calm "no clear best time" line. */

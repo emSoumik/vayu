@@ -2,7 +2,7 @@
 import type { AirSeries, SeriesPoint } from '../../lib/air/airSeries';
 import { localDateKey, zoneParts } from '../../lib/air/time';
 
-export interface HourRow {
+interface HourRow {
   key: string;
   /** An epoch inside the day, for its name. */
   t: number;
@@ -29,7 +29,7 @@ export function hourRows(series: AirSeries, now: number): HourRow[] {
 }
 
 /** An hour's AQI and when it was. */
-export interface Mark {
+interface Mark {
   t: number;
   aqi: number;
 }

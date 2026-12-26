@@ -55,6 +55,3 @@ export function greetingKey(
   if (hour >= 12 && hour < 17) return 'greetAfternoon';
   return 'greetEvening';
 }
-
-/** At this many languages or fewer the language row is a segmented control; above it, the searchable list. */
-export const SEGMENT_MAX = 4;

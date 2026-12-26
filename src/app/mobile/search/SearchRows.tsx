@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react';
-/** Building blocks of the place search: rows, skeletons, section heads, notices. Rows are plain text on the sheet (no cards, no leading icons); the AQI is the only colour. */
+/** Building blocks of the place search: rows, tiles, skeletons and section heads. Rows are plain text (no cards); a search for any place leads each with its kind icon. */
 import { type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { Check } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { matchRange } from '../../lib/geo/match';
 import {
@@ -79,7 +79,7 @@ export function AqiPending() {
   );
 }
 
-export interface RowProps {
+interface RowProps {
   id: string;
   /** Icon tile before the text (place kind). */
   leading?: ReactNode;

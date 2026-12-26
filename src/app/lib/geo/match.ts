@@ -1,3 +1,5 @@
+import { normaliseText } from './search';
+
 function isAscii(s: string): boolean {
   for (let i = 0; i < s.length; i += 1) {
     if (s.charCodeAt(i) > 0x7f) return false;
@@ -32,13 +34,7 @@ export function matchRange(
     const hit = findWordHit(text.toLowerCase(), q);
     return hit < 0 ? null : [hit, hit + q.length];
   }
-  const q = query
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+  const q = normaliseText(query);
   if (!q) return null;
   let norm = '';
   const origin: number[] = [];

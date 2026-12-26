@@ -1,7 +1,7 @@
 /** The last routes found for each trip (from, to, mode), kept in memory and in localStorage, so coming back to a trip shows its routes at once while fresh ones load. */
 import type { RouteOption, RouteTravelMode } from '../../lib/routes';
 
-export interface TripResult {
+interface TripResult {
   routes: RouteOption[];
   attribution: string | null;
   savedAt: number;

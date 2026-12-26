@@ -2,6 +2,7 @@
  * Photon (OpenStreetMap) response handling, shared by the /api/places and /api/reverse Pages Functions and the app.
  * Pure functions: no network, no DOM.
  */
+import { distanceKm } from './distance';
 import { popularLocality } from './localityName';
 
 /** What a place is, coarse enough for one icon and one translated label. */
@@ -204,19 +205,6 @@ function areaParts(p: PhotonProps, name: string, withStreet: boolean): string {
   return out.slice(0, 3).join(', ');
 }
 
-const km = (
-  a: { latitude: number; longitude: number },
-  b: { latitude: number; longitude: number },
-) => {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((b.latitude - a.latitude) * rad) / 2) ** 2 +
-    Math.cos(a.latitude * rad) *
-      Math.cos(b.latitude * rad) *
-      Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-};
-
 /** Every listable row of a Photon response, in Photon's order: noise dropped, same name + kind + city merged, at most 40. */
 export function parsePhoton(payload: unknown): PlaceHit[] {
   const features = (payload as { features?: unknown } | null)?.features;
@@ -271,7 +259,7 @@ export function parsePhoton(payload: unknown): PlaceHit[] {
 /**
  * Turns a Photon search response into list rows: noise dropped, near-duplicates merged, at most `limit` rows.
  * With a `bias` point, rows within ~75 km come first (a bare "Truffles" means the one in your city), keeping Photon's order inside each group.
- * /api/places ranks with placeRank instead; this stays for simple callers.
+ * /api/places ranks with placeRank instead; only tests call this.
  */
 export function normalisePhoton(
   payload: unknown,
@@ -280,7 +268,7 @@ export function normalisePhoton(
 ): PlaceHit[] {
   const out = parsePhoton(payload);
   if (!bias) return out.slice(0, limit);
-  const near = out.filter((h) => km(bias, h) <= NEARBY_KM);
+  const near = out.filter((h) => distanceKm(bias, h) <= NEARBY_KM);
   // With a few nearby matches, the rest of the world is only a short tail (a bare "Truffles" is the one in your city).
   const far = out.filter((h) => !near.includes(h));
   return [...near, ...far.slice(0, near.length >= 3 ? 2 : limit)].slice(

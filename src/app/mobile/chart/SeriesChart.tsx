@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
 } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -19,8 +18,8 @@ import { useCopy } from '../copy';
 import type { SeriesChartProps } from './types';
 import { CHART_COPY } from './impl/copy';
 import { fixtureView, readFixtureParams, sparseView } from './impl/fixture';
-import { computeLayout, plotHeight, validCount } from './impl/layout';
-import { DEFAULT_PLOT_H, holdHintSeen, rememberHold } from './room';
+import { computeLayout, validCount } from './impl/layout';
+import { DEFAULT_PLOT_H, holdHintSeen, plotHeight, rememberHold } from './room';
 import { METRICS, metricScale, metricView, type Metric } from './impl/metric';
 import { POLLUTANT_LABEL } from './impl/format';
 import type { PlotLabels } from './impl/Plot';
@@ -28,30 +27,25 @@ import { ReadyPlot } from './impl/ReadyPlot';
 import { PlotMessage, PlotSkeleton } from './impl/States';
 import { DayRange, DayRangeSkeleton } from './impl/DayRange';
 
-const DEFAULT_ID = 'chart-range';
 const FADE = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: DUR.tabIn, ease: EASE } },
   exit: { opacity: 0, transition: { duration: DUR.tabOut, ease: EASE } },
 };
 
-/** The Today | 3 days switch, for variants that place their own. The same control the chart renders by default. */
-export function RangeSwitch({
+/** The Today | 3 days switch above the plot. */
+function RangeSwitch({
   range,
   onChange,
-  id = DEFAULT_ID,
-  style,
 }: {
   range: SeriesRange;
   onChange: (r: SeriesRange) => void;
-  id?: string;
-  style?: CSSProperties;
 }) {
   const { s } = useI18n();
   const t = useCopy(CHART_COPY);
   return (
     <Segmented<SeriesRange>
-      id={id}
+      id="chart-range"
       label={t('rangeLabel')}
       value={range}
       onChange={onChange}
@@ -59,7 +53,6 @@ export function RangeSwitch({
         { value: 'day', label: s('tabToday') },
         { value: '3d', label: t('range3d') },
       ]}
-      style={style}
     />
   );
 }

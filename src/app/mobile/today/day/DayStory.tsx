@@ -27,7 +27,7 @@ import { SettleWords, StillWords, WORD } from './SettleWords';
 import { storyAdvice } from './storyCopy';
 import { useOnScreen } from './useOnScreen';
 import { useStableHeight } from './useStableHeight';
-import { nowLines, stretchText } from './words';
+import { nowLines, stretchText, unbrokenHour } from './words';
 
 const SIZE = 26;
 /** The line under the paragraph, with room for a finger. */
@@ -96,7 +96,7 @@ export function DayStory({
       const marked = (key: DayKey, vars?: Vars) =>
         (isBuiltInLang(lang)
           ? storyAdvice(key, lang, place, {
-              time: label(stretch.from).replace(/\s/g, '\u00a0'),
+              time: unbrokenHour(label, stretch.from),
               tomorrow: plan.tomorrow,
             })
           : null) ??

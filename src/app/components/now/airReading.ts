@@ -201,7 +201,7 @@ export function getAirReading(
   };
 }
 
-/** Explicit showcase fixtures used only by the deterministic state preview. */
+/** Fixed demo readings for each state; only tests use them. */
 export function getSampleAirReading(
   state: AirReadingState = 'fresh',
 ): AirReading {

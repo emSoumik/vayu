@@ -9,6 +9,7 @@
 
 import {
   BodyTooLargeError,
+  jsonResponse,
   raceAbortSignal,
   readJsonBody,
   withTimeout,
@@ -68,15 +69,6 @@ const MEM_CACHE = new Map<string, string>();
 const TEXT_ENCODER = new TextEncoder();
 
 class TranslationQuotaError extends Error {}
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
 
 function cacheGet(target: string, text: string): string | undefined {
   const key = `${target}|${text}`;
@@ -287,8 +279,8 @@ export const onRequestPost = async ({
     };
   } catch (err) {
     if (err instanceof BodyTooLargeError)
-      return json({ error: 'Request body too large' }, 413);
-    return json({ error: 'Invalid JSON body' }, 400);
+      return jsonResponse({ error: 'Request body too large' }, 413);
+    return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }
 
   const target =
@@ -296,7 +288,7 @@ export const onRequestPost = async ({
       ? payload.target.trim().toLowerCase()
       : '';
   if (!SUPPORTED_TARGETS.has(target)) {
-    return json({ error: 'Unsupported target language' }, 400);
+    return jsonResponse({ error: 'Unsupported target language' }, 400);
   }
 
   if (
@@ -304,7 +296,7 @@ export const onRequestPost = async ({
     payload.texts.length === 0 ||
     payload.texts.length > MAX_BATCH
   ) {
-    return json({ error: `Expected 1 to ${MAX_BATCH} texts` }, 400);
+    return jsonResponse({ error: `Expected 1 to ${MAX_BATCH} texts` }, 400);
   }
 
   const texts = payload.texts.map((t) =>
@@ -324,7 +316,7 @@ export const onRequestPost = async ({
     }
   }
   if (missTexts.length === 0)
-    return json({ translations: out, engine: 'cache' });
+    return jsonResponse({ translations: out, engine: 'cache' });
 
   try {
     let translated: string[];
@@ -357,11 +349,11 @@ export const onRequestPost = async ({
       out[idx] = val;
       cacheSet(target, texts[idx], val);
     }
-    return json({ translations: out, engine });
+    return jsonResponse({ translations: out, engine });
   } catch (err) {
     if (err instanceof TranslationQuotaError) {
-      return json({ error: err.message }, 429);
+      return jsonResponse({ error: err.message }, 429);
     }
-    return json({ error: 'Translation service unavailable' }, 503);
+    return jsonResponse({ error: 'Translation service unavailable' }, 503);
   }
 };

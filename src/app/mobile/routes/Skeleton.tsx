@@ -1,4 +1,4 @@
-/** Loading shimmer in the final layout (the street, three picks), so nothing shifts when routes land. */
+/** Loading shimmer in the final layout (three picks, the street), so nothing shifts when routes land. */
 import { SP } from '../theme';
 
 const CSS = `
@@ -42,7 +42,7 @@ export function Shim({
   );
 }
 
-/** The loading shape of the street and the picks under it, so nothing shifts when routes land. */
+/** The loading shape of the picks and the street under them, so nothing shifts when routes land. */
 export function PicksSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={label}>

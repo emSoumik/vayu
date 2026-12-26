@@ -1,9 +1,8 @@
 import type { AirPollutant } from '../../../components/now/airReading';
+import { isMeasured } from './pollutantModel';
 
-export const hasValue = (p: AirPollutant) =>
-  typeof p.value === 'number' && Number.isFinite(p.value);
 export const ratioOf = (p: AirPollutant) =>
-  hasValue(p) && p.guide > 0 ? (p.value as number) / p.guide : 0;
+  isMeasured(p) && p.guide > 0 ? p.value / p.guide : 0;
 
 /** The pollutant furthest above its guide value (the first one on a tie); none when nothing has a reading. */
 export function driverId(pols: AirPollutant[]): AirPollutant['id'] | null {

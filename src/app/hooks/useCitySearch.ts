@@ -3,7 +3,7 @@ import type { Lang } from '../i18n/strings';
 import { searchPlaceHits } from '../lib/geo/places';
 import { meetsMinQuery, searchPlaces, type GeoPlace } from '../lib/geo/search';
 
-export const CITY_SEARCH_DEBOUNCE_MS = 200;
+const CITY_SEARCH_DEBOUNCE_MS = 200;
 
 interface Settled {
   key: string;

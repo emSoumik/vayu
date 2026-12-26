@@ -25,7 +25,6 @@ vi.mock('./mobile/routes/Routes', () => ({
 
 import App from './App';
 import { ONBOARDED_KEY } from './mobile/onboardingKey';
-import { parseView } from './route';
 
 class IntersectionObserverStub {
   observe() {}
@@ -92,14 +91,6 @@ describe('App', () => {
     render(<App />);
     await screen.findByRole('tablist');
     expect(selected()).toHaveAttribute('aria-label', 'Trends');
-  });
-
-  it('parseView', () => {
-    expect(parseView('#/watch')).toBe('watch');
-    expect(parseView('#/watch/')).toBe('watch');
-    expect(parseView('', '?view=watch')).toBe('watch');
-    expect(parseView('#/', '')).toBe('phone');
-    expect(parseView('#/other')).toBe('phone');
   });
 
   it('defaults unknown ?tab= values to Today', async () => {

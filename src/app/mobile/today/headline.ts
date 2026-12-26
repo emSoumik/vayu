@@ -28,7 +28,6 @@ import {
   type VariantList,
 } from './headline/copy';
 import {
-  HORIZON,
   aheadOf,
   extractEquilibrium,
   hashSeed,
@@ -38,14 +37,12 @@ import {
   partOfDayOf,
   type AheadPoint,
   type AirEquilibrium,
-  type Outlook,
 } from './headline/signals';
 
 import { bandIndex } from '../theme';
 
 export {
   HEADLINE_COPY,
-  HORIZON,
   aheadOf,
   extractEquilibrium,
   intensityOf,
@@ -53,7 +50,7 @@ export {
   outlookOf,
   partOfDayOf,
 };
-export type { AheadPoint, AirEquilibrium, HeadlineKey, Outlook };
+export type { AheadPoint, HeadlineKey };
 
 type LeadSignal = 'state' | 'driver' | 'momentum' | 'baseline';
 
@@ -67,7 +64,6 @@ export interface HeadlineInput {
   lang: Lang;
   s: (key: StringKey, vars?: Vars) => string;
   hourLabel: (hour: number) => string;
-  t?: (key: HeadlineKey, vars?: Vars) => string;
   series?: AirSeries | null;
   slots?: (DaySlot | undefined)[] | null;
   pollutants?: readonly AirPollutant[] | null;
@@ -75,10 +71,10 @@ export interface HeadlineInput {
   timeZone?: string;
 }
 
-export interface ComposedHeadline {
-  /** Short 1-2 line display headline (24px). */
+interface ComposedHeadline {
+  /** Short headline. */
   lead: string;
-  /** Quiet supporting line underneath (15px): equilibrium outlook, context, and/or tailored advice. */
+  /** Quiet supporting line: equilibrium outlook, context, and/or tailored advice. */
   detail: string | null;
   /** Combined lead + equilibrium follow-up for single-string callers. */
   headline: string;
@@ -125,14 +121,6 @@ const PAST_DRIVER: Record<PollutantId, FollowBucket> = {
   o3: 'pastDriverO3',
   no2: 'pastDriverNo2',
 };
-
-export function secondOf(
-  band: number,
-  outlook: Outlook | null,
-): 'okGood' | 'okFair' | Outlook['kind'] | null {
-  if (outlook) return outlook.kind;
-  return band === 0 ? 'okGood' : band === 1 ? 'okFair' : null;
-}
 
 function pick(
   list: VariantList,
@@ -417,8 +405,4 @@ function renderFollow(
     lang,
     { time },
   );
-}
-
-export function headlineOf(input: HeadlineInput): string {
-  return composeHeadline(input).headline;
 }

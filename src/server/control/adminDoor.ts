@@ -2,7 +2,7 @@
 import type { Env } from './db';
 import { b64url, passwordSet, readCookie, sameText } from './adminAuth';
 
-export const DOOR_COOKIE = '__Host-vayu_door';
+const DOOR_COOKIE = '__Host-vayu_door';
 const DOOR_SECONDS = 30 * 86_400;
 const encoder = new TextEncoder();
 

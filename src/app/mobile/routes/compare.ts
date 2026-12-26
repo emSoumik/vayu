@@ -2,7 +2,7 @@
 import type { RouteOption } from '../../lib/routes';
 import { isUnrated } from '../lib/routes-view';
 
-export type RouteTitle = 'cleanest' | 'fastest' | 'both' | 'balanced' | null;
+type RouteTitle = 'cleanest' | 'fastest' | 'both' | 'balanced' | null;
 
 /** Exposure = PM2.5 x minutes. Routes within this share of each other are "the same air". */
 const DOSE_TOL = 0.1;
@@ -15,7 +15,7 @@ export const isRated = (r: RouteOption): boolean =>
   !isUnrated(r) && r.pollution.pm25 !== null;
 export const effectivePm25Of = (r: RouteOption): number | null =>
   isRated(r) ? (r.environment?.adjustedPm25 ?? r.pollution.pm25) : null;
-export const doseOf = (r: RouteOption): number =>
+const doseOf = (r: RouteOption): number =>
   (effectivePm25Of(r) as number) * r.durationMinutes;
 const eqTime = (a: number, b: number): boolean =>
   Math.abs(a - b) <= Math.max(1, 0.05 * Math.min(a, b));
@@ -91,7 +91,7 @@ export function compareRoutes(routes: readonly RouteOption[]): Comparison {
 }
 
 /** What a row is called: a title earned from the data, or its position when no title is left for it. */
-export type RouteName =
+type RouteName =
   { kind: Exclude<RouteTitle, null> } | { kind: 'ordinal'; n: number };
 
 /**
@@ -137,9 +137,9 @@ export function nameRoutes(
   return names;
 }
 
-export type AirClaim =
+type AirClaim =
   { kind: 'less' | 'more' | 'moreVsClean'; pct: number } | { kind: 'similar' };
-export type TimeClaim = { kind: 'slower' | 'saves'; min: number };
+type TimeClaim = { kind: 'slower' | 'saves'; min: number };
 export type Verdict =
   | { kind: 'best' | 'allSame' | 'sameAir' }
   | { kind: 'tradeoff'; time: TimeClaim | null; air: AirClaim | null };

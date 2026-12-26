@@ -24,7 +24,7 @@ export type HourLabel = (hour: number) => string;
 
 const NBSP = '\u00a0';
 /** "4 pm" never breaks across lines. */
-const at = (label: HourLabel, hour: number) =>
+export const unbrokenHour = (label: HourLabel, hour: number) =>
   label(hour % 24).replace(/\s/g, NBSP);
 
 /** "4 to 10 pm", "11 am to 2 pm": the shared half of the day is said once. */
@@ -34,7 +34,7 @@ export function spanText(
   label: HourLabel,
   d: Say<DayKey>,
 ): string {
-  const [x, y] = [at(label, a), at(label, b)];
+  const [x, y] = [unbrokenHour(label, a), unbrokenHour(label, b)];
   const half = /\u00a0(\S+)$/;
   const [p, q] = [x.match(half)?.[1], y.match(half)?.[1]];
   return d('spanJoin', { a: p && p === q ? x.replace(half, '') : x, b: y });
@@ -43,7 +43,7 @@ export function spanText(
 /** To the nearest five: modelled numbers are not exact to the point. */
 export const near = (n: number) => Math.round(n / 5) * 5;
 
-export interface ParaInput {
+interface ParaInput {
   plan: DayPlan | null;
   /** The number on screen, for now or for the hour being looked at. */
   aqi: number;
@@ -72,7 +72,7 @@ export function paragraph(input: ParaInput): string {
     const head = p('headAt', {
       air: p(`air${band}` as ParaKey),
       place,
-      time: at(label, scrub),
+      time: unbrokenHour(label, scrub),
     });
     if (scrub > nowHour) {
       const night = phaseOf(scrub) !== 'day';
@@ -107,7 +107,7 @@ export function paragraph(input: ParaInput): string {
       ? p('recapFlat', { n: near(recap.peak) })
       : p(recap.eased ? 'recapEased' : 'recapPeak', {
           n: recap.peak,
-          time: at(label, recap.peakHour),
+          time: unbrokenHour(label, recap.peakHour),
         });
     const ahead: Record<typeof outlook.kind, ParaKey> = {
       steady: recap.flat ? 'tomorrowSteady' : 'tomorrowSteadier',
@@ -120,7 +120,7 @@ export function paragraph(input: ParaInput): string {
 
   const { next } = plan;
   if (next.kind === 'worse')
-    return `${p(start ? 'worseStart' : 'worse', { head, time: at(label, next.hour) })} ${p(
+    return `${p(start ? 'worseStart' : 'worse', { head, time: unbrokenHour(label, next.hour) })} ${p(
       level === 'avoid'
         ? 'goAvoid'
         : start || phase !== 'day'
@@ -128,14 +128,14 @@ export function paragraph(input: ParaInput): string {
           : 'backBefore',
     )}`;
   if (next.kind === 'better') {
-    const time = at(label, next.hour);
+    const time = unbrokenHour(label, next.hour);
     // Inside the worst part of a day that then eases: the peak is the news.
     if (level === 'avoid' && phase === 'day' && next.peak >= aqi) {
       const lead =
         next.peakHour === nowHour
           ? p('peakNow', { place })
           : next.peakHour > nowHour && next.peak - aqi >= 5
-            ? p('peakAhead', { time: at(label, next.peakHour) })
+            ? p('peakAhead', { time: unbrokenHour(label, next.peakHour) })
             : null;
       if (lead) return `${lead} ${p('stayUntilTime', { time })}`;
     }
@@ -148,7 +148,7 @@ export function paragraph(input: ParaInput): string {
   }
   if (next.kind === 'light') {
     if (next.now)
-      return `${p('lightNow', { head, time: at(label, next.to) })} ${p(
+      return `${p('lightNow', { head, time: unbrokenHour(label, next.to) })} ${p(
         level === 'ok' ? 'goOk' : 'goNow',
       )}`;
     return `${p('light', {
@@ -156,7 +156,7 @@ export function paragraph(input: ParaInput): string {
       span: spanText(next.from, next.to, label, d),
     })} ${p(level === 'ok' ? 'saveFor' : 'tripsFor')}`;
   }
-  // Nothing changes, so the advice under the bars already says what to do.
+  // Nothing changes, so the advice already says what to do.
   return p(level === 'ok' ? 'steadyOk' : 'steady', { head });
 }
 
@@ -187,8 +187,8 @@ export function stretchText(
           ? 'eases'
           : s.level,
   );
-  const from = at(label, s.from);
-  const to = at(label, s.to);
+  const from = unbrokenHour(label, s.from);
+  const to = unbrokenHour(label, s.to);
   const span = spanText(s.from, s.to, label, d);
   const running =
     !plan.tomorrow && plan.phase === 'day' && index === plan.current;
@@ -220,7 +220,7 @@ function adviceKey(s: Stretch, night: boolean): DayKey {
 }
 
 /** What to do now, when a station leads and the forecast does not match it. The measured number is particles only, so an N95 is fair advice. */
-export function nowText(
+function nowText(
   aqi: number,
   nowHour: number,
   d: Say<DayKey>,
@@ -285,7 +285,7 @@ export function durationText(ms: number, d: Say<DayKey>): string {
       : d('minutes', { m });
 }
 
-/** The line under the bars: what the air does next, and how soon. Null when there is nothing worth saying. */
+/** What the air does next, and how soon. Null when there is nothing worth saying. */
 export function usefulLine(
   plan: DayPlan,
   nowMs: number,

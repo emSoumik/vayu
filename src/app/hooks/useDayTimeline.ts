@@ -3,7 +3,7 @@ import { deviceTimeZone, type AirHistory, type AirLocation } from '../lib/air';
 import { buildDayTimeline, type DayTimeline } from '../lib/air/dayTimeline';
 import { useAirHistory } from './useAirHistory';
 
-export type DayTimelineState =
+type DayTimelineState =
   | {
       status: 'loading';
       timeline: null;

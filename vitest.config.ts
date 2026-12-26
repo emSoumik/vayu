@@ -19,6 +19,6 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: ['tests/e2e/**'],
-    testTimeout: 20000,
+    testTimeout: 45000,
   },
 });

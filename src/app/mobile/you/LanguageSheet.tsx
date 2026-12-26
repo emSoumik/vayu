@@ -57,7 +57,7 @@ const GROUP_CARD = {
   overflow: 'hidden',
 };
 
-export function LanguageSearch({
+function LanguageSearch({
   value,
   onChange,
   placeholder,

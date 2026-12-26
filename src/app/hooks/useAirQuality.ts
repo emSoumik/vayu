@@ -18,7 +18,7 @@ import {
 import { usePrefs } from './usePrefs';
 import { getAirReading, type AirReading } from '../components/now/airReading';
 
-export interface UseAirQuality {
+interface UseAirQuality {
   result: AirQualityResult | null;
   /** Display-safe reading with explicit provenance (fresh, stale, offline, demo). */
   reading: AirReading | null;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { readLastFix, rememberFix } from '../lib/geo/lastFix';
 import { currentPosition } from '../lib/geo/position';
 
-export type HereSource = 'gps' | 'lastFix' | 'place';
+type HereSource = 'gps' | 'lastFix' | 'place';
 
 export interface Here {
   latitude: number;
@@ -20,11 +20,7 @@ export function useHere(
   opts: { enabled?: boolean } = {},
 ): Here {
   const enabled = opts.enabled ?? true;
-  const [fix, setFix] = useState<{
-    latitude: number;
-    longitude: number;
-    source: HereSource;
-  } | null>(() => {
+  const [fix, setFix] = useState<Here | null>(() => {
     const last = enabled ? readLastFix() : null;
     return last
       ? {

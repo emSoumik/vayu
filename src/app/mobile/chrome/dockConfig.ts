@@ -15,7 +15,6 @@ export const DOCK_MINIMISED = 0.86;
 export const DOCK_ICON = 22;
 /** Icon to label inside the capsule. */
 export const DOCK_LABEL_GAP = 8;
-const LABEL_GAP = DOCK_LABEL_GAP;
 /** Text side of the capsule gets a little more room than the icon side (optical balance). */
 const LABEL_TAIL = 4;
 
@@ -29,7 +28,7 @@ export function dockHeight(width: number): number {
   return Math.round(Math.min(DOCK_H, Math.max(56, 0.14 * width + 8)));
 }
 
-export interface DockGeom {
+interface DockGeom {
   /** Slot (inactive tab) size: square, = dock height - 2 * pad. */
   s: number;
   /** Capsule width (the active tab): equal to s when the dock is condensed. */
@@ -48,7 +47,8 @@ export function dockGeom(
   const s = h - DOCK_PAD * 2;
   if (condensed) return { s, cap: s, label: 0 };
   const side = (s - DOCK_ICON) / 2;
-  const full = side + DOCK_ICON + LABEL_GAP + widestLabel + side + LABEL_TAIL;
+  const full =
+    side + DOCK_ICON + DOCK_LABEL_GAP + widestLabel + side + LABEL_TAIL;
   const room = maxTrack - (TABS.length - 1) * (s + DOCK_GAP);
   const cap = Math.max(s, Math.min(full, room));
   return {
@@ -56,7 +56,7 @@ export function dockGeom(
     cap,
     label: Math.max(
       0,
-      cap - (side + DOCK_ICON + LABEL_GAP + side + LABEL_TAIL),
+      cap - (side + DOCK_ICON + DOCK_LABEL_GAP + side + LABEL_TAIL),
     ),
   };
 }
@@ -75,7 +75,7 @@ export function trackW(g: DockGeom): number {
 }
 
 /** Hit hysteresis (px): a finger must be this far into a neighbouring slot before the capsule moves to it. */
-export const SCRUB_HYSTERESIS = 6;
+const SCRUB_HYSTERESIS = 6;
 
 /**
  * Which tab is under `x` (track-local px) while the capsule sits on `current`. Tested against the layout the capsule has now (the capsule is wide,

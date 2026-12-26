@@ -5,7 +5,7 @@
 import { isBuiltInLang, type Lang } from './catalog';
 
 export type PackSource = 'static' | 'browser' | 'edge';
-export type PackStage = 'core' | 'complete';
+type PackStage = 'core' | 'complete';
 
 export interface LanguagePack {
   code: Lang;

@@ -10,10 +10,10 @@ import {
   startOfLocalDay,
 } from './time';
 
-/** Hourly AQI series for the Today chart: past days, now, and the model forecast. TYPES ARE THE CONTRACT: DATA worker implements, CHART and bottom variants consume. Additive changes only. */
+/** Hourly AQI series for the Today chart: past days, now, and the model forecast. */
 
 export type PollutantId = 'pm25' | 'pm10' | 'no2' | 'o3';
-export type BandIndex = 0 | 1 | 2 | 3 | 4 | 5;
+type BandIndex = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface SeriesPoint {
   /** Epoch ms of the start of the hour. Always compare and format with epoch + the place's timezone, never the device's. */
@@ -29,7 +29,7 @@ export interface SeriesPoint {
   driver: { id: PollutantId; ratio: number } | null;
 }
 
-export interface SeriesStat {
+interface SeriesStat {
   t: number;
   aqi: number;
 }

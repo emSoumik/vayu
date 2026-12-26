@@ -3,19 +3,19 @@
  * With approximate access the phone answers from cell towers and Wi-Fi: it can take longer than GPS, it can fail once while it warms up,
  * and its fix is often a few minutes old. So: never ask for high accuracy, accept a recent fix, and try twice before giving up.
  */
-export interface Fix {
+interface Fix {
   latitude: number;
   longitude: number;
   /** Radius in metres the device is sure about, when it says. */
   accuracy?: number;
 }
 
-export interface PositionFailure {
+interface PositionFailure {
   code?: number;
   message?: string;
 }
 
-export type PositionResult =
+type PositionResult =
   { ok: true; fix: Fix } | { ok: false; error: PositionFailure | null };
 
 const MIN = 60_000;
@@ -27,7 +27,7 @@ const TRIES: readonly PositionOptions[] = [
 const DENIED = 1;
 
 /** Wider than this, a fix says which town, not which neighbourhood. */
-export const APPROXIMATE_M = 1500;
+const APPROXIMATE_M = 1500;
 export const isApproximate = (fix: Pick<Fix, 'accuracy'>): boolean =>
   fix.accuracy != null && fix.accuracy >= APPROXIMATE_M;
 

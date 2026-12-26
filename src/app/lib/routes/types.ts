@@ -16,9 +16,9 @@ export interface RouteRequest {
   signal?: AbortSignal;
 }
 
-export type RoutePollutionSourceMix = 'modelled' | 'unrated';
+type RoutePollutionSourceMix = 'modelled' | 'unrated';
 /** Model estimates are never more than low confidence for a street. */
-export type RoutePollutionConfidence = 'low' | 'unrated';
+type RoutePollutionConfidence = 'low' | 'unrated';
 export type RouteVisualRole =
   'cleanest' | 'fastest' | 'direct' | 'standard' | 'unrated';
 
@@ -36,7 +36,7 @@ export interface RoutePollutionScore {
   };
 }
 
-export interface RouteFlags {
+interface RouteFlags {
   cleanest: boolean;
   fastest: boolean;
   direct: boolean;

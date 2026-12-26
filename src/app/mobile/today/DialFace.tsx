@@ -1,4 +1,4 @@
-/** Pieces of the hours dial: `Cell` (one hour of the row: label, AQI number and a day-part icon where a new part of the day starts, morphing from the resting row into the analog wheel), `Pill` (the selected hour, fixed at the needle: the old white card at rest folds into the ruler's pill, whose concave neck and needle reach up to the rim; its label and number roll like an odometer) and `Wheel` (hairline rim with the ruler's ten-minute ticks in its lens, and a few sparkles). */
+/** Pieces of the hours dial: `Cell` (one hour of the row: label, AQI number and, while swiping, a day-part icon, morphing from the resting row into the analog wheel), `Pill` (the selected hour, fixed at the needle: the white card at rest folds into a pill, whose concave neck and needle reach up to the rim; its label rolls like an odometer) and `Wheel` (hairline rim with the ruler's ten-minute ticks in its lens, and a few sparkles). */
 import {
   AnimatePresence,
   motion,
@@ -65,9 +65,9 @@ const GLYPH_PX = 18;
 const SHADOW = '0 1px 2px rgba(10,25,60,0.35)';
 export const INK = 'var(--arc-text, var(--sky-text, #fff))';
 const LABEL_PX = 28;
-export const VALUE_PX = 26;
+const VALUE_PX = 26;
 const HEAD = 40;
-/** The dial box's top padding (the row's origin is PAD above the rim's box). Must match HourDial's PAD. */
+/** The dial box's top padding (the row's origin is PAD above the rim's box). */
 export const PAD = 10;
 /** The rim climbs toward both edges: fade whatever climbs into the header (the place name, the Now button) above the tallest tick. */
 const TOP_FADE = `linear-gradient(180deg, transparent ${HEAD + FACE.rimY - 30}px, #000 ${HEAD + FACE.rimY - 18}px)`;
@@ -125,7 +125,7 @@ export const Cell = memo(function Cell({
     ([v, f]: number[]) => valueOpacity(v, f) * centreGap(v, f),
   );
   const glyphO = useTransform([d, focus], ([v, f]: number[]) =>
-    glyphOpacity(v, true, f),
+    glyphOpacity(v, f),
   );
   const glyphT = useTransform(
     [d, focus],
@@ -302,7 +302,7 @@ const Rolling = ({
 };
 
 const SLOT_Y = 31;
-/** The number row is one face: the day-part glyph, and beside it the trend when the air is moving. Nothing cycles; the trend eases in (width, then opacity) and the glyph slides over to make room, on one curve. */
+/** The card's lower slot is one face: the day-part glyph, or the trend that replaces it when the air is moving. One rises in as the other leaves. */
 const swap = {
   enter: (reduce: boolean) => ({
     opacity: 0,
@@ -352,8 +352,8 @@ interface PillProps {
 }
 
 /**
- * The selected hour, fixed at the needle, as one silhouette: at rest the old white card (the time on a quiet chip; the hero below carries the AQI); swiped, the same white body shortens into the ruler's pill, and its concave neck and needle grow up through the rim's
- * ticks to the rim. The label stays the same element throughout, rising 13 → 17 px, its digits rolling in the direction of travel.
+ * The selected hour, fixed at the needle, as one silhouette: at rest a white card (the time; the hero below carries the AQI); swiped, the same white body shortens into a pill, and its concave neck and needle grow up through the rim's
+ * ticks to the rim. The label stays the same element throughout, growing 13 → 20 px, its digits rolling in the direction of travel.
  */
 export const Pill = memo(function Pill({
   focus,
@@ -555,8 +555,8 @@ const Spark = memo(function Spark({
   );
 });
 
-/** The rim and its marks: hairline arc, the ruler's ten-minute ticks standing up from it in the lens and a few sparkles. The sparkles show while swiping, and stay at rest when the sky is dark. */
 const EMPTY_TICKS = { minor: '', major: '' };
+/** The rim and its marks: hairline arc, the ruler's ten-minute ticks standing up from it in the lens and a few sparkles. The sparkles show while swiping, and stay at rest when the sky is dark. */
 export const Wheel = memo(function Wheel({
   pos,
   focus,

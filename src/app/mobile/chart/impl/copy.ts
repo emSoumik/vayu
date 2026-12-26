@@ -1,7 +1,7 @@
 /** Chart copy that is not in i18n/strings.ts. Every key has en + hi. Existing keys (now, peak, tabToday, aqi* labels, dayUnavailable) come from useI18n. */
 import type { CopyTable } from '../../copy';
 
-export type ChartKey =
+type ChartKey =
   | 'range3d'
   | 'rangeLabel'
   | 'metricLabel'

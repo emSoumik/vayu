@@ -1,4 +1,5 @@
 /** Shared wording and formatting for the route list. */
+import { formatDistance, usePrefs } from '../../hooks/usePrefs';
 import type { Lang } from '../../i18n/useI18n';
 import { localeFor } from '../../i18n/catalog';
 import type { Band } from './stretches';
@@ -18,6 +19,15 @@ export const BAND_SHORT: Record<Band, RouteKey> = {
   red: 'shortVeryPoor',
   slate: 'noAir',
 };
+
+/** "5.8 km" or "3.6 mi", as the prefs say. */
+export function useDistanceLabel() {
+  const { prefs } = usePrefs();
+  return (km: number) => {
+    const d = formatDistance(km, prefs.units);
+    return d.value + ' ' + d.unit;
+  };
+}
 
 const CLOCK_FMT = new Map<Lang, Intl.DateTimeFormat>();
 

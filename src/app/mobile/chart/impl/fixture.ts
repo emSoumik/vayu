@@ -23,9 +23,9 @@ import {
   startOfLocalDay,
 } from '../../../lib/air/time';
 
-export type FixtureMode = 'data' | 'loading' | 'error' | 'sparse';
+type FixtureMode = 'data' | 'loading' | 'error' | 'sparse';
 
-export interface FixtureParams {
+interface FixtureParams {
   mode: FixtureMode;
   /** Target peak AQI; null = as authored. */
   aqi: number | null;
@@ -140,7 +140,7 @@ function pointAt(
 }
 
 /** About six days back to three ahead, hourly, in the fixture zone. */
-export function fixtureSeries(p: FixtureParams, nowMs: number): AirSeries {
+function fixtureSeries(p: FixtureParams, nowMs: number): AirSeries {
   const todayKey = localDateKey(nowMs, p.timeZone);
   const first =
     startOfLocalDay(shiftDateKey(todayKey, -4), p.timeZone) ??
@@ -176,7 +176,7 @@ export function fixtureSeries(p: FixtureParams, nowMs: number): AirSeries {
 }
 
 /** "Now" for the fixture: the real time, or the chosen local hour (at :30) today. */
-export function fixtureNow(p: FixtureParams, real = Date.now()): number {
+function fixtureNow(p: FixtureParams, real = Date.now()): number {
   if (p.nowHour == null) return real;
   const start =
     startOfLocalDay(localDateKey(real, p.timeZone), p.timeZone) ?? real;

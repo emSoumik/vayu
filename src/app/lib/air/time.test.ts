@@ -3,7 +3,7 @@ import {
   HOUR_MS,
   constantZoneOffsetMs,
   formatInZone,
-  hourStartEpoch,
+  lowerPeriod,
   hourStartOf,
   isSameLocalDay,
   isValidTimeZone,
@@ -75,12 +75,6 @@ describe('zone offsets', () => {
 });
 
 describe('wall-clock to epoch', () => {
-  it('uses a fixed offset', () => {
-    expect(hourStartEpoch('2026-11-18T09:00', 19800)).toBe(
-      utc('2026-11-18T03:30:00Z'),
-    );
-    expect(hourStartEpoch('bad', 0)).toBeNull();
-  });
   it('resolves Kolkata hours to :30 UTC', () => {
     const e = wallClockToEpoch('2026-11-18T09:00', 'Asia/Kolkata')!;
     expect(e).toBe(utc('2026-11-18T03:30:00Z'));
@@ -185,5 +179,17 @@ describe('local calendar helpers', () => {
     expect(
       formatInZone(e, 'Asia/Kolkata', { weekday: 'long' }, 'hi'),
     ).toBeTruthy();
+  });
+});
+
+describe('lowerPeriod', () => {
+  it('writes am and pm in lowercase, whatever the engine gives', () => {
+    expect(lowerPeriod('4 PM')).toBe('4 pm');
+    expect(lowerPeriod('10\u202fPM–12\u202fAM')).toBe('10\u202fpm–12\u202fam');
+    expect(lowerPeriod('4 pm')).toBe('4 pm');
+  });
+
+  it('leaves other words alone', () => {
+    expect(lowerPeriod('PM2.5 in AMBER')).toBe('PM2.5 in AMBER');
   });
 });

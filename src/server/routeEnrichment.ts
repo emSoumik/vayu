@@ -26,9 +26,9 @@ import {
 import type { RouteCandidate } from './routeProviders';
 
 export { loadCorridorTiles, prefetchOpenMeteoCells };
-export type { OpenMeteoCell, TileBundle };
+export type { TileBundle };
 
-export interface SelectedCandidate {
+interface SelectedCandidate {
   candidate: RouteCandidate;
   tileMetrics: CorridorTileMetrics | null;
 }
@@ -141,7 +141,6 @@ export async function enrichCandidates(
   selected: readonly SelectedCandidate[],
   mode: RouteTravelMode,
   signal: AbortSignal,
-  prefetchedOpenMeteo?: ReadonlyMap<string, OpenMeteoCell | null>,
 ): Promise<RouteOption[]> {
   const samples = selected.map(({ candidate }) =>
     sampleRouteEvenly(candidate.geometry, MAX_ROUTE_SAMPLES),
@@ -149,11 +148,7 @@ export async function enrichCandidates(
   const allPoints = samples.flatMap((routeSamples) =>
     routeSamples.map((sample) => sample.coordinate),
   );
-  const modelledCells = await loadModelledCells(
-    allPoints,
-    signal,
-    prefetchedOpenMeteo,
-  );
+  const modelledCells = await loadModelledCells(allPoints, signal);
 
   const now = Date.now();
   const generatedAtIso = new Date(now).toISOString();

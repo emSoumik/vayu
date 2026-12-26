@@ -49,7 +49,7 @@ const FLICK_SETTLE = {
   restSpeed: 2,
 } as const;
 
-export interface SheetProps {
+interface SheetProps {
   /** translateY of the sheet: 0 = full; larger = lower. Owned by the parent so the map and floating controls can follow it. */
   y: MotionValue<number>;
   /** translateY for each detent. */

@@ -8,10 +8,10 @@ import type {
   RouteMapData,
 } from './types';
 
-export const MAP_DATA_SCHEMA_VERSION = 1 as const;
+const MAP_DATA_SCHEMA_VERSION = 1 as const;
 export const MAP_DATA_ALGORITHM_VERSION = 'route-samples-v1';
 
-export interface RouteMapDataInput {
+interface RouteMapDataInput {
   readonly routeId: string;
   readonly geometry: readonly MapDataCoordinate[];
   readonly samples: readonly MapDataSample[];
@@ -106,21 +106,6 @@ export function coordinateAtDistance(
     hintEdge,
   );
   return interpolateOnEdge(geometry, cumulative, edge, travelledDistance);
-}
-
-/** Returns the point on the supplied provider polyline at travelled-distance progress. */
-export function routeCoordinateAtProgress(
-  geometry: readonly MapDataCoordinate[],
-  progress: number,
-): MapDataCoordinate | null {
-  if (geometry.length === 0 || !Number.isFinite(progress)) return null;
-  if (geometry.length === 1) return copyCoordinate(geometry[0]);
-  const { cumulative, total } = routeDistances(geometry);
-  return coordinateAtDistance(
-    geometry,
-    cumulative,
-    Math.max(0, Math.min(1, progress)) * total,
-  );
 }
 
 function routeSliceWithCursor(

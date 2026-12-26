@@ -184,7 +184,7 @@ normalise the answer with `src/app/lib/geo/photon.ts`.
 | ------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------ |
 | `loadAirQuality` (`air/airQuality.ts`)                 | Open-Meteo current            | Summary AQI, pollutants; 8 s timeout, last-known cache, explicit demo fallback |
 | `loadAirHistory` (`air/history.ts`)                    | Open-Meteo hourly             | Trends (24 h + 7 day), highlights, derived air score; cached on failure        |
-| `loadRoutes` (`routes/loader.ts`)                      | `/api/routes`                 | Routes screen and watch hand-off                                               |
+| `loadRoutes` (`routes/loader.ts`)                      | `/api/routes`                 | Routes screen                                                                  |
 | `searchPlaceHits`, `reverseLocality` (`geo/places.ts`) | `/api/places`, `/api/reverse` | Routes place search; "My location" name                                        |
 | `useOnlineStatus` (`air/connectivity.ts`)              | `navigator.onLine`            | Offline banner, refresh on reconnect                                           |
 
@@ -200,7 +200,6 @@ invents samples.
 | `vayu.savedPlaces`      | Saved places with coordinates            |
 | `vayu.activePlace`      | Selected place id                        |
 | `vayu.prefs`            | Display preferences                      |
-| `vayu.watchHandoff`     | Last route sent to the watch             |
 | `vayu.air.last-known.*` | Cached current air per location          |
 | `vayu.air.history.*`    | Cached 7-day history per location        |
 | `vayu.placePicks`       | Routes search picks (max 60) for ranking |

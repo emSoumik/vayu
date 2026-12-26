@@ -1,9 +1,9 @@
 /** Time and text formatting for the chart. Every time goes through an epoch + the place's IANA zone, never the device zone. */
 import {
-  HOUR_MS,
   constantZoneOffsetMs,
   formatInZone,
   localDateKey,
+  lowerPeriod,
   zoneParts,
 } from '../../../lib/air/time';
 import type { Lang, StringKey } from '../../../i18n/useI18n';
@@ -33,8 +33,8 @@ export function isTodayInLayout(
   );
 }
 
-/** Hindi ICU data keeps Latin am/pm, which mixes scripts: it gets a 24-hour clock (same rule as COLORS/helpers.hourLabel). */
-export const uses24h = (lang: Lang) => lang !== 'en';
+/** Hindi ICU data keeps Latin am/pm, which mixes scripts: it gets a 24-hour clock (same rule as helpers.hourLabel). */
+const uses24h = (lang: Lang) => lang !== 'en';
 
 /** "10 pm" in English, "22:00" in Hindi. `h23` (not hour12:false) so midnight is 00:00, never 24:00. */
 export function hourText(t: number, timeZone: string, lang: Lang): string {
@@ -50,7 +50,7 @@ export function hourText(t: number, timeZone: string, lang: Lang): string {
 }
 
 /** Non-breaking spaces so "3 pm" never wraps between the number and the am/pm. */
-export const noBreak = (text: string) => text.replace(/\s+/g, '\u00A0');
+const noBreak = (text: string) => text.replace(/\s+/g, '\u00A0');
 
 export const weekdayShort = (t: number, timeZone: string, lang: Lang) =>
   formatInZone(t, timeZone, { weekday: 'short' }, lang);
@@ -85,7 +85,9 @@ export function rangeText(
   }
   if (f && typeof f.formatRange === 'function') {
     try {
-      return noBreak(f.formatRange(from, to).replace(/\s*–\s*/, '–'));
+      return noBreak(
+        lowerPeriod(f.formatRange(from, to)).replace(/\s*–\s*/, '–'),
+      );
     } catch {
       /* fall through */
     }
@@ -93,7 +95,7 @@ export function rangeText(
   return `${hourText(from, timeZone, lang)}–${hourText(to, timeZone, lang)}`;
 }
 
-export interface Tick {
+interface Tick {
   idx: number;
   t: number;
   label: string;
@@ -139,7 +141,7 @@ export function dayTicks(
   return out;
 }
 
-export interface DayColumn {
+interface DayColumn {
   /** Index of the first point of this local day. */
   start: number;
   /** Index of the last point of this local day. */
@@ -174,8 +176,6 @@ export function dayColumns(
   return out;
 }
 
-export const HOUR = HOUR_MS;
-
 /** 2.5 under ten, whole numbers above. */
 export const ratioText = (r: number) =>
   r < 10 ? String(Math.round(r * 10) / 10) : String(Math.round(r));
@@ -186,7 +186,6 @@ export const POLLUTANT_LABEL: Record<PollutantId, string> = {
   no2: 'NO₂',
   o3: 'O₃',
 };
-export const POLLUTANT_ORDER: PollutantId[] = ['pm25', 'pm10', 'no2', 'o3'];
 
 export const weekdayLong = (t: number, timeZone: string, lang: Lang) =>
   formatInZone(t, timeZone, { weekday: 'long' }, lang);

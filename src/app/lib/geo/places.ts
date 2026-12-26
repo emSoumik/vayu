@@ -5,8 +5,8 @@ import type { Locality, PlaceHit } from './photon';
 
 export type { Locality, PlaceCategory, PlaceHit } from './photon';
 
-export const PLACES_URL = '/api/places';
-export const REVERSE_URL = '/api/reverse';
+const PLACES_URL = '/api/places';
+const REVERSE_URL = '/api/reverse';
 const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 const PHOTON_LANGS = new Set(['en', 'de', 'fr', 'it']);
 const directPhotonLang = (lang: Lang) =>
@@ -153,28 +153,6 @@ export function reverseLocality(
     inflight.set(k, request);
   }
   return request;
-}
-
-/**
- * A name and "City, State" for the device's own position: the popular area when it can be found in time, else `fallback`.
- * Never throws.
- */
-export async function nameCurrentSpot(
-  latitude: number,
-  longitude: number,
-  fallback: { name: string; area: string },
-  opts: {
-    lang?: Lang;
-    timeoutMs?: number;
-    reverse?: typeof reverseLocality;
-  } = {},
-): Promise<{ name: string; area: string; named: boolean }> {
-  const here = await (opts.reverse ?? reverseLocality)(latitude, longitude, {
-    lang: opts.lang,
-    timeoutMs: opts.timeoutMs ?? 2500,
-  }).catch(() => null);
-  if (!here?.name) return { ...fallback, named: false };
-  return { name: here.name, area: here.area || fallback.area, named: true };
 }
 
 /** Test hook: forget every cached name. */

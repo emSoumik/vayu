@@ -42,8 +42,6 @@ const PER_FAR_CITY = 4;
 const NEAR_ENOUGH = 3;
 const FAR_TAIL = 2;
 
-const km = (a: Point, b: Point) => distanceKm(a, b);
-
 /** Drops repeats: the same id, or a row of the same category within SAME_SPOT_KM of one already kept. Keeps the first. */
 export function dedupeNearby<T extends RankablePlace>(rows: readonly T[]): T[] {
   const out: T[] = [];
@@ -52,7 +50,7 @@ export function dedupeNearby<T extends RankablePlace>(rows: readonly T[]): T[] {
       out.some(
         (o) =>
           o.id === row.id ||
-          (o.category === row.category && km(o, row) <= SAME_SPOT_KM),
+          (o.category === row.category && distanceKm(o, row) <= SAME_SPOT_KM),
       )
     )
       continue;
@@ -80,7 +78,7 @@ function wordScore(t: string, words: string[]): number {
  * 0..1: the mean, over the typed words, of the best match in the name (full weight), the first area segment (0.6), or,
  * for the category words of the query, the row being of that category (0.9).
  */
-export function textScore(parsed: ParsedQuery, place: RankablePlace): number {
+function textScore(parsed: ParsedQuery, place: RankablePlace): number {
   const words = [...parsed.rest, ...parsed.categoryWords];
   if (!words.length) return 0;
   const name = tokensOf(place.name);
@@ -115,7 +113,7 @@ export function rankNamed<T extends RankablePlace>(
   const distByRow = new Map<T, number>();
   const keyed = rows.map((row, index) => {
     const b = bucket(textScore(parsed, row));
-    const d = here ? km(here, row) : null;
+    const d = here ? distanceKm(here, row) : null;
     if (d != null) distByRow.set(row, d);
     return { row, index, b, d, near: d != null && d <= NEAR_KM };
   });
@@ -161,7 +159,7 @@ export function rankNearest<T extends RankablePlace>(
   if (!ofKind.length)
     return rankNamed(rows, parseQuery(intent.text), here, limit);
   const distByRow = new Map<T, number>();
-  for (const row of ofKind) distByRow.set(row, km(here, row));
+  for (const row of ofKind) distByRow.set(row, distanceKm(here, row));
   const order = (list: T[]) =>
     list
       .map((row) => ({
@@ -181,7 +179,7 @@ export function rankNearest<T extends RankablePlace>(
   const clusters: { seed: T; rows: T[] }[] = [];
   for (const row of byDistance) {
     if ((distByRow.get(row) ?? Infinity) <= reach) continue;
-    const home = clusters.find((c) => km(c.seed, row) <= CLUSTER_KM);
+    const home = clusters.find((c) => distanceKm(c.seed, row) <= CLUSTER_KM);
     if (home) home.rows.push(row);
     else clusters.push({ seed: row, rows: [row] });
   }
@@ -320,7 +318,7 @@ export function affinity(
 ): { value: number; relevance: number; named: boolean } {
   const { relevance, explicit, named } = pickRelevance(parsed, pick);
   if (!relevance) return { value: 0, relevance: 0, named: false };
-  const guard = explicit || !here ? 1 : distanceGuard(km(here, pick));
+  const guard = explicit || !here ? 1 : distanceGuard(distanceKm(here, pick));
   return {
     value:
       (1 - 2 ** -frecency(pick.score, pick.lastAt, now)) * relevance * guard,
@@ -330,7 +328,8 @@ export function affinity(
 }
 
 const samePlace = (a: RankablePlace, b: RankablePlace) =>
-  a.id === b.id || (a.category === b.category && km(a, b) <= SAME_SPOT_KM);
+  a.id === b.id ||
+  (a.category === b.category && distanceKm(a, b) <= SAME_SPOT_KM);
 
 /**
  * Re-orders search results by the visitor's past picks (see the constants above). A picked row is boosted, never

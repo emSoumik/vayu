@@ -8,7 +8,7 @@ export const LAST_FIX_STORAGE_KEY = 'vayu.lastFix';
 /** Older than this, a fix says where you were, not where you are: the active place is the better guess. */
 export const LAST_FIX_MAX_AGE_MS = 24 * 60 * 60_000;
 
-export interface LastFix {
+interface LastFix {
   latitude: number;
   longitude: number;
   at: number;

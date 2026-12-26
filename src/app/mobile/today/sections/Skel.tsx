@@ -1,4 +1,4 @@
-/** Variant A: static placeholder block shaped like the content it stands in for (same fill Today uses for its sentence). */
+/** Static placeholder block shaped like the content it stands in for. */
 import type { CSSProperties } from 'react';
 import { INNER_FILL } from '../../theme';
 

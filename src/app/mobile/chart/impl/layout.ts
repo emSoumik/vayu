@@ -17,15 +17,13 @@ import {
   type Seg,
   type Stop,
 } from './geometry';
-import { AXIS_GAP, AXIS_H, plotHeight } from '../room';
-
-export { AXIS_GAP, AXIS_H, plotHeight };
+import { AXIS_GAP, plotHeight } from '../room';
 
 /** The plot starts and ends this far inside the svg: round caps and end dots stay inside the box (nothing can poke out and widen the page). */
 export const EDGE = 3;
 /** Headroom above the plot: the best time's label lives here; the Peak label sits just under it. */
 export const TOP = 34;
-export interface Dot {
+interface Dot {
   idx: number;
   x: number;
   y: number;

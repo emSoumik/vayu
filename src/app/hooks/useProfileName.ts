@@ -64,7 +64,6 @@ function subscribe(onChange: () => void) {
 
 let lastRaw: string | null | undefined;
 let lastName = DEFAULT_PROFILE_NAME;
-let lastInitials = initials(DEFAULT_PROFILE_NAME);
 
 const readName = () => {
   let raw: string | null = null;
@@ -76,7 +75,6 @@ const readName = () => {
   if (raw !== lastRaw) {
     lastRaw = raw;
     lastName = raw == null ? DEFAULT_PROFILE_NAME : normaliseProfileName(raw);
-    lastInitials = initials(lastName);
   }
   return lastName;
 };
@@ -95,6 +93,6 @@ export function useProfileName() {
   return {
     name,
     setName,
-    initials: name === lastName ? lastInitials : initials(name),
+    initials: initials(name),
   };
 }

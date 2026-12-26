@@ -20,12 +20,10 @@ import {
   EASE,
   GLASS,
   INNER_FILL,
-  PAGE_X,
   PAL,
   PRESS,
   PRESS_T,
   RADIUS,
-  SKY_GLASS,
   SP,
   SPRING,
   TYPE,
@@ -33,54 +31,6 @@ import {
   bodyStyle,
   displayStyle,
 } from '../theme';
-
-/** Screen title block: same size, offset and entrance on every tab. On the sky the title is white (large text only); on the ground it is ink. */
-export function ScreenHeader({
-  title,
-  subtitle,
-  trailing,
-  tone = 'sky',
-}: {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  trailing?: ReactNode;
-  tone?: 'sky' | 'ground';
-}) {
-  const { lang } = useI18n();
-  const reduce = useReducedMotion();
-  return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: SP.md,
-        padding: `var(--vw-top) ${PAGE_X}px ${SP.lg}px`,
-      }}
-    >
-      <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduce ? 0 : DUR.section, ease: EASE }}
-        style={{ minWidth: 0 }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            ...displayStyle(lang, TYPE.title),
-            color: tone === 'sky' ? 'var(--sky-text, #fff)' : COLORS.ink,
-            transition: 'color 600ms cubic-bezier(0.23,1,0.32,1)',
-            textWrap: 'balance',
-          }}
-        >
-          {title}
-        </h1>
-        {subtitle != null && <div style={{ marginTop: SP.sm }}>{subtitle}</div>}
-      </motion.div>
-      {trailing}
-    </header>
-  );
-}
 
 /** Scroll area that always clears the floating dock. */
 export function ScreenScroll({
@@ -288,85 +238,12 @@ export function Card({
   );
 }
 
-/** Tile that sits on the sky (ref: macro tiles). Label 13 ink2, value 22/600 ink, unit 13 ink2. */
-export function SkyTile({
-  label,
-  value,
-  unit,
-  dot,
-  style,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  unit?: ReactNode;
-  dot?: string;
-  style?: CSSProperties;
-}) {
-  const { lang } = useI18n();
-  return (
-    <div
-      style={{
-        ...SKY_GLASS,
-        borderRadius: RADIUS.tile,
-        padding: `${SP.md}px ${SP.md}px ${SP.md + 2}px`,
-        minWidth: 0,
-        display: 'grid',
-        gap: SP.xs,
-        justifyItems: 'center',
-        textAlign: 'center',
-        ...style,
-      }}
-    >
-      <span
-        style={{
-          ...bodyStyle(lang, TYPE.caption),
-          fontWeight: 500,
-          color: COLORS.ink2,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {dot && (
-          <span
-            aria-hidden="true"
-            style={{ width: 6, height: 6, borderRadius: 6, background: dot }}
-          />
-        )}
-        {label}
-      </span>
-      <span
-        style={{
-          ...displayStyle(lang, 22),
-          lineHeight: 1.1,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {value}
-        {unit && (
-          <span
-            style={{
-              ...bodyStyle(lang, TYPE.micro),
-              color: COLORS.ink2,
-              marginLeft: 3,
-              letterSpacing: 0,
-            }}
-          >
-            {unit}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-export type SegOption<T extends string> = {
+type SegOption<T extends string> = {
   value: T;
   label: ReactNode;
   aria?: string;
 };
-/** Segmented control (ref: Meals / Advises / Water). Track 40 tall, white thumb glides on a spring. Arrow keys move. Constant weight; colour signals state. */
+/** Segmented control. Track 44 tall, white thumb glides on a spring. Arrow keys move. Constant weight; colour signals state. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -488,8 +365,8 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Odometer number: each digit column rolls to its new value (600ms strong ease-out). Instant under reduced motion. */
-/** `fast`: while the user scrubs, the roll keeps pace with the finger (0.3s); passive updates take 0.6s. */
+/** Odometer number: each digit column rolls to its new value (strong ease-out). Instant under reduced motion.
+ * `fast`: while the user scrubs, the roll keeps pace with the finger (0.3s); passive updates take 0.6s. */
 export function RollingNumber({
   value,
   style,
@@ -566,6 +443,8 @@ export function RollingNumber({
   );
 }
 
+const SCALE_GRADIENT = `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`;
+
 /** Six-band strip with a frosted thumb. */
 export function AqiScale({
   aqi,
@@ -602,7 +481,7 @@ export function AqiScale({
               width: '100%',
               height: 6,
               borderRadius: 3,
-              background: `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`,
+              background: SCALE_GRADIENT,
             }}
           />
           {p != null && (
@@ -649,7 +528,7 @@ export function AqiScale({
             width: '100%',
             height: 8,
             borderRadius: 4,
-            background: `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`,
+            background: SCALE_GRADIENT,
           }}
         />
         {p != null && (

@@ -16,13 +16,10 @@ import {
   monotoneSegments,
   monotoneTangents,
   nearestIndex,
-  niceMax,
   placeBest,
-  placeLabels,
   ribbonCells,
   runsOfValues,
   splitAt,
-  thresholdsFor,
   type Box,
 } from './geometry';
 
@@ -135,24 +132,6 @@ describe('past / forecast split', () => {
     expect(splitAt(segs, 0).past).toHaveLength(0);
     expect(splitAt(segs, 0).forecast).toHaveLength(3);
     expect(splitAt(segs, 3).forecast).toHaveLength(0);
-  });
-});
-
-describe('axis', () => {
-  it('niceMax is at least 100 and clears the peak by a step', () => {
-    expect(niceMax(null)).toBe(100);
-    expect(niceMax(20)).toBe(100);
-    expect(niceMax(72)).toBe(100);
-    expect(niceMax(100)).toBe(150);
-    expect(niceMax(149)).toBe(150);
-    expect(niceMax(170)).toBe(200);
-    expect(niceMax(350)).toBe(400);
-  });
-
-  it('only draws thresholds that are inside the range', () => {
-    expect(thresholdsFor(100)).toEqual([50, 100]);
-    expect(thresholdsFor(150)).toEqual([50, 100, 150]);
-    expect(thresholdsFor(400)).toEqual([50, 100, 150, 200, 300]);
   });
 });
 
@@ -348,35 +327,6 @@ describe('label that ignores the soft boxes', () => {
 });
 
 describe('label placement', () => {
-  const bounds: Box = { x: 0, y: 0, w: 300, h: 200 };
-
-  it('puts a label on its preferred side when free', () => {
-    const spec = {
-      id: 'peak',
-      w: 80,
-      h: 16,
-      candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
-    };
-    const r = placeLabels([spec], bounds);
-    expect(r.peak).toEqual({ x: 110, y: 76 });
-  });
-
-  it('slides along the side to dodge an obstacle while keeping the dot under the label', () => {
-    const wall: Box = { x: 90, y: 60, w: 40, h: 60 }; // clips the left half of a centred label
-    const cands = aroundDot(150, 100, 80, 16, 8, 'above', false);
-    expect(cands.every((c) => c.y === 76)).toBe(true);
-    const r = placeLabels(
-      [{ id: 'a', w: 80, h: 16, candidates: cands }],
-      bounds,
-      [wall],
-    );
-    expect(r.a).not.toBeNull();
-    expect(intersects({ ...r.a!, w: 80, h: 16 }, wall, 3)).toBe(false);
-    // the dot (x 150) is still within the label span, with a margin
-    expect(r.a!.x + 6).toBeLessThanOrEqual(150);
-    expect(r.a!.x + 80 - 6).toBeGreaterThanOrEqual(150);
-  });
-
   it('only tries the other side when asked', () => {
     expect(
       aroundDot(150, 100, 80, 16, 8, 'above', false).every((c) => c.y < 100),
@@ -384,81 +334,6 @@ describe('label placement', () => {
     expect(
       aroundDot(150, 100, 80, 16, 8, 'above', true).some((c) => c.y > 100),
     ).toBe(true);
-  });
-
-  it('clamps inside the bounds near the edges', () => {
-    const left = placeLabels(
-      [
-        {
-          id: 'a',
-          w: 80,
-          h: 16,
-          candidates: aroundDot(5, 100, 80, 16, 8, 'above'),
-        },
-      ],
-      bounds,
-    );
-    expect(left.a?.x).toBe(0);
-    const right = placeLabels(
-      [
-        {
-          id: 'a',
-          w: 80,
-          h: 16,
-          candidates: aroundDot(298, 100, 80, 16, 8, 'above'),
-        },
-      ],
-      bounds,
-    );
-    expect(right.a!.x + 80).toBeLessThanOrEqual(300);
-  });
-
-  it('flips below when there is no room above', () => {
-    const r = placeLabels(
-      [
-        {
-          id: 'a',
-          w: 80,
-          h: 16,
-          candidates: aroundDot(150, 10, 80, 16, 8, 'above'),
-        },
-      ],
-      bounds,
-    );
-    expect(r.a!.y).toBeGreaterThan(10);
-  });
-
-  it('never overlaps an earlier label or an obstacle; drops a label that cannot fit', () => {
-    const obstacle: Box = { x: 100, y: 70, w: 100, h: 20 };
-    const specs = [
-      {
-        id: 'one',
-        w: 80,
-        h: 16,
-        candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
-      },
-      {
-        id: 'two',
-        w: 80,
-        h: 16,
-        candidates: aroundDot(150, 100, 80, 16, 8, 'above'),
-      },
-    ];
-    const r = placeLabels(specs, bounds, [obstacle]);
-    const boxes = (['one', 'two'] as const).map((id) =>
-      r[id] ? { ...r[id]!, w: 80, h: 16 } : null,
-    );
-    for (const b of boxes)
-      if (b) expect(intersects(b, obstacle, 3)).toBe(false);
-    if (boxes[0] && boxes[1])
-      expect(intersects(boxes[0], boxes[1], 3)).toBe(false);
-
-    const tight: Box = { x: 0, y: 0, w: 60, h: 40 };
-    const none = placeLabels(
-      [{ id: 'x', w: 80, h: 16, candidates: [{ x: 0, y: 0 }] }],
-      tight,
-    );
-    expect(none.x).toBeNull();
   });
 });
 

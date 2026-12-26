@@ -5,8 +5,9 @@
  */
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
+import { smoothStep } from '../chrome/skyPalette';
 
-export type AirMood = 'idle' | 'gather' | 'open';
+type AirMood = 'idle' | 'gather' | 'open';
 
 const MOOD: Record<AirMood, { spread: number; speed: number }> = {
   idle: { spread: 1, speed: 1 },
@@ -22,13 +23,12 @@ const SIDES =
   'linear-gradient(90deg, transparent, rgba(0,0,0,0.5) 14%, #000 32%, #000 78%, rgba(0,0,0,0.5) 91%, transparent)';
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const easeInOut = (t: number) => t * t * (3 - 2 * t);
 /** Opaque up to the leading edge at `head` (0..1 across), easing to clear over the 35% before it. */
 const arriving = (head: number) =>
   `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1]
     .map(
       (k) =>
-        `rgba(0,0,0,${easeInOut(1 - k)}) ${((head - 0.35 * (1 - k)) * 100).toFixed(2)}%`,
+        `rgba(0,0,0,${smoothStep(1 - k)}) ${((head - 0.35 * (1 - k)) * 100).toFixed(2)}%`,
     )
     .join(', ')})`;
 
@@ -58,7 +58,7 @@ export function AirThreads({ mood, shade }: { mood: AirMood; shade: string }) {
     /** Height of thread k (-1..1) at u (0..1 across the screen). The ribbon rises left to right and turns over as it goes. */
     const yAt = (u: number, k: number) => {
       const spine =
-        h * (0.78 - 0.42 * easeInOut(Math.min(1, Math.max(0, u)))) +
+        h * (0.78 - 0.42 * smoothStep(Math.min(1, Math.max(0, u)))) +
         h * 0.07 * Math.sin(u * 4.1 - t * 0.32);
       const width = h * 0.18 * spread * (0.45 + 0.55 * Math.sin(Math.PI * u));
       const turn = u * 3.6 - t * 0.24 + 0.5;

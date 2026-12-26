@@ -7,7 +7,7 @@ import type {
 /** At least 60% of journey-time weight must have an actual PM2.5 value. */
 const MINIMUM_USABLE_COVERAGE = 0.6;
 
-export interface PollutionSampleInput {
+interface PollutionSampleInput {
   weight?: number;
   modelled?: { pm25: number; timestamp: string } | null;
 }

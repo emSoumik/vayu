@@ -1,4 +1,4 @@
-/** Variant A: words the cleanest upcoming 2 h window for the pull-line (the same window the chart brackets) and says whether it is worth acting on. Pure functions, no React. */
+/** Words the cleanest upcoming 2 h window for the pull-line (the same window the chart brackets) and says whether it is worth acting on. Pure functions, no React. */
 import type { Lang } from '../../../i18n/useI18n';
 import type { SeriesView } from '../../../lib/air/airSeries';
 import { formatInZone, localDateKey, localHour } from '../../../lib/air/time';
@@ -6,7 +6,7 @@ import { formatInZone, localDateKey, localHour } from '../../../lib/air/time';
 /** AQI a window must beat its comparison by to count as clear: 8 points, or 15% when the air is dirtier. Less than that is noise in modelled hourly data. */
 export const minGain = (aqi: number) => Math.max(8, Math.round(aqi * 0.15));
 
-export type OutlookView = Pick<
+type OutlookView = Pick<
   SeriesView,
   'points' | 'nowIndex' | 'timeZone' | 'bestWindow'
 >;

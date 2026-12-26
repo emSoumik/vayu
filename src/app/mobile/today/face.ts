@@ -1,4 +1,4 @@
-/** Pure geometry of the hours dial. One spring amount, `focus` (the ruler's `active`), drives every state: at rest (0) the old dial's row of hours and AQI numbers on a quiet curved rim, ticks lowered to 70%, around the white card; swiped (1) the rim bends into the analog wheel, the tick lens rises around the needle and the card folds into the ruler's pill, whose neck and needle reach up through the ticks. Nothing is swapped. */
+/** Pure geometry of the hours dial. One spring amount, `focus` (the ruler's `active`), drives every state: at rest (0) a row of hours and AQI numbers on a gentle curve around the white card, with no rim or ticks; swiped (1) the rim bends into the analog wheel, the tick lens rises around the needle and the card folds into a pill, whose neck and needle reach up through the ticks. Nothing is swapped. */
 import { HOURS, clamp, lerp } from './dial';
 import { lensAt } from './ruler';
 
@@ -14,11 +14,11 @@ export const FACE = {
   radiusHeld: 460,
   /** y of the rim at the needle inside the dial box. */
   rimY: 24,
-  /** The white card at rest (a column highlight over the label and number rows; its band bar stands where the number would, the hero carries the AQI): top and height in the dial box, corner radius; its width springs to fit, never under `pillW`. */
+  /** The white card at rest (a column highlight over the label and number rows; a day-part glyph or the trend stands where the number would, the hero carries the AQI): top and height in the dial box, corner radius; its width springs to fit, never under `pillW`. */
   pillW: 80,
   pillH: 56,
   pillTop: 14,
-  /** The dial box's own height (card top to the number row's foot); the card is shorter now that it holds no number, but the box keeps its size so nothing below moves. */
+  /** The dial box's own height: card top to the number row's foot, a little taller than the card. */
   boxH: 86,
   pillR: 22,
   /** The pill while swiping: its middle below the rim, its height, and how far above the rim the needle reaches. */
@@ -26,16 +26,15 @@ export const FACE = {
   heldH: 36,
   heldMin: 62,
   tip: -23,
-  /** Radial offsets (px) outside the rim for label, AQI number, band bar and the selected hour's day-part icon at rest. */
+  /** Radial offsets (px) outside the rim for label, AQI number and day-part icon at rest. */
   labelRest: 9,
   valueRest: 32,
-  barRest: 32,
   glyphRest: 72,
   /** Hours either side of the needle that are drawn (the row is faint past 3). */
   reach: 4.5,
 } as const;
 
-/** The pill's label: 13px at rest (in the card), 20px while swiping, the big selected time of the old wheel. */
+/** The pill's label: 13px at rest (in the card), 20px while swiping. */
 export const LABEL_REST = 13;
 export const LABEL_HELD = 20;
 
@@ -43,14 +42,14 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
 /** Curvature (1 / R) interpolates linearly so the row bends evenly into the circular wheel. */
-export const radiusAt = (focus: number): number => {
+const radiusAt = (focus: number): number => {
   const f = clamp(focus, 0, 1);
   return (
     1 / (1 / FACE.radiusRest + f * (1 / FACE.radiusHeld - 1 / FACE.radiusRest))
   );
 };
 
-export interface Pose {
+interface Pose {
   x: number;
   y: number;
   /** Degrees clockwise (negative on the right) so each hour points toward the circle's centre. */
@@ -110,7 +109,7 @@ export const valueOpacity = (a: number, focus: number): number =>
   (1 - ramp(focus, 0.2, 0.6)) *
   lerp(Math.abs(a), [0, 1, 2, 3, 3.6, 4.2], [1, 0.92, 0.8, 0.38, 0.16, 0]);
 
-/** The card's band bar leaves a little sooner than its number, so the body is never empty while it shortens. */
+/** The card's glyph or trend leaves early in the swipe, before the body has finished shortening. */
 export const barOpacity = (focus: number): number =>
   1 - ramp(focus, 0.05, 0.35);
 
@@ -137,7 +136,7 @@ export const pushOut = (a: number, focus: number): number => {
 /** Wheel-only marks (the sparkles): hidden at rest, blooming only while swiping. */
 export const wheelOpacity = (focus: number): number => ramp(focus, 0.3, 1);
 
-/** The rim and its ticks are not there at rest (the old dial's clean row); they come in as the wheel forms. */
+/** The rim and its ticks are not there at rest; they come in as the wheel forms. */
 export const rimInk = (focus: number): number => ramp(focus, 0.05, 0.7);
 
 /** The lens's own `active`: the ruler's 70% at rest, full while swiping. */
@@ -154,10 +153,10 @@ export function rimPath(focus: number, width: number): string {
   return `M ${(width / 2 - half).toFixed(2)} ${y} A ${R.toFixed(2)} ${R.toFixed(2)} 0 0 0 ${(width / 2 + half).toFixed(2)} ${y}`;
 }
 
-/** The ruler's lens on the rim: tallest at the needle, shortest at the edge of its reach (raised cosine, no corner anywhere). */
 export const TICK_HOUR = 19;
-export const TICK_MINOR = 10;
-export const TICK_FLOOR = 0.3;
+const TICK_MINOR = 10;
+const TICK_FLOOR = 0.3;
+/** The ruler's lens on the rim: tallest at the needle, shortest at the edge of its reach (raised cosine, no corner anywhere). */
 export function tickLength(s: number, hour: boolean, focus: number): number {
   const top = hour ? TICK_HOUR : TICK_MINOR;
   return top * (TICK_FLOOR + (1 - TICK_FLOOR) * lensAt(s)) * lensActive(focus);
@@ -190,9 +189,7 @@ export function tickPaths(
     const ux = Math.sin(th);
     const uy = Math.cos(th);
     const len = tickLength(d * FACE.pitch, whole, focus) * out;
-    const a = 0;
-    const b = -len;
-    const seg = `M${(p.x + ux * a).toFixed(1)} ${(p.y + uy * a).toFixed(1)}L${(p.x + ux * b).toFixed(1)} ${(p.y + uy * b).toFixed(1)}`;
+    const seg = `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${(p.x - ux * len).toFixed(1)} ${(p.y - uy * len).toFixed(1)}`;
     if (whole) major += seg;
     else minor += seg;
   }
@@ -237,20 +234,8 @@ export const phaseOf = (hour: number): Phase =>
         ? 'sunset'
         : 'moon';
 
-/** Does this hour open a new part of the day (the first hour, dawn, day, dusk, night)? Its icon stays visible along the row. */
-export const isPhaseStart = (hour: number): boolean =>
-  hour === 0 || phaseOf(hour) !== phaseOf(hour - 1);
-
-/** The selected hour's own icon in the card: bold at rest, gone before the card's bottom edge passes it. */
-export const selectedGlyphOpacity = (focus: number): number =>
-  0.82 * (1 - ramp(focus, 0, 0.18));
-
-/** The day-part hint, as the old dial wore it: only while swiping, only the hours near the needle (a moon at night, a sunrise in the morning), small and quiet. It travels with its hour so it never pops, and fades back after the swipe. */
-export const glyphOpacity = (
-  a: number,
-  _start: boolean,
-  focus: number,
-): number => {
+/** The day-part hint: only while swiping, only the hours near the needle (a moon at night, a sunrise in the morning), small and quiet. It travels with its hour so it never pops, and fades back after the swipe. */
+export const glyphOpacity = (a: number, focus: number): number => {
   const f = clamp(focus, 0, 1);
   return wheelOpacity(f) * 0.62 * near(a / 1.7) * centreGap(a, f);
 };
@@ -275,9 +260,9 @@ export const glyphScale = (a: number, focus: number): number =>
 export const twinkle = (pos: number, i: number): number =>
   0.5 + 0.5 * Math.sin(pos * 0.8 + i * 2.1);
 
-// ---- The selected hour's silhouette: the old white card at rest folding into the ruler's pill, neck and needle while held.
+// The selected hour's silhouette: the white card at rest folding into the ruler's pill, neck and needle while held.
 
-export interface Shape {
+interface Shape {
   /** Width, top and bottom (px from the rim at the needle; negative is above it) and corner radius of the body. */
   w: number;
   top: number;

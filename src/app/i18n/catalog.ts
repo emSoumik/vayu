@@ -6,7 +6,7 @@
 export type BuiltInLang = 'en' | 'hi';
 export type Lang = string;
 
-export type LangRegion = 'builtIn' | 'indian' | 'world';
+type LangRegion = 'builtIn' | 'indian' | 'world';
 
 export interface LangInfo {
   code: Lang;

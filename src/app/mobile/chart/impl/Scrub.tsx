@@ -9,14 +9,7 @@ import {
 import { useI18n, type Lang } from '../../../i18n/useI18n';
 import type { SeriesPoint, SeriesView } from '../../../lib/air/airSeries';
 import { bandForAqi } from '../../../lib/air/airSeries';
-import {
-  BODY_FAMILY,
-  EASE,
-  TYPE,
-  COLORS,
-  bodyStyle,
-  displayStyle,
-} from '../../theme';
+import { EASE, TYPE, COLORS, bodyStyle, displayStyle } from '../../theme';
 import { RollingNumber } from '../../chrome/Ui';
 import { useCopy } from '../../copy';
 import { CHART_COPY } from './copy';
@@ -32,7 +25,7 @@ import {
   POLLUTANT_LABEL,
 } from './format';
 
-/** Vertical hairline from the readout down through the ribbon, and a dot riding the drawn line: both follow the finger exactly. */
+/** Vertical hairline from the readout down to the baseline, and a dot riding the drawn line: both follow the finger exactly. */
 export function ScrubLayer({
   L,
   view,
@@ -278,8 +271,7 @@ export function Readout({
                   ...bodyStyle(lang, 12.5),
                   lineHeight: lang === 'en' ? 1.35 : 1.55,
                   marginTop: 6,
-                  fontFamily: BODY_FAMILY,
-                  textWrap: 'pretty' as never,
+                  textWrap: 'pretty',
                 }}
               >
                 {metric !== 'aqi' ? (

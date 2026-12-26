@@ -15,9 +15,9 @@ import {
   type Stretch,
 } from './plan';
 import type { StoryKey } from './storyCopy';
-import { near, spanText, type HourLabel } from './words';
+import { near, spanText, unbrokenHour, type HourLabel } from './words';
 
-export interface StoryInput {
+interface StoryInput {
   plan: DayPlan | null;
   series: AirSeries | null;
   /** The station and the forecast disagree: nothing modelled may be said. */
@@ -42,7 +42,7 @@ export function story(input: StoryInput): string[] {
   const { plan, series, quiet, aqi, modelled, say, d } = input;
   const { nowMs, timeZone } = input;
   const level = guideLevel(aqi) ?? 'caution';
-  const time = (h: number) => input.label(h % 24).replace(/\s/g, '\u00a0');
+  const time = (h: number) => unbrokenHour(input.label, h);
   // A leading station reads particles only, and the line beneath already speaks to sensitive people.
   if (quiet) return level === 'ok' ? [] : [say('whyPm')];
 

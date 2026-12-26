@@ -1,7 +1,7 @@
 /** Text for the place search that is not in i18n/strings.ts. Every key has English and Hindi. */
 import type { CopyTable } from '../copy';
 
-export type SearchKey =
+type SearchKey =
   | 'recent'
   | 'clearRecent'
   | 'savedTag'
@@ -32,7 +32,7 @@ export type SearchKey =
   | 'catArea'
   | 'catPlace';
 
-export type RoutesCoverageKey = 'title' | 'body';
+type RoutesCoverageKey = 'title' | 'body';
 
 /** Shown on the Routes tab when an end of the trip is outside India. */
 export const ROUTES_COVERAGE_COPY: CopyTable<RoutesCoverageKey> = {

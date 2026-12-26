@@ -1,4 +1,4 @@
-/** Variant A, part 3: "In the air now". A two-up grid of readings, one per pollutant: its code and plain name, the reading, a track from 0 to twice the guide value, and a status word. The main driver is marked by weight, not a dot or chip. */
+/** "In the air now". A two-up grid of readings, one per pollutant: its code and plain name, the reading, a track from 0 to twice the guide value, and a status word. The main driver is marked by weight, not a dot or chip. */
 import type { CSSProperties } from 'react';
 import type { AirPollutant } from '../../../components/now/airReading';
 import type { Lang } from '../../../i18n/useI18n';
@@ -9,7 +9,8 @@ import { SHARE_SEGMENTS } from '../../chrome/metricSegments';
 import { SectionLabel } from '../../chrome/Ui';
 import type { BottomProps } from './types';
 import { LEDGER_COPY } from './ledgerCopy';
-import { bandOfShare, driverId, hasValue, ratioOf } from './ledgerMath';
+import { bandOfShare, driverId, ratioOf } from './ledgerMath';
+import { isMeasured } from './pollutantModel';
 
 const GRID: CSSProperties = {
   listStyle: 'none',
@@ -36,7 +37,7 @@ export function Ledger({
 }) {
   const t = useCopy(LEDGER_COPY);
   const driver = pols ? driverId(pols) : null;
-  const empty = pols ? pols.every((p) => !hasValue(p)) : failed;
+  const empty = pols ? pols.every((p) => !isMeasured(p)) : failed;
   return (
     <div>
       {heading && (
@@ -79,7 +80,7 @@ const LEVEL = [
 
 function Reading({ p, isDriver }: { p: AirPollutant; isDriver: boolean }) {
   const t = useCopy(LEDGER_COPY);
-  const value = hasValue(p) ? (p.value as number) : null;
+  const value = isMeasured(p) ? p.value : null;
   const ratio = ratioOf(p);
   const band = bandOfShare(ratio);
   return (

@@ -1,6 +1,6 @@
 /**
- * The shape of the day: hours cut into stretches of the same advice, and the facts the paragraph, the hour bars and the useful line are worded from.
- * Pure. Every number comes from one modelled US AQI series, so the words, the bars and "Cleanest" never disagree. A missing hour stays missing.
+ * The shape of the day: hours cut into stretches of the same advice, and the facts the paragraph, the line under it and the plan sheet are worded from.
+ * Pure. Every number comes from one modelled US AQI series, so the words and "Cleanest" never disagree. A missing hour stays missing.
  */
 import type { AirSeries } from '../../../lib/air/airSeries';
 import { usAqiFromPm } from '../../../lib/air/cpcb';
@@ -8,23 +8,23 @@ import { localDateKey, localHour, shiftDateKey } from '../../../lib/air/time';
 import { guideLevel, type GuideLevel } from '../sections/guide';
 import { minGain } from '../sections/window';
 
-/** The bars cover the waking day: 6 am to midnight. */
+/** The day drawn is the waking day: 6 am to midnight. */
 export const FIRST_HOUR = 6;
 export const END_HOUR = 24;
-/** From here on the day is told as a recap, and the bars turn to tomorrow. */
-export const NIGHT_FROM = 21;
+/** From here on the day is told as a recap, and the plan turns to tomorrow. */
+const NIGHT_FROM = 21;
 /** Fewer known hours than this and there is no day to draw. */
 const MIN_HOURS = 12;
 /** Ozone averaged over eight hours, as US AQI reads it: from about here (µg/m³) it passes AQI 100. */
 const OZONE_HIGH = 140;
 /** How far the AQI must sit above what the particles alone explain before ozone is named. */
 const OZONE_LIFT = 10;
-/** The line under the bars looks this far ahead. */
+/** `change` looks this far ahead. */
 const LOOK_AHEAD_H = 12;
 
 export type Cause = 'pm' | 'ozone' | null;
 
-export interface DayHour {
+interface DayHour {
   t: number;
   /** Local hour, 0 to 23. */
   hour: number;

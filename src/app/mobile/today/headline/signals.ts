@@ -31,13 +31,13 @@ export interface Outlook {
   toBand: number;
 }
 
-export interface IntraShift {
+interface IntraShift {
   kind: 'better' | 'worse';
   hour: number;
   tomorrow: boolean;
 }
 
-export type Intensity =
+type Intensity =
   | 'crisp'
   | 'clean'
   | 'light'
@@ -46,13 +46,13 @@ export type Intensity =
   | 'heavy'
   | 'severe'
   | 'extreme';
-export type PartOfDay = 'dawn' | 'morning' | 'afternoon' | 'evening' | 'night';
-export type Temporal = 'past' | 'now' | 'future';
-export type Momentum = 'clearing' | 'building' | 'steady' | 'unknown';
-export type Baseline = 'cleaner' | 'heavier' | 'typical' | 'unknown';
-export type Stability = 'calm' | 'shifting' | 'volatile' | 'unknown';
+type PartOfDay = 'dawn' | 'morning' | 'afternoon' | 'evening' | 'night';
+type Temporal = 'past' | 'now' | 'future';
+type Momentum = 'clearing' | 'building' | 'steady' | 'unknown';
+type Baseline = 'cleaner' | 'heavier' | 'typical' | 'unknown';
+type Stability = 'calm' | 'shifting' | 'volatile' | 'unknown';
 
-export interface DriverSignal {
+interface DriverSignal {
   id: PollutantId;
   ratio: number;
   dominant: boolean;
@@ -78,7 +78,7 @@ export interface AirEquilibrium {
   driver: DriverSignal | null;
 }
 
-export interface EquilibriumInput {
+interface EquilibriumInput {
   aqi: number;
   scrub: number | null;
   nowHour: number;
@@ -158,7 +158,6 @@ function getSeriesIndex(
     }
   }
   const idx: SeriesIndex = { dateKey, points, hours, days, todayByHour };
-  if (byKey.size >= 4) byKey.clear();
   byKey.set(cacheKey, idx);
   return idx;
 }

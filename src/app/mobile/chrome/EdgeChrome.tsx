@@ -12,7 +12,7 @@ import { useHomeTheme } from '../themes/store';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-export interface EdgeChromeProps {
+interface EdgeChromeProps {
   active: boolean;
   aqi: number | null;
   tab: Tab;
@@ -215,9 +215,7 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
 
   if (!active || typeof document === 'undefined') return null;
   return createPortal(
-    <>
-      <div ref={topRef} className="edge-top" aria-hidden="true" />
-    </>,
+    <div ref={topRef} className="edge-top" aria-hidden="true" />,
     document.body,
   );
 }

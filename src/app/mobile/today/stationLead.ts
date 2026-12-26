@@ -3,9 +3,9 @@ import type { StationReading } from '../../../shared/control';
 import { bandIndex } from '../theme';
 
 /** Further apart than this, or in different bands, and the estimate and the station tell different stories. */
-export const DISAGREE_POINTS = 15;
+const DISAGREE_POINTS = 15;
 
-export interface StationLead {
+interface StationLead {
   /** The US AQI that is the main number for now, or null when the model leads. */
   aqi: number | null;
   /** True when the headline gets no forecast inputs. */

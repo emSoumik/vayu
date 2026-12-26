@@ -1,18 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AQI_STRIP } from '../../theme';
 import type { AirPollutant } from '../../../components/now/airReading';
-import type {
-  AirSeries,
-  SeriesPoint,
-  SeriesView,
-} from '../../../lib/air/airSeries';
+import type { SeriesPoint, SeriesView } from '../../../lib/air/airSeries';
 import { HOUR_MS } from '../../../lib/air/time';
 import {
-  DELTA_HOURS,
-  dayRelation,
-  deltaVsEarlier,
-  formatHour,
-  hourOfDayLabel,
   ratioColor,
   ratioOf,
   ribbonCells,
@@ -92,42 +83,6 @@ const point = (t: number, extra: Partial<SeriesPoint> = {}): SeriesPoint => ({
   driver: null,
   ...extra,
 });
-const series = (
-  nowStart: number,
-  over: Partial<SeriesPoint> = {},
-): AirSeries => ({
-  timeZone: TZ,
-  fetchedAt: '2026-11-27T00:00:00Z',
-  source: 'live',
-  points: Array.from({ length: 12 }, (_, i) =>
-    point(nowStart - 8 * HOUR_MS + i * HOUR_MS, i === 5 ? over : {}),
-  ),
-});
-
-describe('deltaVsEarlier', () => {
-  const now = at('2026-11-27T19:20:00');
-  const nowStart = at('2026-11-27T19:00:00');
-  it('compares the live value with the point exactly 3 hours before this hour', () => {
-    const s = series(nowStart, { pm25: 33.4 }); // index 5 = nowStart - 3h
-    expect(deltaVsEarlier('pm25', 40.2, s, now)).toBe(7);
-    expect(deltaVsEarlier('pm25', 20, s, now)).toBe(-13);
-    expect(DELTA_HOURS).toBe(3);
-  });
-  it('looks up by time, so a gap in the series cannot shift it', () => {
-    const s = series(nowStart);
-    s.points.splice(3, 1); // drop an older hour; index arithmetic would now be wrong
-    expect(deltaVsEarlier('pm10', 60, s, now)).toBe(10);
-  });
-  it('is null when either side is missing', () => {
-    const s = series(nowStart, { pm25: null });
-    expect(deltaVsEarlier('pm25', 40, s, now)).toBeNull();
-    expect(deltaVsEarlier('pm25', null, series(nowStart), now)).toBeNull();
-    expect(deltaVsEarlier('pm25', 40, null, now)).toBeNull();
-    expect(
-      deltaVsEarlier('o3', 40, { ...series(nowStart), points: [] }, now),
-    ).toBeNull();
-  });
-});
 
 describe('trendOf', () => {
   it('treats small wobble as steady and scales with the value', () => {
@@ -137,35 +92,6 @@ describe('trendOf', () => {
     expect(trendOf(-3, 30)).toBe('down');
     expect(trendOf(4, 200)).toBe('steady'); // 5% of 200 is 10
     expect(trendOf(12, 200)).toBe('up');
-  });
-});
-
-describe('formatHour and dayRelation', () => {
-  it('uses a 12-hour clock in English and a 24-hour clock in Hindi', () => {
-    expect(formatHour(at('2026-11-27T19:00:00'), TZ, 'en')).toBe('7 pm');
-    expect(formatHour(at('2026-11-27T00:00:00'), TZ, 'en')).toBe('12 am');
-    expect(formatHour(at('2026-11-27T12:00:00'), TZ, 'en')).toBe('12 pm');
-    expect(formatHour(at('2026-11-27T05:00:00'), TZ, 'en')).toBe('5 am');
-    expect(formatHour(at('2026-11-27T19:00:00'), TZ, 'hi')).toBe('19:00');
-    expect(formatHour(at('2026-11-27T05:00:00'), TZ, 'hi')).toBe('05:00');
-  });
-  it('labels axis hours short', () => {
-    expect(hourOfDayLabel(6, 'en')).toBe('6 am');
-    expect(hourOfDayLabel(12, 'en')).toBe('12 pm');
-    expect(hourOfDayLabel(18, 'en')).toBe('6 pm');
-    expect(hourOfDayLabel(6, 'hi')).toBe('06');
-    expect(hourOfDayLabel(18, 'hi')).toBe('18');
-  });
-  it('reads the hour in the place zone, not the device zone', () => {
-    const t = Date.parse('2026-11-27T13:30:00Z'); // 19:00 in Kolkata, 05:30 in Los Angeles
-    expect(formatHour(t, 'Asia/Kolkata', 'en')).toBe('7 pm');
-    expect(formatHour(t, 'America/Los_Angeles', 'en')).toBe('5 am');
-  });
-  it('says whether a time is today, tomorrow or later in the place zone', () => {
-    const now = at('2026-11-27T22:10:00');
-    expect(dayRelation(at('2026-11-27T23:00:00'), now, TZ)).toBe('today');
-    expect(dayRelation(at('2026-11-28T01:00:00'), now, TZ)).toBe('tomorrow');
-    expect(dayRelation(at('2026-11-30T01:00:00'), now, TZ)).toBe('later');
   });
 });
 

@@ -19,7 +19,7 @@ import {
   displayStyle,
 } from '../app/mobile/theme';
 
-export const INK = COLORS.ink;
+const INK = COLORS.ink;
 export const TONE = { good: '#1E8E5A', watch: '#B4690E', off: '#5B6275' };
 const TRACK = 'rgba(16,22,43,0.1)';
 

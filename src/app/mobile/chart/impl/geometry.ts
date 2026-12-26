@@ -2,11 +2,6 @@
 import { AQI_STRIP } from '../../theme';
 import { bandForAqi } from '../../../lib/air/airSeries';
 
-export interface Pt {
-  x: number;
-  y: number;
-}
-
 /** One cubic Bezier piece between point `i` and point `j` (indices into the series). */
 export interface Seg {
   i: number;
@@ -112,7 +107,6 @@ export function chains(segs: Seg[]): Seg[][] {
   return out;
 }
 
-/** SVG path data for the segments: one `M` per connected chain. Empty string when there are none. */
 /** y of the drawn curve at plot x (exact: monotoneSegments puts the control x's at thirds, so x is linear in t). Null in a hole or beyond the ends. */
 export function curveYAt(segs: Seg[], x: number): number | null {
   const n = segs.length;
@@ -137,6 +131,7 @@ export function curveYAt(segs: Seg[], x: number): number | null {
   );
 }
 
+/** SVG path data for the segments: one `M` per connected chain. Empty string when there are none. */
 export function linePath(segs: Seg[]): string {
   const groups = chains(segs);
   if (groups.length === 0) return '';
@@ -177,12 +172,6 @@ export function splitAt(
   };
 }
 
-/** y axis top: at least 100, and the next multiple of 50 above the peak so the peak never touches the top edge. */
-export function niceMax(peak: number | null | undefined): number {
-  if (peak == null || !Number.isFinite(peak)) return 100;
-  return Math.max(100, (Math.floor(peak / 50) + 1) * 50);
-}
-
 /**
  * The values the plot spans: the day itself with room for its labels, so its shape fills the height. A quiet day still gets at least
  * 40 points, so a wobble of two never looks like a storm. The scale's numbers are always drawn, since the floor is rarely zero.
@@ -211,11 +200,6 @@ export function roundTicks(min: number, max: number): number[] {
   return out;
 }
 
-/** AQI band edges that get a hairline. */
-export const BAND_EDGES = [50, 100, 150, 200, 300] as const;
-export const thresholdsFor = (yMax: number): number[] =>
-  BAND_EDGES.filter((e) => e <= yMax);
-
 /** Index of the entry in `xs` (sorted ascending) closest to `x`. */
 export function nearestIndex(xs: number[], x: number): number {
   const n = xs.length;
@@ -235,14 +219,12 @@ export function nearestIndex(xs: number[], x: number): number {
 export const clamp = (v: number, lo: number, hi: number) =>
   Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-/* ---------- colour along time ---------- */
-
 type Rgb = [number, number, number];
 const hexRgb = (hex: string): Rgb => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
-export const BAND_RGB: Rgb[] = AQI_STRIP.map(hexRgb);
+const BAND_RGB: Rgb[] = AQI_STRIP.map(hexRgb);
 export const bandColor = (aqi: number): string => AQI_STRIP[bandForAqi(aqi)];
 
 export interface Stop {
@@ -251,7 +233,7 @@ export interface Stop {
 }
 
 /** How much lightness a line loses against its fill colour: enough that yellow reads on near-white paper, hue and chroma kept (a mix towards ink would turn yellow to olive). */
-export const DEEP = 0.15;
+const DEEP = 0.15;
 
 const rgbToHsl = ([r, g, b]: Rgb): [number, number, number] => {
   const R = r / 255;
@@ -386,8 +368,6 @@ export function colourStops(
   return stops;
 }
 
-/* ---------- ribbon ---------- */
-
 export interface Cell {
   from: number;
   to: number;
@@ -414,8 +394,6 @@ export function ribbonCells(
   return out;
 }
 
-/* ---------- labels ---------- */
-
 export interface Box {
   x: number;
   y: number;
@@ -436,58 +414,13 @@ function hasOverlap(box: Box, list: Box[], pad: number): boolean {
   return false;
 }
 
-export interface LabelSpec {
-  id: string;
-  w: number;
-  h: number;
-  /** Top-left corners to try, best first. Each is clamped into the bounds before it is tested. */
-  candidates: { x: number; y: number }[];
-}
-
-/**
- * Places labels one after another (the order is the priority): the first candidate that, with x clamped inside `bounds`, sits
- * fully inside vertically and touches no obstacle or earlier label wins. A label with no free spot comes back null (the caller
- * omits it). y is never clamped: a label pushed off the top or bottom would land on the dot it describes.
- */
-export function placeLabels(
-  specs: LabelSpec[],
-  bounds: Box,
-  obstacles: Box[] = [],
-  pad = 3,
-): Record<string, { x: number; y: number } | null> {
-  const taken: Box[] = [...obstacles];
-  const out: Record<string, { x: number; y: number } | null> = {};
-  for (const spec of specs) {
-    out[spec.id] = null;
-    for (const c of spec.candidates) {
-      const box: Box = {
-        x: clamp(c.x, bounds.x, bounds.x + bounds.w - spec.w),
-        y: c.y,
-        w: spec.w,
-        h: spec.h,
-      };
-      if (
-        box.w > bounds.w ||
-        box.y < bounds.y ||
-        box.y + box.h > bounds.y + bounds.h ||
-        hasOverlap(box, taken, pad)
-      )
-        continue;
-      out[spec.id] = { x: box.x, y: box.y };
-      taken.push(box);
-      break;
-    }
-  }
-  return out;
-}
-
-export interface LabelOption {
+interface LabelOption {
   w: number;
   h: number;
   candidates: { x: number; y: number }[];
 }
 
-export interface LabelChoice {
+interface LabelChoice {
   x: number;
   y: number;
   /** Index of the option (text variant) that fitted. */
@@ -495,7 +428,7 @@ export interface LabelChoice {
 }
 
 /**
- * Like placeLabels, but each label offers text variants (long first, then shorter) and obstacles come in two kinds. Every label
+ * Places labels in priority order. Each offers text variants (long first, then shorter) and obstacles come in two kinds. Every label
  * tries all its variants and spots while keeping clear of the `soft` boxes (a hairline); only a label marked `crossSoft` may then
  * fall back to a spot that crosses one, and one marked `ignoreSoft` never minds them (its spots are tied to something else, a column). Hard boxes and earlier labels are never overlapped. No fit: null.
  */
@@ -605,8 +538,6 @@ export function aroundDot(
     for (const dx of shifts) out.push({ x: cx - w / 2 + dx, y });
   return out;
 }
-
-/* ---------- text width ---------- */
 
 let ctx: CanvasRenderingContext2D | null | undefined;
 const MAX_WIDTH_CACHE = 512;

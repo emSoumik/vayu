@@ -4,7 +4,7 @@ import { isWithinIndiaBounds } from '../data/navigation';
 import { getConfig } from '../lib/config';
 import { loadStation, peekStation, stationKey } from '../lib/air/station';
 
-export interface UseStation {
+interface UseStation {
   /** The nearest official station for exactly this place, or null. Never another place's. */
   station: StationReading | null;
   /** The owner's switch: when false the station sits beside the estimate instead of leading it. */

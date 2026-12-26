@@ -1,11 +1,12 @@
 /** The interactive plot: the static plot, the hold-to-read layers, the slider semantics and the screen-reader summary. */
-import { useCallback, useId, useMemo, useRef, type CSSProperties } from 'react';
+import { useCallback, useId, useMemo, useRef } from 'react';
 import { useI18n, type Lang } from '../../../i18n/useI18n';
 import {
   bandForAqi,
   type SeriesPoint,
   type SeriesView,
 } from '../../../lib/air/airSeries';
+import { srOnly } from '../../chrome/srOnly';
 import { useCopy } from '../../copy';
 import { CHART_COPY } from './copy';
 import {
@@ -21,18 +22,6 @@ import { metricScale, type Metric } from './metric';
 import { Plot, type PlotLabels } from './Plot';
 import { Readout, ScrubLayer } from './Scrub';
 import { useScrub } from './useScrub';
-
-const SR_ONLY: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 export function ReadyPlot({
   metric = 'aqi',
@@ -166,7 +155,7 @@ export function ReadyPlot({
         x={x}
       />
       {summary && (
-        <span id={summaryId} style={SR_ONLY}>
+        <span id={summaryId} style={srOnly}>
           {summary}
         </span>
       )}

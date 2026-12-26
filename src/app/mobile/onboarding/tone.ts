@@ -8,7 +8,7 @@ import { COLORS } from '../theme';
 export const COLOR_T = 'color 600ms cubic-bezier(0.23,1,0.32,1)';
 
 /** Ink everywhere; white only where the band's top stop is too dark for ink (same rule as the hour arc). */
-export interface Tone {
+interface Tone {
   ink: string;
   ink2: string;
   shadow: string;

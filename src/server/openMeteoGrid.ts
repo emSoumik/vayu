@@ -230,22 +230,10 @@ export async function prefetchOpenMeteoCells(
 export async function loadModelledCells(
   points: readonly RouteCoordinate[],
   signal: AbortSignal,
-  attempted?: ReadonlyMap<string, OpenMeteoCell | null>,
 ): Promise<Array<OpenMeteoCell | null>> {
-  if (points.length === 0) return [];
-  const quantized = points.map(quantizeOpenMeteo);
-  const missing = new Map<string, GridKey>();
-  for (const q of quantized) {
-    if (!attempted?.has(q.key)) missing.set(q.key, q);
-  }
-  const fetched =
-    missing.size > 0
-      ? await fetchOpenMeteoCells([...missing.values()], signal)
-      : new Map<string, OpenMeteoCell | null>();
-  return quantized.map((q) =>
-    attempted?.has(q.key)
-      ? (attempted.get(q.key) ?? null)
-      : (fetched.get(q.key) ?? null),
+  const fetched = await prefetchOpenMeteoCells(points, signal);
+  return points.map(
+    (point) => fetched.get(quantizeOpenMeteo(point).key) ?? null,
   );
 }
 

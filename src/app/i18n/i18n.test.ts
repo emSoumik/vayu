@@ -25,7 +25,7 @@ describe('i18n strings', () => {
       'Good morning, Asha',
     );
     expect(translate('hi', 'greetMorning', { name: 'Asha' })).toContain('Asha');
-    expect(translate('hi', 'rtCount', {})).toContain('{count}');
+    expect(translate('hi', 'greetMorning', {})).toContain('{name}');
   });
 });
 

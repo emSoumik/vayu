@@ -6,8 +6,9 @@ import {
   type AirLocation,
   type AirQualityReading,
 } from './airQuality';
-import { deviceTimeZone, isValidTimeZone, localDateKey } from './time';
+import { HOUR_MS, deviceTimeZone, isValidTimeZone, localDateKey } from './time';
 import { createParsedStorageCache } from '../storage';
+import { raceSignal } from '../raceSignal';
 
 /** One hourly modelled sample from Open-Meteo. `time` is local wall-clock (no zone). */
 export interface AirHistoryPoint {
@@ -20,7 +21,7 @@ export interface AirHistoryPoint {
   o3?: number | null;
 }
 
-export interface AirDaySummary {
+interface AirDaySummary {
   /** Local calendar date, YYYY-MM-DD. */
   date: string;
   meanAqi: number | null;
@@ -48,12 +49,12 @@ export interface AirHistory {
   current?: AirQualityReading | null;
 }
 
-export type AirHistoryResult =
+type AirHistoryResult =
   | { status: 'available'; history: AirHistory }
   | { status: 'error'; message: string };
 
 /** What one provider response holds, before it is cut into today and days for a given "now". */
-export interface RawAirHistory {
+interface RawAirHistory {
   hourly: AirHistoryPoint[];
   timeZone?: string;
   utcOffsetSeconds?: number | null;
@@ -62,7 +63,7 @@ export interface RawAirHistory {
 }
 
 /** Shares one request between callers asking for the same place within a short window. */
-export interface RequestDedupe {
+interface RequestDedupe {
   run(
     key: string,
     load: () => Promise<RawAirHistory>,
@@ -119,7 +120,7 @@ export function createRequestDedupe(
 const sharedRequests = createRequestDedupe();
 const parsedStorageHistory = createParsedStorageCache<Partial<RawAirHistory>>();
 
-export interface AirHistoryDependencies {
+interface AirHistoryDependencies {
   fetch?: typeof fetch;
   now?: () => Date;
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
@@ -241,7 +242,7 @@ export function summariseDays(
     });
 }
 
-export interface HistoryMeta {
+interface HistoryMeta {
   timeZone?: string;
   utcOffsetSeconds?: number | null;
   /** The instant "today" is judged at. Defaults to the current time. */
@@ -251,7 +252,7 @@ export interface HistoryMeta {
 
 /**
  * Cuts the loaded hours into the place's local "today" and the last seven local days up to and including
- * today. The payload now reaches into forecast days, so the last date in it is no longer today.
+ * today. The payload reaches into forecast days, so the last date in it is not today.
  */
 export function buildHistory(
   hourly: AirHistoryPoint[],
@@ -298,17 +299,21 @@ function storageFor(deps: AirHistoryDependencies) {
   return typeof window === 'undefined' ? null : window.localStorage;
 }
 
-function readCache(
-  location: AirLocation,
-  deps: AirHistoryDependencies,
-  now: Date,
-): AirHistory | null {
-  const cached = parsedStorageHistory.read(
+function readSaved(location: AirLocation, deps: AirHistoryDependencies) {
+  return parsedStorageHistory.read(
     cacheKey(location),
     storageFor(deps),
     deps.storage === undefined,
     (raw) => JSON.parse(raw) as Partial<RawAirHistory>,
   );
+}
+
+function readCache(
+  location: AirLocation,
+  deps: AirHistoryDependencies,
+  now: Date,
+): AirHistory | null {
+  const cached = readSaved(location, deps);
   if (
     !cached?.fetchedAt ||
     !Array.isArray(cached.hourly) ||
@@ -326,7 +331,6 @@ function readCache(
 
 /** How long a saved copy counts as live. The provider's model moves on the hour, so a copy from an earlier clock hour is never fresh. */
 export const FRESH_MS = 10 * 60_000;
-const HOUR_MS = 3_600_000;
 
 function isFresh(fetchedAt: string | undefined, now: Date): boolean {
   const at = fetchedAt ? Date.parse(fetchedAt) : NaN;
@@ -346,12 +350,7 @@ export function readFreshAirHistory(
   deps: AirHistoryDependencies = {},
 ): AirHistory | null {
   const now = (deps.now ?? (() => new Date()))();
-  const cached = parsedStorageHistory.read(
-    cacheKey(location),
-    storageFor(deps),
-    deps.storage === undefined,
-    (raw) => JSON.parse(raw) as Partial<RawAirHistory>,
-  );
+  const cached = readSaved(location, deps);
   if (
     !cached ||
     !Array.isArray(cached.hourly) ||
@@ -452,25 +451,6 @@ async function fetchRaw(
   } finally {
     clearTimeout(timer);
   }
-}
-
-function raceSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(new Error('Cancelled.'));
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(new Error('Cancelled.'));
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
-      (value) => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
 }
 
 /**

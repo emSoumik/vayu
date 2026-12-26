@@ -5,7 +5,7 @@ import { readStorage, writeStorage } from '../storage';
 const HIT_MS = 15 * 60_000;
 const MISS_MS = 5 * 60_000;
 /** Same limit the server applies: an older reading is never shown. */
-export const STATION_MAX_AGE_MS = 3 * 60 * 60_000;
+const STATION_MAX_AGE_MS = 3 * 60 * 60_000;
 const PREFIX = 'vayu.station.';
 
 interface Entry {
