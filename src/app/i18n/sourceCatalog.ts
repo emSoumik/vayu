@@ -11,6 +11,7 @@ import { COPY as B_COPY } from '../mobile/today/sections/driverCopy';
 import { COPY as C_COPY } from '../mobile/today/sections/guideCopy';
 import { UCOPY } from '../mobile/today/sections/forYouCopy';
 import { DAY_COPY } from '../mobile/today/day/copy';
+import { PLAN_COPY } from '../mobile/today/day/planCopy';
 import { CHART_COPY } from '../mobile/chart/impl/copy';
 import {
   ADVICE_TEMPLATES,
@@ -124,6 +125,7 @@ const EXTRA_TABLES: readonly EnRecord[] = [
   C_COPY,
   UCOPY,
   DAY_COPY,
+  PLAN_COPY,
   CHART_COPY,
   ONB,
   ROUTE_COPY,

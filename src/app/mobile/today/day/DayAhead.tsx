@@ -1,18 +1,15 @@
-/** Under the paragraph: the day in lines with their advice, and the full guide behind it. Owns no data; Today passes the plan. */
+/** Under the paragraph: the day in lines with their advice, and the plan sheet behind them. Owns no data; Today passes the plan. */
 import { useCallback, useMemo, useState } from 'react';
 import { useI18n } from '../../../i18n/useI18n';
-import { Overlay, Tray } from '../../chrome/Tray';
 import { useCopy } from '../../copy';
-import { bandOf, hourLabel } from '../../helpers';
-import { GuideList } from '../sections/GuideList';
-import { guideFor } from '../sections/guide';
-import { COPY as GUIDE_COPY } from '../sections/guideCopy';
+import { hourLabel } from '../../helpers';
 import { DAY_COPY } from './copy';
 import type { Vars } from '../../../i18n/translate';
 import type { DayKey } from './copy';
 import { DayLines, DayLinesSkeleton } from './DayLines';
 import type { DayPlan } from './plan';
-import { nowText, spanText, stretchText } from './words';
+import { PlanSheet } from './PlanSheet';
+import { nowText, stretchText } from './words';
 
 export function DayAhead({
   loading,
@@ -43,7 +40,6 @@ export function DayAhead({
 }) {
   const { lang } = useI18n();
   const d = useCopy(DAY_COPY);
-  const g = useCopy(GUIDE_COPY);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<number | null>(null);
   const label = useCallback((h: number) => hourLabel(h, lang), [lang]);
@@ -63,11 +59,9 @@ export function DayAhead({
 
   if (!plan) return loading ? <DayLinesSkeleton /> : null;
 
-  // The sheet speaks for the stretch that was open; the one holding now uses the number on screen.
+  // The sheet opens on the hour the tapped line begins; the line holding now opens on now.
   const s = target == null ? null : plan.stretches[target];
   const isNow = !s || (!plan.tomorrow && target === plan.current);
-  const value = isNow ? aqi : s.peak;
-  const span = s ? spanText(s.from, s.to, label, d) : '';
   return (
     <>
       <DayLines
@@ -85,25 +79,16 @@ export function DayAhead({
           setOpen(true);
         }}
       />
-      <Overlay>
-        <Tray
-          open={open}
-          onClose={() => setOpen(false)}
-          title={
-            isNow
-              ? g('forNow')
-              : d(plan.tomorrow ? 'sheetTomorrow' : 'sheetFor', { span })
-          }
-          height={380}
-        >
-          <GuideList
-            guide={guideFor(value)}
-            hue={value != null ? (bandOf(value)?.hue ?? null) : null}
-            airOut={isNow ? airOut : null}
-            ozone={!quiet && s?.cause === 'ozone'}
-          />
-        </Tray>
-      </Overlay>
+      <PlanSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        plan={plan}
+        quiet={quiet}
+        aqi={aqi}
+        nowHour={nowHour}
+        startHour={isNow ? null : s.from}
+        airOut={airOut}
+      />
     </>
   );
 }

@@ -1,34 +1,14 @@
 /**
- * Variant C ("Guide"): the rules behind "For you right now". Pure and dependency-free so the cut-offs live in one
- * documented place and are unit-tested.
+ * The two cut-offs behind every piece of advice on Today, in one unit-tested place. AQI is rounded first, so the
+ * advice always agrees with the number the hero shows. What each level means for a walk, a run, the windows or a mask
+ * is in day/outdoors.ts.
  *
- * One level drives all four rows, because they share the same two cut-offs (AQI is rounded first, so the verdict
- * always agrees with the number the hero shows):
- *
- *   AQI        level    walk or run   windows   mask               sensitive groups
- *   0 - 100    ok       good          open      none               fine
- *   101 - 150  caution  easy          shut      optional (*)       take care
- *   151 +      avoid    avoid         shut      N95 advised        stay in
- *
- * (*) The brief gives no mask rule for 101-150. "Optional" is the mildest honest answer there: the app's own
- * advice for that band does not mention masks, and for the next band up it says a mask can help on busy roads.
+ *   0 - 100    ok
+ *   101 - 150  caution
+ *   151 +      avoid
  */
 
 export type GuideLevel = 'ok' | 'caution' | 'avoid';
-export type WalkVerdict = 'good' | 'easy' | 'avoid';
-export type WindowsVerdict = 'open' | 'shut';
-export type MaskVerdict = 'none' | 'optional' | 'n95';
-export type SensitiveVerdict = 'fine' | 'care' | 'stayIn';
-export type Verdict =
-  WalkVerdict | WindowsVerdict | MaskVerdict | SensitiveVerdict;
-
-export interface Guide {
-  level: GuideLevel;
-  walk: WalkVerdict;
-  windows: WindowsVerdict;
-  mask: MaskVerdict;
-  sensitive: SensitiveVerdict;
-}
 
 /** Inclusive upper bound of "fine": at or below this AQI nothing needs changing. */
 export const OK_UP_TO = 100;
@@ -43,36 +23,3 @@ export function guideLevel(aqi: number | null | undefined): GuideLevel | null {
   if (n <= CAUTION_UP_TO) return 'caution';
   return 'avoid';
 }
-
-const BY_LEVEL: Record<GuideLevel, Omit<Guide, 'level'>> = {
-  ok: { walk: 'good', windows: 'open', mask: 'none', sensitive: 'fine' },
-  caution: {
-    walk: 'easy',
-    windows: 'shut',
-    mask: 'optional',
-    sensitive: 'care',
-  },
-  avoid: { walk: 'avoid', windows: 'shut', mask: 'n95', sensitive: 'stayIn' },
-};
-
-import type { CKey } from './guideCopy';
-
-/** The four verdicts for an AQI, or null when there is no usable number. */
-export function guideFor(aqi: number | null | undefined): Guide | null {
-  const level = guideLevel(aqi);
-  return level ? { level, ...BY_LEVEL[level] } : null;
-}
-
-export const VERDICT_KEY: Record<Verdict, CKey> = {
-  good: 'vGood',
-  easy: 'vEasy',
-  avoid: 'vAvoid',
-  open: 'vOpen',
-  shut: 'vShut',
-  none: 'vNone',
-  optional: 'vOptional',
-  n95: 'vN95',
-  fine: 'vFine',
-  care: 'vCare',
-  stayIn: 'vStayIn',
-};

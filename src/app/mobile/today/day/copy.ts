@@ -101,12 +101,6 @@ const DAY = {
   hoursMinutes: { en: '{h} h {m} min', hi: '{h} घंटे {m} मिनट' },
   hours: { en: '{h} h', hi: '{h} घंटे' },
   minutes: { en: '{m} min', hi: '{m} मिनट' },
-
-  sheetFor: { en: 'For you, {span}', hi: 'आपके लिए, {span} तक' },
-  sheetTomorrow: {
-    en: 'For you, {span} tomorrow',
-    hi: 'आपके लिए, कल {span} तक',
-  },
 } as const;
 
 export type DayKey = keyof typeof DAY;

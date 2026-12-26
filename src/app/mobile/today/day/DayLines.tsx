@@ -1,4 +1,4 @@
-/** The day in a few large lines, one per stretch. The one being described is dark and opens its advice; while it is not now, it also asks the sky for its air (onLook), so the whole screen turns with the day. Plays through the rest of the day once, then settles on now. A tap takes over for a while, and a tap on the open line opens the full guide. */
+/** The day in a few large lines, one per stretch. The one being described is dark and opens its advice; while it is not now, it also asks the sky for its air (onLook), so the whole screen turns with the day. Plays through the rest of the day once, then settles on now. A tap takes over for a while, and a tap on the open line opens the plan sheet. */
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
@@ -55,7 +55,7 @@ export function DayLines({
   playable: boolean;
   lang: Lang;
   label: string;
-  /** Opens the full guide for a stretch (null: for now). */
+  /** Opens the plan sheet for a stretch (null: for now). */
   onOpen: (index: number | null) => void;
   /** The stretch the sky should show, or null for now. */
   onLook: (index: number | null) => void;
