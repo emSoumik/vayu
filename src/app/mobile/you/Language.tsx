@@ -13,6 +13,7 @@ import {
   AddRow,
   Cell,
   Check,
+  DANGER,
   Group,
   ROW,
   RowText,
@@ -144,7 +145,13 @@ export function LanguageSection({ i }: { i: number }) {
                       {item.native}
                     </span>
                   }
-                  caption={caption || undefined}
+                  caption={
+                    sync?.error ? (
+                      <span style={{ color: DANGER }}>{caption}</span>
+                    ) : (
+                      caption || undefined
+                    )
+                  }
                 />
                 <Check on={on} />
                 {syncing && (

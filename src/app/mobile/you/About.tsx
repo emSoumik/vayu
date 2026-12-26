@@ -26,6 +26,15 @@ export function About() {
       </p>
       <p
         style={{
+          margin: `${SP.xs}px 0 0`,
+          ...bodyStyle(lang, TYPE.caption),
+          color: COLORS.ink2,
+        }}
+      >
+        vayu.soumik.design
+      </p>
+      <p
+        style={{
           margin: `${SP.sm}px 0 0`,
           maxWidth: '34ch',
           ...bodyStyle(lang, TYPE.body),
@@ -58,15 +67,6 @@ export function About() {
         {t('seeWork')}
         <ArrowUpRight size={18} strokeWidth={2} aria-hidden="true" />
       </motion.a>
-      <p
-        style={{
-          margin: `${SP.sm}px 0 0`,
-          ...bodyStyle(lang, TYPE.caption),
-          color: COLORS.ink2,
-        }}
-      >
-        vayu.soumik.design
-      </p>
     </footer>
   );
 }

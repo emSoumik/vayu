@@ -147,7 +147,7 @@ describe('You tab', () => {
       screen.getByRole('radio', { name: /^College, Malleshwaram/ }),
     ).toHaveTextContent('Malleshwaram, Bengaluru');
     expect(
-      screen.getByRole('link', { name: /See my other work/ }),
+      screen.getByRole('link', { name: /soumik\.design/ }),
     ).toHaveAttribute('href', 'https://soumik.design');
   });
 

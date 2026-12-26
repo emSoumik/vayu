@@ -61,6 +61,8 @@ export function YouTab() {
               >
                 <ClearButton />
               </Card>
+            </Block>
+            <Block i={7}>
               <About />
             </Block>
           </div>
