@@ -583,8 +583,7 @@ export function Block({
             justifyContent: 'space-between',
             gap: SP.md,
             minHeight: 24,
-            padding: `0 ${SP.lg}px`,
-            marginBottom: SP.xs,
+            marginBottom: SP.sm,
           }}
         >
           {label ? (
@@ -607,5 +606,42 @@ export function Block({
       )}
       {children}
     </motion.section>
+  );
+}
+
+/** Plain text button, 44px tall, for quiet actions. */
+export function TextButton({
+  children,
+  onClick,
+  tone = 'ink',
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  tone?: 'ink' | 'danger';
+}) {
+  const { lang } = useI18n();
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: PRESS }}
+      transition={PRESS_T}
+      className="app-focus"
+      style={{
+        ...bodyStyle(lang, TYPE.body),
+        fontWeight: 500,
+        minHeight: 44,
+        padding: '0 12px',
+        border: 'none',
+        borderRadius: 12,
+        background: 'transparent',
+        color: tone === 'danger' ? DANGER : COLORS.ink2,
+        cursor: 'pointer',
+        touchAction: 'manipulation',
+        WebkitTapHighlightColor: 'transparent',
+      }}
+    >
+      {children}
+    </motion.button>
   );
 }

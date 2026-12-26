@@ -86,10 +86,6 @@ export const YOU_COPY = {
     en: 'Demo readings. No live requests.',
     hi: 'डेमो रीडिंग। कोई लाइव अनुरोध नहीं।',
   },
-  howSub: {
-    en: 'Where the numbers come from.',
-    hi: 'ये आँकड़े कहाँ से आते हैं।',
-  },
   howMeasure: {
     en: 'How we measure',
     hi: 'हम कैसे मापते हैं',
@@ -114,13 +110,4 @@ export const YOU_COPY = {
     hi: 'हवा का मॉडल, रास्ते और नक्शे।',
   },
   openFullPage: { en: 'Open full page', hi: 'पूरा पेज खोलें' },
-  makerName: { en: 'I’m Soumik Halder', hi: 'मैं सौमिक हालदार हूँ' },
-  makerBio: {
-    en: 'A design engineer in Bengaluru. I\u00a0designed and built Vayu so you can check the air before you step out.',
-    hi: 'बेंगलुरु में डिज़ाइन इंजीनियर। मैंने Vayu को डिज़ाइन किया और बनाया, ताकि आप बाहर निकलने से पहले हवा देख सकें।',
-  },
-  makerWork: { en: 'See my work', hi: 'मेरा काम देखें' },
-  makerStory: { en: 'The story', hi: 'कहानी' },
-  makerCase: { en: 'Case study', hi: 'केस स्टडी' },
-  makerApp: { en: 'Live at', hi: 'ऐप का पता' },
 } satisfies CopyTable<string>;
