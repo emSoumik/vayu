@@ -26,116 +26,116 @@ type AdviceKey = Extract<DayKey, `do${string}`>;
 export const STORY: Record<StoryKey, { en: string; hi: string }> &
   Partial<Record<AdviceKey, { en: string; hi: string }>> = {
   sinceHeavier: {
-    en: 'From {from} at {time}, the air in {place} has *climbed to {to}* by now.',
-    hi: '{place} में हवा *सीढ़ियाँ चढ़ी* है: {time} पर {from}, अभी *{to}*।',
+    en: '{place} air was *{from}* at {time}. {place} air is *{to}* now.',
+    hi: '{time} पर {place} की हवा *{from}* थी, अभी वही हवा *{to}* है।',
   },
   sinceLighter: {
-    en: 'The air in {place} *dropped some luggage*: {from} at {time}, *{to} now*.',
-    hi: '{place} में हवा ने *बोझ उतारा*: {time} पर {from}, अभी *{to}*।',
+    en: '{place} air was *{from}* at {time}. It is *down to {to}* now.',
+    hi: '{time} पर {place} की हवा *{from}* थी, अभी *घटकर {to}* है।',
   },
   sinceSame: {
-    en: '*Barely a blink* in the air since {time}. {place} AQI is *near {to}* now.',
-    hi: '{time} से *हवा टस से मस नहीं*: {place} में अभी भी AQI {to} के आसपास।',
+    en: '{place} air at {time} was {place} air now: *still near {to}*.',
+    hi: '{time} पर {place} की हवा *{to} के आसपास* थी, अभी भी *वहीं* है।',
   },
   yHeavier: {
-    en: 'Yesterday wins this hour: in {place} now, *about {n} points heavier*.',
-    hi: '{place} में अभी हवा कल के मुकाबले *करीब {n} पॉइंट भारी*। कल, लौट आइए।',
+    en: 'Now is *about {n} points heavier* than {place} air was yesterday.',
+    hi: 'कल इसी वक्त से {place} की हवा अभी *करीब {n} पॉइंट भारी* है।',
   },
   yLighter: {
-    en: 'Yesterday loses: in {place} the air is *about {n} points lighter* now.',
-    hi: 'बीता कल हार गया: {place} में अभी हवा *करीब {n} पॉइंट हल्की*।',
+    en: 'Now is *about {n} points lighter* than {place} air was yesterday.',
+    hi: 'कल इसी वक्त से {place} की हवा अभी *करीब {n} पॉइंट हल्की* है।',
   },
   ySame: {
-    en: 'Today the air in {place} looks *copied from yesterday* at this hour.',
-    hi: 'आज इस वक्त {place} में हवा *कल की कॉपी* लगती है।',
+    en: '{place} air now is *{place} air yesterday*, all over again.',
+    hi: '{place} की हवा अभी *लगभग कल वाली हवा* है।',
   },
   whyPm: {
-    en: 'Meet the crowd in {place} air now: *tiny bits of smoke and dust*.',
-    hi: '{place} में अभी हवा की भीड़ से मिलिए: *धुएँ और धूल के महीन कण*।',
+    en: '*Part smoke, part dust*, part air: that is {place} now.',
+    hi: '*थोड़ा धुआँ, थोड़ी धूल*, थोड़ी हवा: अभी यही है {place}।',
   },
   whyOzone: {
-    en: 'Now *ozone* runs the air in {place}: traffic fumes, remixed by sunlight.',
-    hi: 'अभी {place} में यह हवा *ओज़ोन* की है, गाड़ी के धुएँ का धूप वाला अवतार।',
+    en: '*Part ozone*, part air, part sunshine: that is {place} now.',
+    hi: '*थोड़ी ओज़ोन*, थोड़ी धूप, थोड़ी हवा: अभी यही है {place}।',
   },
   peakLater: {
-    en: 'Not now: the *heaviest air* in {place} today looks due *at {time}*, near {n}.',
-    hi: 'अभी नहीं: {place} में आज *सबसे भारी हवा {time} के आसपास* लगती है, करीब {n}।',
+    en: '{place} air now is *not the peak*. That looks like *{time}*, near {n}.',
+    hi: '{place} की हवा अभी चरम पर नहीं। *सबसे भारी {time} के आसपास* लगती है, करीब {n}।',
   },
   tomBest: {
-    en: 'Tomorrow the air looks *at its lightest {span}* in {place}. Book it.',
-    hi: 'कल {place} में *{span} तक हवा सबसे हल्की* लगती है। आज ही प्लान कर लें।',
+    en: 'Tomorrow, {place} air looks *lightest {span}*.',
+    hi: 'कल {place} की हवा *{span} तक सबसे हल्की* लगती है।',
   },
   tomPeak: {
-    en: 'The air in {place} looks *heaviest at {time}* tomorrow, near {n}. Dodge it.',
+    en: '{place} air looks *heaviest at {time}* tomorrow, near {n}.',
     hi: '{place} की हवा कल *{time} के आसपास सबसे भारी* लगती है, करीब {n}।',
   },
   body0: {
-    en: 'This air is *made for a good run*, {place}. Anyone can head outside now.',
-    hi: 'बाहर आइए, {place}: यह हवा *दौड़ने का अच्छा मौका* है, सबके लिए।',
+    en: '*Good air for a run*: that is {place} now.',
+    hi: '*दौड़ने लायक हवा*: अभी यही है {place}।',
   },
   body1: {
-    en: 'In {place} now, the air is like plain dal: *fine for nearly everyone*.',
-    hi: '{place} में अभी हवा घर की दाल जैसी है: *लगभग सबके लिए ठीक*।',
+    en: '*Fine for nearly everyone*: that is {place} air now.',
+    hi: '*लगभग सबके लिए ठीक*: अभी यही है {place} की हवा।',
   },
   body2: {
-    en: '*Kids, elders and anyone with asthma* feel this air in {place} first.',
-    hi: '{place} में यह हवा पहले *बच्चों, बुज़ुर्गों और दमा वालों* को लगती है।',
+    en: '*Kids, elders and anyone with asthma* feel {place} air first now.',
+    hi: '*बच्चों, बुज़ुर्गों और दमा वालों* को अभी {place} की हवा पहले लगती है।',
   },
   body3: {
-    en: '*A scratchy throat* can find anyone in {place}. Go easy in this air now.',
-    hi: '{place} में अभी यह हवा *किसी का भी गला* खराब कर सकती है। आराम से।',
+    en: '*Anyone may feel* {place} air now. Go easy outside.',
+    hi: 'अभी {place} की हवा *किसी को भी लग सकती* है। बाहर आराम से।',
   },
   body4: {
-    en: 'This *heavy air* raises everyone’s risk. Go easy outside in {place} now.',
-    hi: '{place} में अभी *भारी हवा सबका जोखिम* बढ़ाती है। बाहर मेहनत कम रखें।',
+    en: '{place} air now is *a risk for everyone*. No hard exercise outside.',
+    hi: 'अभी {place} की हवा *सबके लिए जोखिम* है। बाहर भारी कसरत न करें।',
   },
   body5: {
-    en: '*Stay in and rest*, {place}. This heavy air is *serious for everyone* now.',
-    hi: '{place} में *भारी हवा सबके लिए गंभीर* है। अभी अंदर रहें, आराम करें।',
+    en: '{place} air now is *serious for everyone*. Please *stay in*.',
+    hi: 'अभी {place} की हवा *सबके लिए गंभीर* है। *घर पर रहें*।',
   },
   sleepOk: {
-    en: '*Window open* tonight in {place}. This air is *welcome inside*.',
-    hi: '*खिड़की खुली* रखिए: {place} में यह हवा आज रात की मेहमान, कल तक।',
+    en: 'Let {place} air in tonight. *Bedroom window open*.',
+    hi: 'आज रात {place} की हवा अंदर आने दें। *बेडरूम की खिड़की खुली*।',
   },
   sleepShut: {
-    en: '*Window shut till tomorrow*. This air in {place} looks best at a distance.',
-    hi: '*कल तक खिड़की बंद*: {place} में यह हवा आज बाहर ही अच्छी।',
+    en: 'Keep {place} air out tonight. *Bedroom window shut*.',
+    hi: 'आज रात {place} की हवा बाहर ही रखें। *बेडरूम की खिड़की बंद*।',
   },
   doOk: {
-    en: 'Then the air in {place} looks *worth a walk*. Window open, head outside.',
-    hi: '*खिड़की खोलिए*, बाहर चलिए। तब {place} में हवा से मिलना बनता है।',
+    en: '{place} air looks *clean then*. Window open, head out.',
+    hi: 'तब {place} की हवा *साफ़* लगती है। खिड़की खोलें, बाहर निकलें।',
   },
   doCaution: {
-    en: 'The air in {place} looks heavy then. *Window shut*, sprints can wait.',
-    hi: 'उस वक्त के आसपास {place} में हवा भारी लगती है: *खिड़की बंद*, दौड़ फिर कभी।',
+    en: '{place} air looks *heavy then*. Window shut, no hard exercise.',
+    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, तेज़ कसरत नहीं।',
   },
   doPm: {
-    en: '*Window shut* then. Outside in {place}, this heavy air calls for *an N95*.',
-    hi: 'तब *खिड़की बंद* रखें। {place} में हवा भारी लगती है, बाहर *N95* पहनें।',
+    en: '{place} air looks *heavy then*. Window shut, *N95* outside.',
+    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, बाहर *N95*।',
   },
   doOzone: {
-    en: 'Then *ozone builds* in {place} air, and a *mask won’t stop it*.',
-    hi: 'तब {place} की हवा में *ओज़ोन* बढ़ती है, और *मास्क इसे नहीं रोकता*।',
+    en: 'Then *ozone* builds in {place} air. A mask *won’t stop it*.',
+    hi: 'तब {place} की हवा में *ओज़ोन* बढ़ती है। मास्क इसे *नहीं रोकता*।',
   },
   doAvoid: {
-    en: '*Heavy air* looks due then in {place}. Window shut, no workout outside.',
-    hi: 'तब {place} में *भारी हवा* के आसार हैं। खिड़की बंद, बाहर कसरत नहीं।',
+    en: '{place} air looks *heavy then*. Window shut, no exercise outside.',
+    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, बाहर कसरत नहीं।',
   },
   doNight: {
-    en: 'Then {place} sleeps, and this air looks in at a *shut window*.',
-    hi: 'फिर *खिड़की बंद*: {place} में आज हवा बाहर ही सोए।',
+    en: '{place} air stays outside then. *Window shut* overnight.',
+    hi: 'तब {place} की हवा बाहर ही रहे। रात भर *खिड़की बंद*।',
   },
   doNightOk: {
-    en: 'Then {place} sleeps, and this air looks welcome at an *open window*.',
-    hi: 'फिर *खिड़की खुली*: {place} में आज हवा अंदर ही सोए।',
-  },
-  doLightOk: {
-    en: 'Lace up then: the air in {place} looks *at its best for a run* outside.',
-    hi: 'तब जूते कसिए: {place} में बाहर *दौड़ के लिए सबसे अच्छी हवा* लगती है।',
+    en: '{place} air is welcome in then. *Window open* overnight.',
+    hi: 'तब {place} की हवा अंदर आ सकती है। रात भर *खिड़की खुली*।',
   },
   doLight: {
-    en: 'Still not clean, but then is *the best time* to be outside in {place}.',
-    hi: 'साफ़ तो नहीं, पर {place} में तब *बाहर निकलने का सबसे अच्छा समय* है।',
+    en: '{place} air is not clean then, but it looks *the best time* to go out.',
+    hi: 'तब {place} की हवा साफ़ नहीं, पर बाहर जाने का *सबसे अच्छा समय* लगता है।',
+  },
+  doLightOk: {
+    en: '{place} air looks *best then*. Save the run for it.',
+    hi: 'तब {place} की हवा *सबसे अच्छी* लगती है। दौड़ तब के लिए रखें।',
   },
 };
 
