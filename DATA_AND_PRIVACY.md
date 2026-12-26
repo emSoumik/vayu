@@ -16,9 +16,6 @@ through a Vayu account or database. You can remove it through browser site-data
 controls. The Profile sheet also provides a local saved-place clearing action
 where available.
 
-`vayu.sensitive` keeps whether you chose advice for sensitive people (children,
-older adults, asthma or heart conditions). It never leaves the device.
-
 ## Location and saved places
 
 Vayu asks for geolocation only after you choose a location action. Once you

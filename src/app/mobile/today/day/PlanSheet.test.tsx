@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
 
@@ -15,7 +15,7 @@ const plan: DayPlan = {
   tomorrow: false,
   stretches: [
     { ...base, from: 6, to: 16, level: 'caution', peak: 120, cause: 'pm' },
-    { ...base, from: 16, to: 24, level: 'avoid', peak: 180, cause: 'pm' },
+    { ...base, from: 16, to: 24, level: 'avoid', peak: 180, cause: 'ozone' },
   ],
   current: 0,
   next: { kind: 'steady' },
@@ -37,58 +37,40 @@ const show = (over: Partial<Parameters<typeof PlanSheet>[0]> = {}) =>
       {...over}
     />,
   );
+const zone = (name: RegExp) => screen.getByRole('button', { name });
+const isOpen = (name: RegExp) => zone(name).getAttribute('aria-expanded');
 
 describe('PlanSheet', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-  afterEach(() => {
-    cleanup();
-  });
+  afterEach(cleanup);
 
-  it('opens on now, answers for another hour, and comes back', () => {
+  it('opens on the zone the air is in, and on another when tapped', () => {
     show();
-    const hours = screen.getByRole('slider');
-    expect(hours.getAttribute('aria-valuetext')).toMatch(/^Now, AQI 120\./);
-    expect(screen.getByText('Optional')).toBeTruthy();
-    fireEvent.keyDown(hours, { key: 'End' });
-    expect(hours.getAttribute('aria-valuetext')).toMatch(/AQI 180\./);
-    expect(hours.getAttribute('aria-valuetext')).toMatch(/Wear one outside/);
-    fireEvent.click(screen.getByRole('button', { name: 'Back to now' }));
-    expect(hours.getAttribute('aria-valuetext')).toMatch(/^Now/);
+    expect(isOpen(/^Easy walks, until 4.*Now, AQI 120/i)).toBe('true');
+    expect(isOpen(/^Walks and runs, not today/)).toBe('false');
+    fireEvent.click(zone(/^Stay in, from 4/));
+    expect(isOpen(/^Stay in/)).toBe('true');
+    expect(isOpen(/^Easy walks/)).toBe('false');
   });
 
-  it('opens on the hour of the line that was tapped', () => {
+  it('opens on the line that was tapped, and never sells a mask against ozone', () => {
     show({ startHour: 16 });
-    expect(screen.getByRole('slider').getAttribute('aria-valuenow')).toBe('10');
+    expect(isOpen(/^Stay in/)).toBe('true');
+    expect(zone(/^Stay in/).textContent).toMatch(/mask won’t stop ozone/);
+    expect(zone(/^Stay in/).textContent).not.toMatch(/N95/);
   });
 
-  it('keeps the choice of who it is for', () => {
+  it('advises most people and sensitive people together', () => {
     show();
-    fireEvent.click(screen.getByRole('radio', { name: 'Sensitive' }));
-    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(
-      /N95 mask: Wear one/,
-    );
-    cleanup();
-    show();
-    expect(
-      screen
-        .getByRole('radio', { name: 'Sensitive' })
-        .getAttribute('aria-checked'),
-    ).toBe('true');
+    const text = zone(/^Easy walks/).textContent;
+    expect(text).toMatch(/Most people/);
+    expect(text).toMatch(/Sensitive people/);
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
-  it('gives limits, not times, when the station and the forecast disagree', () => {
+  it('says how far, not when, if the station and the forecast disagree', () => {
     show({ quiet: true, aqi: 260, startHour: 16 });
-    expect(screen.getByText('Better to stay in')).toBeTruthy();
-    const scale = screen.getByRole('slider');
-    expect(scale.getAttribute('aria-valuetext')).toBe(
-      'Now, AQI 260. Walk: Skip above 150. Run: Skip above 100. Windows: Shut above 100. N95 mask: Wear above 150',
-    );
-    expect(document.body.textContent).not.toMatch(/\d\s?[ap]m/i);
-    fireEvent.keyDown(scale, { key: 'Home' });
-    expect(scale.getAttribute('aria-valuetext')).toMatch(
-      /AQI 10\. Walk: Good up to 100/,
-    );
+    expect(screen.getByText('110 points above an easy walk')).toBeTruthy();
+    expect(isOpen(/^Stay in, above 150/)).toBe('true');
+    expect(document.body.textContent).not.toMatch(/\d\s?[ap]m\b/i);
   });
 });

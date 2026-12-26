@@ -1,89 +1,56 @@
-/** Behind a line of the day: what to do and when. Four ribbons share one day; drag across them to ask about any hour. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+/** Behind a line of the day: one large AQI scale. The air stands on it where it is now, the zone asked about is open with its advice for everyone, and the others say when the day gets there. */
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '../../../i18n/useI18n';
-import { readStorage, writeStorage } from '../../../lib/storage';
 import { Overlay, Tray } from '../../chrome/Tray';
-import { Segmented, SwapText } from '../../chrome/Ui';
 import { useCopy } from '../../copy';
 import { hourLabel } from '../../helpers';
-import { COLORS, SP, TYPE, bodyStyle, displayStyle } from '../../theme';
 import {
-  ACTS,
-  actHours,
-  actLimits,
-  aqiScale,
-  stepOf,
-  AQI_STEP,
-  headlineOf,
-  maskIsUseless,
-  spellAt,
-  type Act,
-  type Headline,
-  type Spell,
-} from './outdoors';
-import { guideLevel } from '../sections/guide';
+  AQI_STRIP,
+  COLORS,
+  EASE,
+  SP,
+  TYPE,
+  bodyStyle,
+  displayStyle,
+} from '../../theme';
+import { DAY_COPY } from './copy';
 import type { DayPlan } from './plan';
 import { PLAN_COPY, type PlanKey } from './planCopy';
-import { AIR_H, AirLine, airY, RIBBON_H, Ribbon } from './Ribbon';
+import { spanText } from './words';
+import {
+  ZONE_TOPS,
+  heightIn,
+  hourZone,
+  zoneCause,
+  zoneOf,
+  zoneSpans,
+  type Span,
+  type Zone,
+} from './zones';
 
-const KEY = 'vayu.sensitive';
-const NAME_W = 126;
-const ROW_H = 58;
-const AIR_ROW = 72;
-/** Room for the switch, the air, four rows and the notes. */
-const SHEET_H = 580;
-const TITLE: Record<Headline['kind'], [PlanKey, PlanKey]> = {
-  before: ['before', 'tBefore'],
-  wait: ['wait', 'tWait'],
-  cleaner: ['cleaner', 'tCleaner'],
-  good: ['good', 'tGood'],
-  gentle: ['gentle', 'tGentle'],
-  stay: ['stay', 'tStay'],
+const CALM = 'cubic-bezier(0.4,0,0.1,1)';
+const SCALE_W = 76;
+const SHUT_H = 66;
+const OPEN_H = 206;
+const SHEET_H = 612;
+/** Colours where two zones meet, so the scale runs on without a seam. */
+const SEAMS = ['#A9D070', '#F0BB50', '#EF8450'] as const;
+const FILL: Record<Zone, string> = {
+  0: `linear-gradient(to top, ${AQI_STRIP[0]} 30%, ${SEAMS[0]})`,
+  1: `linear-gradient(to top, ${SEAMS[0]}, ${AQI_STRIP[1]} 50%, ${SEAMS[1]})`,
+  2: `linear-gradient(to top, ${SEAMS[1]}, ${AQI_STRIP[2]} 50%, ${SEAMS[2]})`,
+  3: `linear-gradient(to top, ${SEAMS[2]}, ${AQI_STRIP[3]} 28%, ${AQI_STRIP[4]} 72%, #8A4392)`,
 };
-
-function answerKey(
-  act: Act,
-  { amount, end, always }: Spell,
-  o: { ozone: boolean; airOut: boolean; tomorrow: boolean },
-): PlanKey {
-  const until = end != null;
-  if (act === 'windows')
-    return amount
-      ? until
-        ? 'openUntil'
-        : 'open'
-      : until
-        ? 'shutUntil'
-        : o.airOut
-          ? 'airOut'
-          : 'shut';
-  if (act === 'mask')
-    return amount === 2
-      ? until
-        ? 'wearUntil'
-        : 'wear'
-      : amount === 1
-        ? 'optional'
-        : o.ozone
-          ? 'ozone'
-          : 'noMask';
-  if (!amount && always) return o.tomorrow ? 'notTomorrow' : 'notToday';
-  return `out${amount}${until ? 'Until' : ''}`;
-}
-
-/** The answer against the AQI: what to do at this number, and the number it changes at. */
-function limitKey(act: Act, amount: Spell['amount']): PlanKey {
-  if (act === 'windows') return amount ? 'openTo' : 'shutOver';
-  if (act === 'mask')
-    return amount === 2 ? 'wearOver' : amount ? 'optional' : 'noMask';
-  return amount ? `out${amount}To` : 'out0Over';
-}
+/** Lies over the zones that are not open. */
+const VEIL = 'rgba(248,249,252,0.62)';
+const ORDER: Zone[] = [3, 2, 1, 0];
 
 export interface PlanSheetProps {
   open: boolean;
   onClose: () => void;
   plan: DayPlan;
-  /** The station and the forecast disagree: ribbons run over the AQI, not over hours. */
+  /** The station and the forecast disagree: say how far, never when. */
   quiet: boolean;
   /** The number on screen for now. */
   aqi: number | null;
@@ -95,349 +62,287 @@ export interface PlanSheetProps {
 }
 
 export function PlanSheet(props: PlanSheetProps) {
-  const { open, onClose, plan, quiet, nowHour } = props;
+  const { open, onClose, plan, quiet, aqi, nowHour } = props;
   const { lang } = useI18n();
   const t = useCopy(PLAN_COPY);
-  const nowAt = plan.tomorrow
-    ? -1
-    : plan.hours.findIndex((h) => h.hour === nowHour);
-  const from = Math.max(0, nowAt);
-  const head = quiet ? null : headlineOf(actHours(plan, false).walk, from);
-  const level = guideLevel(props.aqi);
-  const kind: Headline['kind'] =
-    head?.kind ??
-    (level === 'ok' ? 'good' : level === 'caution' ? 'gentle' : 'stay');
-  const title = t(
-    TITLE[kind][plan.tomorrow && !quiet ? 1 : 0],
-    head && 'at' in head
-      ? { time: hourLabel(plan.hours[head.at].hour, lang) }
-      : undefined,
-  );
+  const tomorrow = plan.tomorrow && !quiet;
+  const start = plan.tomorrow
+    ? 0
+    : Math.max(
+        0,
+        plan.hours.findIndex((h) => h.hour === nowHour),
+      );
+  const zone = quiet && aqi != null ? zoneOf(aqi) : hourZone(plan, start);
+
+  const title = () => {
+    if (quiet) {
+      if (aqi == null || zone < 2) return t('good');
+      const n = Math.round(aqi) - ZONE_TOPS[zone === 3 ? 2 : 1];
+      return t(zone === 3 ? 'overWalk' : 'overRun', { n });
+    }
+    // The two green zones ask for the same thing.
+    const rank = (i: number) => Math.max(1, hourZone(plan, i));
+    const turn = plan.hours.findIndex(
+      (_, i) => i > start && rank(i) !== rank(start),
+    );
+    const time = turn < 0 ? '' : hourLabel(plan.hours[turn].hour, lang);
+    if (turn >= 0 && rank(turn) > rank(start))
+      return t(tomorrow ? 'tBefore' : 'before', { time });
+    if (turn >= 0 && zone === 3)
+      return t(tomorrow ? 'tWait' : 'wait', { time });
+    const flat = (
+      tomorrow ? ['tGood', 'tGentle', 'tStay'] : ['good', 'gentle', 'stay']
+    ) as PlanKey[];
+    return t(flat[Math.max(1, zone) - 1]);
+  };
+
   return (
     <Overlay>
-      <Tray
-        open={open}
-        onClose={onClose}
-        title={title}
-        height={quiet ? SHEET_H + 20 : SHEET_H}
-      >
-        <PlanBody {...props} nowAt={nowAt} />
+      <Tray open={open} onClose={onClose} title={title()} height={SHEET_H}>
+        <Zones {...props} start={start} zone={zone} />
       </Tray>
     </Overlay>
   );
 }
 
-/** Mounted each time the sheet opens, so it always starts on the hour that was asked about. */
-function PlanBody({
+/** Mounted each time the sheet opens, so it always starts on what was asked about. */
+function Zones({
   plan,
   quiet,
   aqi,
   startHour,
   airOut,
-  nowAt,
-}: PlanSheetProps & { nowAt: number }) {
+  start,
+  zone,
+}: PlanSheetProps & { start: number; zone: Zone }) {
   const { lang } = useI18n();
   const t = useCopy(PLAN_COPY);
-  const label = (i: number) => hourLabel(plan.hours[i].hour, lang);
-  const air: (number | null)[] = quiet
-    ? aqiScale(aqi)
-    : plan.hours.map((h) => h.aqi);
-  const count = air.length;
-  const last = count - 1;
-  // Where the number on screen stands: an hour of the day, or a step of the scale.
-  const home = quiet ? stepOf(aqi ?? 0, count) : nowAt;
-  const [sensitive, setSensitive] = useState(
-    () => readStorage<boolean>(KEY, false) === true,
-  );
-  const [at, setAt] = useState(() => {
+  const d = useCopy(DAY_COPY);
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState<Zone>(() => {
     const i = quiet ? -1 : plan.hours.findIndex((h) => h.hour === startHour);
-    return Math.min(last, i >= 0 ? i : Math.max(0, home));
+    return i < 0 ? zone : hourZone(plan, i);
   });
-  const area = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(210);
-  useLayoutEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    const read = () => {
-      if (el.clientWidth) setWidth(el.clientWidth);
-    };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // "4 pm" never breaks across lines.
+  const label = (h: number) => hourLabel(h % 24, lang).replace(/\s/g, '\u00a0');
+  const spans = quiet ? null : zoneSpans(plan, start);
+  const here = !quiet && plan.tomorrow ? null : aqi;
 
-  // A sideways drag belongs to the hours. Without this the sheet takes it as soon as the finger drifts down.
-  useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    let from: { x: number; y: number } | null = null;
-    let mine = false;
-    const start = (e: TouchEvent) => {
-      const p = e.touches[0];
-      from = p ? { x: p.clientX, y: p.clientY } : null;
-      mine = false;
-    };
-    const move = (e: TouchEvent) => {
-      const p = e.touches[0];
-      if (!from || !p) return;
-      const dx = Math.abs(p.clientX - from.x);
-      const dy = Math.abs(p.clientY - from.y);
-      if (!mine && dx > dy && dx > 3) mine = true;
-      if (mine) e.stopPropagation();
-    };
-    el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchmove', move, { passive: true });
-    return () => {
-      el.removeEventListener('touchstart', start);
-      el.removeEventListener('touchmove', move);
-    };
-  }, []);
-
-  // Half an hour in, where the line for now stands.
-  const past = quiet || nowAt < 0 ? 0 : nowAt + 0.5;
-  const isNow = at === home;
-  const amounts = quiet
-    ? actLimits(aqiScale(aqi), sensitive)
-    : actHours(plan, sensitive);
-  const here = air[at];
-  const value = isNow ? aqi : here;
-  const answer = (act: Act) => {
-    const spell = spellAt(amounts[act], at);
-    if (quiet) {
-      const key = limitKey(act, spell.amount);
-      const n = key.endsWith('Over')
-        ? amounts[act].indexOf(spell.amount)
-        : (spell.end ?? count);
-      return t(key, { n: n * AQI_STEP });
-    }
-    return t(
-      answerKey(act, spell, {
-        ozone: maskIsUseless(plan, at),
-        airOut: isNow && !!airOut,
-        tomorrow: plan.tomorrow,
-      }),
-      {
-        time: spell.end != null ? label(spell.end) : (airOut ?? ''),
-      },
-    );
+  const spanOf = (s: Span) => {
+    if (s.begun && s.last)
+      return t(plan.tomorrow || start === 0 ? 'allDay' : 'rest');
+    if (s.begun) return t('until', { time: label(s.to) });
+    if (s.last) return t('from', { time: label(s.from) });
+    return t('span', { span: spanText(s.from, s.to, label, d) });
   };
-  const when = isNow ? t('now') : quiet ? t('at') : label(at);
-  const ticks = quiet
-    ? [0, 1, 2].map((k) => ({
-        at: (k * count) / 3,
-        text: `${k ? '' : 'AQI '}${Math.round((k * count * AQI_STEP) / 3)}`,
-      }))
-    : plan.hours.flatMap((h, i) =>
-        [6, 12, 18].includes(h.hour) ? [{ at: i, text: label(i) }] : [],
-      );
-  const small = { ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 };
-  const pick = (clientX: number) => {
-    const b = area.current?.getBoundingClientRect();
-    if (!b?.width) return;
-    const i = Math.floor(((clientX - b.left) / b.width) * count);
-    setAt(Math.max(0, Math.min(last, i)));
+  const when = (z: Zone) => {
+    if (!spans)
+      return z === 3
+        ? t('above', { n: ZONE_TOPS[2] })
+        : t('upTo', { n: ZONE_TOPS[z] });
+    // The first time is the one to plan with.
+    const first = spans[z][0];
+    return first
+      ? spanOf(first)
+      : t(plan.tomorrow ? 'notTomorrow' : 'notToday');
   };
+  const advice = (z: Zone): [string, string] => {
+    // The station that leads measures particles.
+    const ozone = !quiet && zoneCause(plan, z, start) === 'ozone';
+    const most = t(z === 3 && ozone ? 'most3Ozone' : `most${z}`);
+    const air =
+      z > 1 && z === zone && airOut && !quiet && !plan.tomorrow
+        ? ` ${t('airOut', { time: airOut })}`
+        : '';
+    return [most + air, t(z === 2 && ozone ? 'sens2Ozone' : `sens${z}`)];
+  };
+  const body = { ...bodyStyle(lang, 16), margin: 0, lineHeight: 1.35 };
+  const move = reduce ? undefined : `height 620ms ${CALM}`;
 
   return (
     <div>
-      <Segmented
-        id="plan-who"
-        label={t('who')}
-        value={sensitive ? 'sensitive' : 'most'}
-        options={[
-          { value: 'most', label: t('most') },
-          { value: 'sensitive', label: t('sensitive') },
-        ]}
-        onChange={(v) => {
-          setSensitive(v === 'sensitive');
-          writeStorage(KEY, v === 'sensitive');
-        }}
-      />
       <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `${NAME_W}px minmax(0, 1fr)`,
-          columnGap: SP.md,
-          marginTop: SP.lg,
-        }}
+        role="group"
+        aria-label={t('aria')}
+        style={{ position: 'relative', marginTop: SP.xs }}
       >
-        <div>
-          <div
-            style={{
-              ...displayStyle(lang, 24),
-              height: AIR_ROW,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              lineHeight: 1.2,
-              fontVariantNumeric: 'tabular-nums',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <span>{when}</span>
-            <span style={{ color: COLORS.ink3 }}>AQI {value ?? '–'}</span>
-          </div>
-          <dl style={{ margin: 0 }}>
-            {ACTS.map((act) => {
-              const text = answer(act);
-              return (
-                <div
-                  key={act}
-                  style={{
-                    height: ROW_H,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <dt
-                    style={{
-                      ...bodyStyle(lang, 16),
-                      fontWeight: 600,
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {t(act)}
-                  </dt>
-                  <dd
-                    style={{
-                      ...bodyStyle(lang, 14),
-                      margin: 0,
-                      lineHeight: 1.25,
-                      color: COLORS.ink2,
-                    }}
-                  >
-                    <SwapText id={text}>{text}</SwapText>
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          {!isNow && home >= 0 && (
-            <button
-              type="button"
-              className="app-focus"
-              onClick={() => setAt(home)}
-              style={{
-                ...bodyStyle(lang, 14),
-                minHeight: 44,
-                margin: '-12px -8px',
-                padding: '0 8px',
-                border: 'none',
-                borderRadius: 12,
-                background: 'transparent',
-                color: COLORS.accent,
-                cursor: 'pointer',
-                touchAction: 'manipulation',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              {t('backToNow')}
-            </button>
-          )}
-        </div>
-        <div>
-          <div
-            ref={area}
-            role="slider"
-            tabIndex={0}
-            className="app-focus"
-            aria-label={t(quiet ? 'ariaAqi' : 'aria')}
-            aria-valuemin={0}
-            aria-valuemax={last}
-            aria-valuenow={at}
-            aria-valuetext={`${when}, AQI ${value ?? '–'}. ${ACTS.map((a) => `${t(a)}: ${answer(a)}`).join('. ')}`}
-            onPointerDown={(e) => pick(e.clientX)}
-            onPointerMove={(e) => {
-              if (e.buttons) pick(e.clientX);
-            }}
-            onKeyDown={(e) => {
-              const to = {
-                ArrowRight: at + 1,
-                ArrowUp: at + 1,
-                ArrowLeft: at - 1,
-                ArrowDown: at - 1,
-                Home: 0,
-                End: last,
-              }[e.key];
-              if (to == null) return;
-              e.preventDefault();
-              setAt(Math.max(0, Math.min(last, to)));
-            }}
-            style={{
-              position: 'relative',
-              borderRadius: 12,
-              cursor: 'ew-resize',
-              touchAction: 'pan-y',
-              userSelect: 'none',
-              WebkitUserSelect: 'none',
-              WebkitTouchCallout: 'none',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top:
-                  (AIR_ROW - AIR_H) / 2 +
-                  (here == null ? AIR_H : airY(air)(here)),
-                bottom: 0,
-                left: -1,
-                width: 2,
-                borderRadius: 2,
-                background: COLORS.ink,
-                transform: `translateX(${((at + 0.5) / count) * width}px)`,
-                transition: 'transform 140ms cubic-bezier(0.23,1,0.32,1)',
-                pointerEvents: 'none',
-              }}
-            />
+        {ORDER.map((z) => {
+          const on = z === open;
+          const [most, sensitive] = advice(z);
+          const absent = !!spans && !spans[z].length;
+          return (
             <div
+              key={z}
               style={{
-                position: 'relative',
-                padding: `${(AIR_ROW - AIR_H) / 2}px 0`,
+                display: 'grid',
+                gridTemplateColumns: `${SCALE_W}px minmax(0, 1fr)`,
+                columnGap: SP.lg + 2,
+                height: on ? OPEN_H : SHUT_H,
+                transition: move,
               }}
             >
-              <AirLine values={air} width={width} past={past} at={at} />
-            </div>
-            {ACTS.map((act, i) => (
               <div
-                key={act}
-                style={{ padding: `${(ROW_H - RIBBON_H) / 2}px 0` }}
-              >
-                <Ribbon
-                  amounts={amounts[act]}
-                  wear={act === 'mask'}
-                  width={width}
-                  past={past}
-                  delay={i * 0.07}
-                />
-              </div>
-            ))}
-          </div>
-          <div
-            aria-hidden="true"
-            style={{ ...small, position: 'relative', height: 20 }}
-          >
-            {ticks.map((k) => (
-              <span
-                key={k.text}
+                aria-hidden="true"
                 style={{
-                  position: 'absolute',
-                  left: (k.at / count) * width,
-                  whiteSpace: 'nowrap',
+                  position: 'relative',
+                  background: FILL[z],
+                  borderRadius:
+                    z === 3 ? '30px 30px 0 0' : z === 0 ? '0 0 30px 30px' : 0,
                 }}
               >
-                {k.text}
-              </span>
-            ))}
-          </div>
-        </div>
+                {/* The other zones step back, and the open one fades into them. */}
+                <span
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 'inherit',
+                    background:
+                      Math.abs(z - open) > 1
+                        ? VEIL
+                        : `linear-gradient(to ${z > open ? 'top' : 'bottom'}, rgba(248,249,252,0), ${VEIL} 60%)`,
+                    opacity: on ? 0 : 1,
+                    transition: reduce ? undefined : `opacity 500ms ${CALM}`,
+                  }}
+                />
+                {z > 0 && (
+                  <span
+                    style={{
+                      ...bodyStyle(lang, 14),
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: -10,
+                      zIndex: 1,
+                      lineHeight: '20px',
+                      textAlign: 'center',
+                      fontWeight: 600,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {ZONE_TOPS[z - 1]}
+                  </span>
+                )}
+                {here != null && zoneOf(here) === z && (
+                  <motion.span
+                    initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.4, delay: 0.2, ease: EASE }}
+                    style={{
+                      ...displayStyle(lang, 24),
+                      position: 'absolute',
+                      zIndex: 2,
+                      left: -6,
+                      right: -6,
+                      // Kept clear of the numbers where zones meet.
+                      bottom: `calc(14px + ${heightIn(here)} * (100% - 72px))`,
+                      height: 44,
+                      display: 'grid',
+                      placeItems: 'center',
+                      borderRadius: 22,
+                      background: '#fff',
+                      boxShadow: '0 6px 18px -6px rgba(16,22,43,0.34)',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {Math.round(here)}
+                  </motion.span>
+                )}
+              </div>
+              <button
+                type="button"
+                className="app-focus"
+                aria-expanded={on}
+                aria-label={`${t(`zone${z}`)}, ${when(z)}.${here != null && zoneOf(here) === z ? ` ${t('nowAt', { n: Math.round(here) })}.` : ''}`}
+                onClick={() => setOpen(z)}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  minWidth: 0,
+                  padding: 0,
+                  overflow: 'hidden',
+                  border: 'none',
+                  borderRadius: 12,
+                  background: 'transparent',
+                  color: COLORS.ink,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  touchAction: 'manipulation',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                <span
+                  style={{
+                    ...displayStyle(lang, 26),
+                    display: 'block',
+                    lineHeight: 1.2,
+                    transformOrigin: 'left center',
+                    transform: on ? undefined : 'scale(0.74)',
+                    width: on ? '100%' : '135%',
+                    color: on ? COLORS.ink : absent ? COLORS.ink3 : COLORS.ink2,
+                    transition: reduce
+                      ? undefined
+                      : `transform 620ms ${CALM}, color 400ms ${CALM}`,
+                  }}
+                >
+                  {t(`zone${z}`)}{' '}
+                  <span
+                    style={{ color: COLORS.ink3, fontWeight: on ? 600 : 500 }}
+                  >
+                    {when(z)}
+                  </span>
+                </span>
+                <span
+                  style={{
+                    display: 'grid',
+                    gridTemplateRows: on ? '1fr' : '0fr',
+                    opacity: on ? 1 : 0,
+                    visibility: on ? 'visible' : 'hidden',
+                    transition: reduce
+                      ? undefined
+                      : `grid-template-rows 620ms ${CALM}, opacity 420ms ${CALM} ${on ? '120ms' : '0ms'}, visibility 420ms`,
+                  }}
+                >
+                  <span style={{ minHeight: 0, overflow: 'hidden' }}>
+                    {(
+                      [
+                        ['most', most],
+                        ['sensitive', sensitive],
+                      ] as const
+                    ).map(([who, text]) => (
+                      <span
+                        key={who}
+                        style={{ ...body, display: 'block', paddingTop: SP.md }}
+                      >
+                        <span style={{ display: 'block', color: COLORS.ink3 }}>
+                          {t(who)}
+                        </span>
+                        <span
+                          style={{
+                            display: 'block',
+                            fontWeight: 500,
+                            textWrap: 'pretty',
+                          }}
+                        >
+                          {text}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </button>
+            </div>
+          );
+        })}
       </div>
-      <p style={{ ...small, margin: `${SP.lg}px 0 0` }}>
-        {sensitive ? `${t('sensitiveWho')} ` : ''}
-        {t(quiet ? 'legendNow' : 'legend')}
+      <p
+        style={{
+          ...bodyStyle(lang, TYPE.caption),
+          color: COLORS.ink2,
+          margin: `${SP.page}px 0 0`,
+        }}
+      >
+        {t('who')} {t(quiet ? 'noTimes' : 'times')}
       </p>
     </div>
   );

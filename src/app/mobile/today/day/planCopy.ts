@@ -1,13 +1,13 @@
-/** Words for the plan sheet. Answers are short enough for the narrow column beside the ribbons. */
+/** Words for the plan sheet: a zone's name, when the day is in it, and what it means for most people and for sensitive people. */
 import type { CopyTable } from '../../copy';
 
 const T = {
+  /* The one thing to plan around. */
   before: { en: 'Get outside before {time}', hi: '{time} से पहले बाहर हो आएँ' },
   wait: {
     en: 'Wait until {time} to go out',
     hi: 'बाहर जाने के लिए {time} तक रुकें',
   },
-  cleaner: { en: 'Better outside from {time}', hi: '{time} से बाहर बेहतर' },
   good: { en: 'Good to be outside', hi: 'बाहर रहने के लिए अच्छा' },
   gentle: { en: 'Keep it gentle outside', hi: 'बाहर आराम से रहें' },
   stay: { en: 'Better to stay in', hi: 'घर पर रहना बेहतर' },
@@ -16,67 +16,88 @@ const T = {
     hi: 'कल {time} से पहले बाहर हो आएँ',
   },
   tWait: { en: 'Tomorrow, wait until {time}', hi: 'कल {time} तक रुकें' },
-  tCleaner: { en: 'Tomorrow is better from {time}', hi: 'कल {time} से बेहतर' },
   tGood: { en: 'Good to be out tomorrow', hi: 'कल बाहर रहने के लिए अच्छा' },
   tGentle: { en: 'Keep it gentle tomorrow', hi: 'कल बाहर आराम से रहें' },
   tStay: { en: 'Better to stay in tomorrow', hi: 'कल घर पर रहना बेहतर' },
+  overWalk: {
+    en: '{n} points above an easy walk',
+    hi: 'हल्के टहलने की सीमा से {n} ऊपर',
+  },
+  overRun: {
+    en: '{n} points above a good run',
+    hi: 'दौड़ने की सीमा से {n} ऊपर',
+  },
 
-  who: { en: 'Who is this for?', hi: 'यह किसके लिए है?' },
+  zone0: { en: 'Clean air', hi: 'साफ़ हवा' },
+  zone1: { en: 'Walks and runs', hi: 'टहलें और दौड़ें' },
+  zone2: { en: 'Easy walks', hi: 'हल्का टहलना' },
+  zone3: { en: 'Stay in', hi: 'घर पर रहें' },
+
+  /* When, or how far. */
+  until: { en: 'until {time}', hi: '{time} तक' },
+  from: { en: 'from {time}', hi: '{time} से' },
+  allDay: { en: 'all day', hi: 'पूरे दिन' },
+  rest: { en: 'for the rest of today', hi: 'आज बाकी दिन' },
+  span: { en: '{span}', hi: '{span} तक' },
+  notToday: { en: 'not today', hi: 'आज नहीं' },
+  notTomorrow: { en: 'not tomorrow', hi: 'कल नहीं' },
+  upTo: { en: 'up to {n}', hi: '{n} तक' },
+  above: { en: 'above {n}', hi: '{n} से ऊपर' },
+
   most: { en: 'Most people', hi: 'ज़्यादातर लोग' },
-  sensitive: { en: 'Sensitive', hi: 'संवेदनशील' },
-  sensitiveWho: {
-    en: 'For children, older adults, and asthma or heart conditions.',
-    hi: 'बच्चों, बुज़ुर्गों और अस्थमा या दिल के मरीज़ों के लिए।',
+  sensitive: { en: 'Sensitive people', hi: 'संवेदनशील लोग' },
+  most0: {
+    en: 'Open the windows and head out.',
+    hi: 'खिड़कियाँ खोलें और बाहर निकलें।',
   },
-
-  now: { en: 'Now', hi: 'अभी' },
-  at: { en: 'If it were', hi: 'अगर हो' },
-  backToNow: { en: 'Back to now', hi: 'अभी पर लौटें' },
-  aria: { en: 'Hour of the day', hi: 'दिन का घंटा' },
-
-  walk: { en: 'Walk', hi: 'टहलना' },
-  run: { en: 'Run', hi: 'दौड़ना' },
-  windows: { en: 'Windows', hi: 'खिड़कियाँ' },
-  mask: { en: 'N95 mask', hi: 'N95 मास्क' },
-
-  out2: { en: 'Good', hi: 'अच्छा' },
-  out2Until: { en: 'Good until {time}', hi: '{time} तक अच्छा' },
-  out1: { en: 'Take it easy', hi: 'आराम से' },
-  out1Until: { en: 'Easy until {time}', hi: '{time} तक आराम से' },
-  out0: { en: 'Skip it', hi: 'रहने दें' },
-  out0Until: { en: 'Wait until {time}', hi: '{time} तक रुकें' },
-  notToday: { en: 'Not today', hi: 'आज नहीं' },
-  notTomorrow: { en: 'Not tomorrow', hi: 'कल नहीं' },
-  open: { en: 'Open', hi: 'खुली रखें' },
-  openUntil: { en: 'Open until {time}', hi: '{time} तक खुली' },
-  shut: { en: 'Keep shut', hi: 'बंद रखें' },
-  shutUntil: { en: 'Shut until {time}', hi: '{time} तक बंद' },
+  sens0: { en: 'Just as good for you.', hi: 'आपके लिए भी उतना ही अच्छा।' },
+  most1: {
+    en: 'Open the windows and head out.',
+    hi: 'खिड़कियाँ खोलें और बाहर निकलें।',
+  },
+  sens1: { en: 'Go easy on long runs.', hi: 'लंबी दौड़ में ज़ोर न लगाएँ।' },
+  most2: {
+    en: 'Keep windows shut and skip the run.',
+    hi: 'खिड़कियाँ बंद रखें, दौड़ें नहीं।',
+  },
+  sens2: {
+    en: 'Keep it short, and wear an N95.',
+    hi: 'थोड़ी देर ही रहें, N95 पहनें।',
+  },
+  sens2Ozone: {
+    en: 'Keep it short. A mask won’t stop ozone.',
+    hi: 'थोड़ी देर ही रहें। मास्क ओज़ोन नहीं रोकता।',
+  },
+  most3: {
+    en: 'Keep windows shut. Wear an N95 if you go out.',
+    hi: 'खिड़कियाँ बंद रखें। बाहर जाएँ तो N95 पहनें।',
+  },
+  most3Ozone: {
+    en: 'Keep windows shut. A mask won’t stop ozone.',
+    hi: 'खिड़कियाँ बंद रखें। मास्क ओज़ोन नहीं रोकता।',
+  },
+  sens3: {
+    en: 'Go out only if you must.',
+    hi: 'बहुत ज़रूरी हो तभी बाहर जाएँ।',
+  },
   airOut: {
-    en: 'Shut, but air out near {time}',
-    hi: 'बंद, {time} के आसपास थोड़ी देर खोलें',
+    en: 'Air the room near {time}.',
+    hi: '{time} के आसपास थोड़ी देर हवा आने दें।',
   },
-  wear: { en: 'Wear one outside', hi: 'बाहर पहनें' },
-  wearUntil: { en: 'Wear until {time}', hi: '{time} तक पहनें' },
-  optional: { en: 'Optional', hi: 'चाहें तो पहनें' },
-  noMask: { en: 'Not needed', hi: 'ज़रूरी नहीं' },
-  ozone: { en: 'No help with ozone', hi: 'ओज़ोन नहीं रोकता' },
 
-  /* The same answers against the AQI instead of the clock. */
-  ariaAqi: { en: 'AQI', hi: 'AQI' },
-  out2To: { en: 'Good up to {n}', hi: '{n} तक अच्छा' },
-  out1To: { en: 'Easy up to {n}', hi: '{n} तक आराम से' },
-  out0Over: { en: 'Skip above {n}', hi: '{n} से ऊपर नहीं' },
-  openTo: { en: 'Open up to {n}', hi: '{n} तक खुली' },
-  shutOver: { en: 'Shut above {n}', hi: '{n} से ऊपर बंद' },
-  wearOver: { en: 'Wear above {n}', hi: '{n} से ऊपर पहनें' },
-
-  legend: {
-    en: 'Wide means go ahead, a thread means skip it. From the forecast; general guidance, not medical advice.',
-    hi: 'चौड़ी पट्टी यानी करें, पतली रेखा यानी न करें। पूर्वानुमान पर आधारित सामान्य सलाह, चिकित्सकीय नहीं।',
+  aria: { en: 'AQI scale', hi: 'AQI पैमाना' },
+  nowAt: { en: 'Now, AQI {n}', hi: 'अभी, AQI {n}' },
+  who: {
+    en: 'Sensitive: children, older adults, asthma or heart conditions. General guidance, not medical advice.',
+    hi: 'संवेदनशील: बच्चे, बुज़ुर्ग, अस्थमा या दिल के मरीज़। सामान्य सलाह, चिकित्सकीय नहीं।',
   },
-  legendNow: {
-    en: 'Each ribbon is wide at the AQI where it is fine. No times here, because the forecast and the station disagree. General guidance, not medical advice.',
-    hi: 'जिस AQI पर ठीक है, वहाँ पट्टी चौड़ी है। समय नहीं दिया, क्योंकि पूर्वानुमान और स्टेशन मेल नहीं खाते। सामान्य सलाह, चिकित्सकीय नहीं।',
+  times: {
+    en: 'Times come from the forecast.',
+    hi: 'समय पूर्वानुमान से हैं।',
+  },
+  noTimes: {
+    en: 'No times, as the forecast and the station disagree.',
+    hi: 'समय नहीं दिया, क्योंकि पूर्वानुमान और स्टेशन मेल नहीं खाते।',
   },
 } as const;
 
