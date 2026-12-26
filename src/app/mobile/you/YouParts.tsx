@@ -583,7 +583,8 @@ export function Block({
             justifyContent: 'space-between',
             gap: SP.md,
             minHeight: 24,
-            marginBottom: SP.sm,
+            padding: `0 ${SP.lg}px`,
+            marginBottom: SP.xs,
           }}
         >
           {label ? (

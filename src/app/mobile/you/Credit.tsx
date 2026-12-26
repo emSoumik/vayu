@@ -65,14 +65,13 @@ export function Credit() {
     <div
       style={{
         marginTop: SP.lg,
-        padding: `${SP.xl}px ${SP.lg}px 0`,
-        borderTop: `1px solid ${COLORS.hairline}`,
+        padding: `${SP.lg}px ${SP.lg}px 0`,
       }}
     >
       <h2
         style={{
           margin: 0,
-          ...bodyStyle(lang, 24),
+          ...bodyStyle(lang, 21),
           lineHeight: lang === 'en' ? 1.25 : 1.5,
           fontWeight: 600,
           letterSpacing: lang === 'en' ? '-0.02em' : 0,
@@ -84,7 +83,7 @@ export function Credit() {
       <p
         style={{
           margin: `${SP.sm}px 0 ${SP.lg}px`,
-          ...bodyStyle(lang, 18),
+          ...bodyStyle(lang, TYPE.bodyL),
           lineHeight: lang === 'en' ? 1.5 : 1.65,
           color: COLORS.ink2,
           textWrap: 'pretty',

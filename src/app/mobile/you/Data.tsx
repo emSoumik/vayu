@@ -75,7 +75,7 @@ export function AboutRow() {
   const [about, setAbout] = useState(false);
   return (
     <>
-      <Cell onClick={() => setAbout(true)}>
+      <Cell minHeight={60} onClick={() => setAbout(true)}>
         <RowText title={t('howMeasure')} caption={t('howSub')} />
         <Chevron />
       </Cell>

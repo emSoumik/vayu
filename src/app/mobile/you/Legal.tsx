@@ -235,15 +235,15 @@ export function LegalGroup({ i = 5 }: { i?: number }) {
     <>
       <Group i={i} label={t('moreTitle')}>
         <AboutRow />
-        <Cell onClick={() => setActive('privacy')}>
+        <Cell minHeight={60} onClick={() => setActive('privacy')}>
           <RowText title={t('privacyTitle')} caption={t('privacyCaption')} />
           <Chevron />
         </Cell>
-        <Cell onClick={() => setActive('terms')}>
+        <Cell minHeight={60} onClick={() => setActive('terms')}>
           <RowText title={t('termsTitle')} caption={t('termsCaption')} />
           <Chevron />
         </Cell>
-        <Cell onClick={() => setActive('sources')}>
+        <Cell minHeight={60} onClick={() => setActive('sources')}>
           <RowText title={t('sourcesTitle')} caption={t('sourcesCaption')} />
           <Chevron />
         </Cell>
