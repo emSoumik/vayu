@@ -1,4 +1,4 @@
-/** Today. One vertical scroll on the sky: place row, hour arc, the number, three pollutant tiles, then the sentence and a Hours / Advice / Pollutants panel on the ground. */
+/** Today. One vertical scroll on the sky: place row, hour arc, the number and its level, a paragraph that follows the day, the day as hour bars, then Cleanest, the chart and what is in the air. */
 import {
   Suspense,
   lazy,
@@ -34,16 +34,23 @@ import { Glass, GlassPill } from '../chrome/Glass';
 import { AqiScale, RollingNumber, ScreenScroll } from '../chrome/Ui';
 import { BandPill } from '../chrome/BandPill';
 import { HourDial } from './HourDial';
-import { HeadlineBlock } from './HeadlineBlock';
 import { PullRefresh } from './PullRefresh';
 import { aheadOf, composeHeadline } from './headline';
 import { TodayBottom } from './sections/TodaySections';
 import { FreshnessLine, FreshnessSheet, type Fresh } from './Freshness';
 import { StationCard } from './StationCard';
 import { stationLead } from './stationLead';
-import { OfficialFacts } from './OfficialFacts';
 import { STATION_COPY } from './stationText';
 import { useCopy } from '../copy';
+import { isBuiltInLang } from '../../i18n/catalog';
+import { DAY_COPY, PARA } from './day/copy';
+import { DayAhead } from './day/DayAhead';
+import { DayParagraph } from './day/DayParagraph';
+import { dayPlan } from './day/plan';
+import { useMinute } from './day/useMinute';
+import { useSettled } from './day/useSettled';
+import { paragraph, usefulLine } from './day/words';
+import { airOutAt, bestTimeOf } from './sections/bestWindow';
 import {
   DUR,
   EASE,
@@ -211,7 +218,7 @@ export function Today({
     Math.abs(loc.longitude - longitude) < 1e-6;
   const reading = sameSpot ? air.reading : null;
   // "Now" is the place's hour, not the device's (a Bengaluru phone looking at London).
-  const minuteKey = Math.floor(Date.now() / 60_000);
+  const minuteKey = useMinute(active);
   const nowHour = useMemo(
     () => localHour(minuteKey * 60_000, day.timeZone),
     [minuteKey, day.timeZone],
@@ -271,14 +278,17 @@ export function Today({
             distanceKm: station.distanceKm,
             measuredAt: station.measuredAt,
             leading: stationNow.aqi != null,
+            indiaAqi: station.indiaAqi,
           }
         : null,
+      pmNow: reading?.pollutants.find((p) => p.id === 'pm25')?.value ?? null,
     }),
     [
       kind,
       rd?.fetchedAt,
       rd?.modelledAt,
       reading?.source,
+      reading?.pollutants,
       area,
       name,
       s,
@@ -376,6 +386,73 @@ export function Today({
     ],
   );
 
+  // The day in stretches, from the same modelled series as Cleanest and the chart. A leading station is a 24-hour average, so its number never replaces the model's hour here.
+  const modelNow = stationNow.aqi == null ? nowAqi : null;
+  const plan = useMemo(
+    () =>
+      dayPlan({
+        series: activeSeries,
+        nowMs,
+        timeZone: day.timeZone,
+        nowAqi: modelNow,
+      }),
+    [activeSeries, nowMs, day.timeZone, modelNow],
+  );
+  const para = useCopy(PARA);
+  const dayCopy = useCopy(DAY_COPY);
+  const text = useMemo(() => {
+    if (!live && scrub == null) return null;
+    // The paragraph is written by hand in English and Hindi; a downloaded language keeps the headline its pack has native words for.
+    if (shown == null || !isBuiltInLang(lang))
+      return detail ? `*${lead}* ${detail}` : `*${lead}*`;
+    return paragraph({
+      plan: quiet ? null : plan,
+      aqi: shown,
+      nowAqi,
+      nowHour,
+      scrub,
+      place,
+      p: para,
+      d: dayCopy,
+      label: (h) => hourLabel(h, lang),
+    });
+  }, [
+    live,
+    scrub,
+    shown,
+    lang,
+    detail,
+    lead,
+    quiet,
+    plan,
+    nowAqi,
+    nowHour,
+    place,
+    para,
+    dayCopy,
+  ]);
+  // While a finger moves through the hours the words wait for it to rest.
+  const calmText = useSettled(text, scrub != null ? 160 : 0);
+  const useful =
+    kind !== 'modelled' || devAqi != null || !plan
+      ? null
+      : quiet && stationNow.aqi != null && reading?.aqi != null
+        ? dayCopy(
+            reading.aqi < stationNow.aqi ? 'forecastLower' : 'forecastHigher',
+          )
+        : usefulLine(plan, nowMs, dayCopy);
+  const airOut = useMemo(() => {
+    const best = bestTimeOf(
+      seriesState,
+      range === 'day' ? view : null,
+      new Date(nowMs),
+    );
+    const at = airOutAt(best);
+    return at != null && best.kind === 'window'
+      ? hourLabel(localHour(at, best.timeZone), lang)
+      : null;
+  }, [seriesState, range, view, nowMs, lang]);
+
   // The sky's text colours reach everything on it (the hero, the dial, the header and the pull indicator) through these variables.
   // Horizon paints the hour: the place's local time, or the hour being scrubbed.
   const scrubHour = scrub;
@@ -399,10 +476,9 @@ export function Today({
   } as CSSProperties;
 
   const st = useCopy(STATION_COPY);
-  // A leading station makes the number a 24-hour average: say so, with India's own figure and the model's PM2.5 for this hour.
+  // A leading station makes the number a 24-hour average: say so. India's own figure and the model's PM2.5 for this hour are in the sheet behind the line.
   const official =
     station && stationNow.aqi != null && devAqi == null ? station : null;
-  const pmNow = reading?.pollutants.find((p) => p.id === 'pm25')?.value ?? null;
   const hero = (
     <div
       style={{
@@ -562,42 +638,47 @@ export function Today({
         </div>
 
         <Block i={3} style={{ marginTop: SP.lg }}>
-          {official && (
-            <OfficialFacts
-              india={official.indiaAqi}
-              pmNow={pmNow}
-              hidden={scrub != null}
-              lang={lang}
-            />
-          )}
-          <HeadlineBlock
-            ready={!!reading}
-            lead={lead}
-            detail={detail}
+          <DayParagraph
+            text={calmText}
             lang={lang}
             loadingLabel={s('loading')}
-            resetKey={id}
+            scope={id}
           />
         </Block>
 
-        <Block i={4} style={{ marginTop: SP.xs }}>
-          {reading ? (
-            <FreshnessLine
-              fresh={fresh}
-              onOpen={() => setFreshOpen(true)}
-              refreshing={air.loading}
-              scrubHour={scrub}
-              nowHour={nowHour}
-              active={active}
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}
-            >
-              <Skel h={12} w={164} r={6} />
-            </div>
-          )}
+        <Block i={4} style={{ marginTop: SP.xl }}>
+          <DayAhead
+            loading={seriesState.status === 'loading'}
+            plan={plan}
+            quiet={quiet}
+            aqi={nowAqi}
+            nowHour={nowHour}
+            clock={hourIn(nowMs, day.timeZone)}
+            scrub={scrub}
+            playKey={`${id}:${plan?.hours[0].t ?? 0}`}
+            active={active && live}
+            airOut={airOut}
+          />
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            {reading ? (
+              <FreshnessLine
+                fresh={fresh}
+                onOpen={() => setFreshOpen(true)}
+                refreshing={air.loading}
+                scrubHour={scrub}
+                nowHour={nowHour}
+                active={active}
+                useful={useful}
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}
+              >
+                <Skel h={12} w={164} r={6} />
+              </div>
+            )}
+          </div>
           {station && stationNow.aqi == null && (
             <StationCard station={station} />
           )}

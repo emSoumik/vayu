@@ -85,9 +85,16 @@ export interface GuideListProps {
   guide: Guide | null;
   hue: Hue | null;
   airOut: string | null;
+  /** Ozone carries this number: a mask is no answer to it. */
+  ozone?: boolean;
 }
 
-export function GuideList({ guide, hue, airOut }: GuideListProps) {
+export function GuideList({
+  guide,
+  hue,
+  airOut,
+  ozone = false,
+}: GuideListProps) {
   const { lang, s } = useI18n();
   const t = useCopy(COPY);
   const dot = guide
@@ -145,8 +152,14 @@ export function GuideList({ guide, hue, airOut }: GuideListProps) {
       >
         {verdict(guide?.windows ?? null)}
       </Row>
-      <Row icon={<MaskIcon />} label={t('mask')}>
-        {verdict(guide?.mask ?? null)}
+      <Row
+        icon={<MaskIcon />}
+        label={t('mask')}
+        hint={ozone && guide?.mask !== 'none' ? t('maskOzone') : undefined}
+      >
+        {verdict(
+          ozone && guide?.mask === 'n95' ? 'optional' : (guide?.mask ?? null),
+        )}
       </Row>
       <Row
         icon={<Users {...icon} />}

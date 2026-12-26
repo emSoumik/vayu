@@ -1,9 +1,9 @@
-/** Today below the headline, one calm page: four pieces of advice to tap through, the pull line with the Today / 3 days switch and the chart drawn on the paper, what is in the air as particles you can sort, and a quiet "Trends and details" row. */
+/** Today below the day, one calm page: the pull line with the Today / 3 days switch and the chart drawn on the paper, what is in the air as particles you can sort, and a quiet "Trends and details" row. */
 import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { buildSeriesView, type SeriesRange } from '../../../lib/air/airSeries';
-import { HOUR_MS, localHour } from '../../../lib/air/time';
+import { HOUR_MS } from '../../../lib/air/time';
 import {
   PAGE_X,
   PRESS,
@@ -16,17 +16,12 @@ import {
 import { Card } from '../../chrome/Ui';
 import { SeriesChart } from '../../chart';
 import { Safe } from '../../chrome/Safe';
-import { hourLabel } from '../../helpers';
 import { useCopy } from '../../copy';
 import { AirField } from './AirField';
 import { ChartSlot, CHART_PLOT_H } from './ChartSlot';
 import { LEDGER_COPY } from './ledgerCopy';
 import { PullLine } from './PullLine';
 import { useBottomFixture } from './devFixture';
-import { airOutAt, bestTimeOf } from './bestWindow';
-import { COPY as C_COPY } from './guideCopy';
-import { guideFor } from './guide';
-import { ForYou } from './ForYou';
 import { UCOPY } from './forYouCopy';
 import { Segmented } from '../../chrome/Ui';
 import type { BottomProps } from './types';
@@ -63,7 +58,6 @@ export default function Bottom(props: BottomProps) {
   const p = useBottomFixture(props);
   const { lang } = p;
   const t = useCopy(UCOPY);
-  const c = useCopy(C_COPY);
   const a = useCopy(LEDGER_COPY);
   const hourKey = Math.floor(Date.now() / HOUR_MS);
 
@@ -78,39 +72,15 @@ export default function Bottom(props: BottomProps) {
   }, [p.view, series, hourKey]);
 
   const failed = series.status === 'error';
-  const guide = useMemo(() => guideFor(p.aqi), [p.aqi]);
-  const best = useMemo(
-    () => bestTimeOf(series, dayView, new Date()),
-    [series, dayView],
-  );
-  const airOut = useMemo(() => {
-    const airAt = airOutAt(best);
-    return airAt != null && best.kind === 'window'
-      ? hourLabel(localHour(airAt, best.timeZone), lang)
-      : null;
-  }, [best, lang]);
-  const guideLoading = p.aqi == null && p.loading;
-  const title =
-    p.scrubHour != null
-      ? c('forAt', { time: hourLabel(p.scrubHour, lang) })
-      : c('forNow');
 
   return (
     <section
       aria-label={t('today')}
       style={{ padding: `0 ${PAGE_X}px ${SP.xl}px` }}
     >
-      <ForYou
-        guide={guide}
-        hue={p.band?.hue ?? null}
-        loading={guideLoading}
-        title={title}
-        airOut={airOut}
-      />
-
       {!failed && (
         <>
-          <div style={{ marginTop: SP.xxl }}>
+          <div>
             <PullLine
               status={series.status}
               view={p.view ?? dayView}
@@ -133,7 +103,7 @@ export default function Bottom(props: BottomProps) {
           </div>
         </>
       )}
-      <div style={{ margin: `${failed ? SP.xl : SP.md}px -${PAGE_X}px 0` }}>
+      <div style={{ margin: `${failed ? 0 : SP.md}px -${PAGE_X}px 0` }}>
         <ChartSlot p={p} stats={false} height={CHART_PLOT_H} />
       </div>
 

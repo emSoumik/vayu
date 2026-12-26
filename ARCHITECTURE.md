@@ -101,7 +101,7 @@ src/app/
   data/                 navigation presets and profile metadata
   mobile/               PhoneStage, AppShell, theme.ts, pigments.ts, helpers
     chrome/             Dock, EdgeChrome, Sky, skyPalette, Tray, Ui, Glass, Toast, Safe
-    today/              Today screen, PlacePill, HourDial, HeadlineBlock, Freshness, sections/
+    today/              Today screen, PlacePill, HourDial, Freshness, day/ (paragraph, hour bars), sections/
     routes/             Routes screen, AirMap/AirMapGL, StreetCity (opening), RouteSheet, RoutePicks, StreetScene, Along, colors
     trends/             Trends screen, TrendParts, heroKey
     you/                You/Settings screen, Profile, Language, Places, HomeTheme, Legal

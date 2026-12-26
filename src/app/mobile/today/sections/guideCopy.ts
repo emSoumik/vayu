@@ -15,6 +15,10 @@ const TABLE = {
   },
   windows: { en: 'Open the windows', hi: 'खिड़कियाँ खोलना' },
   mask: { en: 'Wear a mask', hi: 'मास्क पहनना' },
+  maskOzone: {
+    en: 'Masks do not filter ozone',
+    hi: 'मास्क ओज़ोन को नहीं रोकता',
+  },
   sensitive: { en: 'Sensitive groups', hi: 'संवेदनशील लोग' },
   sensitiveWho: {
     en: 'Children, older adults, asthma',

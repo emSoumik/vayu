@@ -58,8 +58,8 @@ export const LEDGER_COPY: CopyTable<LedgerKey> = {
   },
   // Under the window when it barely beats a typical hour, or the hour right now.
   flat: {
-    en: 'Little difference through the day',
-    hi: 'दिन भर में ज़्यादा फ़र्क नहीं',
+    en: 'Only a little cleaner than other hours',
+    hi: 'बाकी घंटों से बस थोड़ी साफ़',
   },
   nearNow: {
     en: 'Only a little better than now',
