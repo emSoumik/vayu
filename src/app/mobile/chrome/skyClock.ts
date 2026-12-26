@@ -25,17 +25,21 @@ export function setSkyHour(h: number) {
   subs.forEach((f) => f());
 }
 
-export function useSkyHour(): number {
-  const h = useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => subs.delete(f);
-    },
-    () => hour,
-    () => hour,
-  );
-  return pinned ?? h;
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+
+/** Something the sky's hour decides (a text colour, whether it is night). Renders again only when the answer changes, not at every step of a gliding sky. */
+export function useAtSkyHour<T extends string | number | boolean>(
+  read: (hour: number) => T,
+): T {
+  const now = () => read(pinned ?? hour);
+  return useSyncExternalStore(subscribe, now, now);
 }
+
+const asIs = (h: number) => h;
+export const useSkyHour = (): number => useAtSkyHour(asIs);
 
 /** Hours and minutes now at a place, as one number (14.5 = 2:30 pm). */
 export function hourIn(ms: number, timeZone?: string | null): number {

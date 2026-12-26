@@ -17,14 +17,20 @@ import { bandOf } from './stretches';
 
 export type MapPad = Pad;
 
-const AirMapGL = lazy(() => import('./AirMapGL'));
+const loadMap = () => import('./AirMapGL');
+const AirMapGL = lazy(loadMap);
+/** While the map is held back, its code is fetched once the opening has settled. */
+const WARM_MS = 1500;
 
 /** Positron's land colour (sampled), so the swap to tiles has no step. */
 export const MAP_GROUND = '#FAFAF8';
 const ALT = '#A3AABA';
 const FADE = 'opacity 200ms cubic-bezier(0.23,1,0.32,1)';
 
-type Props = Omit<ComponentProps<typeof AirMapGL>, 'onLoaded' | 'height'>;
+type Props = Omit<ComponentProps<typeof AirMapGL>, 'onLoaded' | 'height'> & {
+  /** Something covers the map and there is no trip to draw: do not start it. */
+  held: boolean;
+};
 
 function pathOf(
   coords: readonly LngLat[],
@@ -132,7 +138,7 @@ function Placeholder({
   );
 }
 
-export function AirMap(props: Props) {
+export function AirMap({ held, ...props }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // wait: placeholder shown; fading: map drawn, placeholder fading out; gone: unmounted.
@@ -146,6 +152,11 @@ export function AirMap(props: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  useEffect(() => {
+    if (!held) return;
+    const id = window.setTimeout(() => void loadMap().catch(() => {}), WARM_MS);
+    return () => window.clearTimeout(id);
+  }, [held]);
   useEffect(() => {
     // transitionend can be skipped (hidden tab): never leave the placeholder over the map.
     if (phase !== 'fading') return;
@@ -171,7 +182,7 @@ export function AirMap(props: Props) {
       ref={box}
       style={{ position: 'absolute', inset: 0, background: MAP_GROUND }}
     >
-      {size.h > 0 && (
+      {size.h > 0 && !held && (
         <Suspense fallback={null}>
           <AirMapGL
             {...props}

@@ -62,10 +62,12 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     }
 
     const grain = getGrainUrl() != null;
+    // Read when the window changes, never per frame: asking for either lays the whole page out again.
     let stripH = 0;
-    const readStrip = () => {
-      const el = topRef.current;
-      stripH = el?.getBoundingClientRect().height ?? 0;
+    let viewportH = 0;
+    const readSizes = () => {
+      stripH = topRef.current?.getBoundingClientRect().height ?? 0;
+      viewportH = window.innerHeight || 0;
     };
 
     let lastTop = '';
@@ -82,7 +84,7 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
         ...stateRef.current,
         scrollY: todayScrollY.get(),
         heroH: todayHeroH.get(),
-        viewportH: window.innerHeight || 0,
+        viewportH,
         stripH,
         lift: skyLift.get(),
         gate: skyGate.get(),
@@ -113,14 +115,14 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
     const schedule = () => {
       if (!raf) raf = window.requestAnimationFrame(apply);
     };
-    // Size changes (rotation, Safari's toolbar, the keyboard) can change the strip height and the sky's scale: re-read both.
+    // Rotation, Safari's toolbar and the keyboard can change both.
     const resized = () => {
-      readStrip();
+      readSizes();
       schedule();
     };
     // Back from bfcache, a history restore or another app: nothing may have fired while away.
     const restored = () => {
-      readStrip();
+      readSizes();
       lastTop = '';
       lastBottom = '';
       apply();
@@ -151,7 +153,7 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
         fade.t = 1;
       };
     };
-    readStrip();
+    readSizes();
     apply();
 
     const offs = [todayScrollY, todayHeroH, skyLift, skyGate].map((v) =>

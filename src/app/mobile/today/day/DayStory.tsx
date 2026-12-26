@@ -30,6 +30,8 @@ import { useStableHeight } from './useStableHeight';
 import { nowLines, stretchText } from './words';
 
 const SIZE = 26;
+/** The line under the paragraph, with room for a finger. */
+const LINE_H = 44;
 /** Time for the words to settle, then to be read without hurry: an easy pace on a phone, and a breath before the next. */
 const readMs = (text: string) =>
   Math.max(6500, 3000 + plainOf(text).split(' ').length * 420);
@@ -213,6 +215,8 @@ export function DayStory({
                 />
               </div>
             ))}
+            {/* The room of the line underneath, so the page does not move when the words arrive. */}
+            <div style={{ height: SP.sm + LINE_H }} />
           </div>
         ) : (
           <>
@@ -277,7 +281,7 @@ export function DayStory({
                 }}
                 style={{
                   ...tap,
-                  minHeight: 44,
+                  minHeight: LINE_H,
                   marginTop: SP.sm,
                   padding: '8px 0',
                   alignItems: 'start',

@@ -177,9 +177,6 @@ export const SKY_GLASS = {
 /** Plain fill for chips and rows that sit inside a glass panel (nested backdrop-filter would not blur). */
 export const INNER_FILL = 'rgba(16,22,43,0.04)';
 
-export const FONT_LINK =
-  'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap';
-
 export const DISPLAY_FAMILY =
   "'Geist','Geist Fallback','Noto Sans Devanagari',system-ui,sans-serif";
 export const BODY_FAMILY =
@@ -212,23 +209,6 @@ export function bodyStyle(lang: Lang, size = 15): CSSProperties {
     color: COLORS.ink,
     fontVariantNumeric: 'tabular-nums',
   };
-}
-
-export function ensureFonts() {
-  if (typeof document === 'undefined' || document.getElementById('vayu-fonts'))
-    return;
-  // index.html already links a sheet with these faces; a second request would only repeat it.
-  if (
-    document.querySelector(
-      'link[rel="stylesheet"][href*="fonts.googleapis.com"][href*="family=Geist"]',
-    )
-  )
-    return;
-  const link = document.createElement('link');
-  link.id = 'vayu-fonts';
-  link.rel = 'stylesheet';
-  link.href = FONT_LINK;
-  document.head.appendChild(link);
 }
 
 export const rgbaHex = (hex: string, a: number) => {

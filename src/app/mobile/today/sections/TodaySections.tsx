@@ -1,5 +1,5 @@
 /** Today below the day, one calm page with no cards: the best time, the Today / 3 days switch and the chart drawn on the page, what is in the air as particles you can sort, and the way to Trends. */
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { buildSeriesView, type SeriesRange } from '../../../lib/air/airSeries';
@@ -30,7 +30,8 @@ const isLab = () =>
   import.meta.env.DEV &&
   new URLSearchParams(window.location.search).get('chartlab') === '1';
 
-export function TodayBottom(props: BottomProps) {
+/** Kept as it is while the hour being looked at changes above it. */
+export const TodayBottom = memo(function TodayBottom(props: BottomProps) {
   if (isLab())
     return (
       <div style={{ padding: '0 20px' }}>
@@ -51,7 +52,7 @@ export function TodayBottom(props: BottomProps) {
       <Bottom {...props} />
     </Safe>
   );
-}
+});
 export type { BottomProps } from './types';
 
 export default function Bottom(props: BottomProps) {

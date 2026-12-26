@@ -1,5 +1,6 @@
 /** Hours dial on the Today sky. At rest, the old dial: a row of hours, AQI numbers and day-part icons on a quiet curved rim around the white card. Swiped, the same pieces morph on one spring into the ruler: the rim bends into the analog wheel, the tick lens rises around the needle, and the card folds into the ruler's pill whose needle reaches up through the ticks. Drag 1:1, flick with momentum, settle on a whole hour with a critically damped spring; the selected hour's label and number roll like an odometer. Tap an hour to go to it. */
 import {
+  memo,
   startTransition,
   useCallback,
   useEffect,
@@ -23,7 +24,7 @@ import type { DaySlot } from '../../lib/air/dayTimeline';
 import { useI18n } from '../../i18n/useI18n';
 import { bandOf, hourLabel } from '../helpers';
 import { rollDir } from './ruler';
-import { useSkyHour } from '../chrome/skyClock';
+import { useAtSkyHour } from '../chrome/skyClock';
 import { lightAt } from '../chrome/skyPalette';
 import { EASE_INOUT, EASE, PRESS_T, bodyStyle } from '../theme';
 import { elementScale } from '../measure';
@@ -92,7 +93,7 @@ interface Drag {
   samples: Sample[];
 }
 
-export function HourDial({
+export const HourDial = memo(function HourDial({
   slots,
   nowHour,
   selected,
@@ -156,7 +157,7 @@ export function HourDial({
   const grab = useMotionValue(0);
   const focus = useSpring(grab, ACTIVE_SPRING);
   // The same hour and darkness the sky is painted with.
-  const night = lightAt(useSkyHour()).d >= 0.78;
+  const night = useAtSkyHour((h) => lightAt(h).d >= 0.78);
   const holdTimer = useRef(0);
   const show = useCallback(() => {
     window.clearTimeout(holdTimer.current);
@@ -593,4 +594,4 @@ export function HourDial({
       )}
     </div>
   );
-}
+});

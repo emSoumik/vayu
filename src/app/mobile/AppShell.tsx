@@ -29,16 +29,7 @@ import { Safe } from './chrome/Safe';
 import { Today } from './today/Today';
 import { LanguageSyncPill } from './chrome/LanguageSyncPill';
 import { UNDER } from './chrome/under';
-import {
-  DUR,
-  EASE,
-  INNER_FILL,
-  PAGE_X,
-  SP,
-  COLORS,
-  Z,
-  ensureFonts,
-} from './theme';
+import { DUR, EASE, INNER_FILL, PAGE_X, SP, COLORS, Z } from './theme';
 // Lazy + boundary: a half-edited file in one of these must not blank the whole app.
 const Onboarding = lazy(() =>
   import('./onboarding/Onboarding').then((m) => ({ default: m.Onboarding })),
@@ -190,7 +181,6 @@ export default function AppShell({ framed }: { framed: boolean }) {
 
   const landTimer = useRef(0);
   const landUntil = useRef(0);
-  useEffect(ensureFonts, []);
   useEffect(() => () => window.clearTimeout(landTimer.current), []);
   useEffect(() => {
     if (typeof document === 'undefined') return;
