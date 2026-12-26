@@ -1,7 +1,7 @@
 /**
  * The two cut-offs behind every piece of advice on Today, in one unit-tested place. AQI is rounded first, so the
  * advice always agrees with the number the hero shows. What each level means for a walk, a run, the windows or a mask
- * is in day/outdoors.ts.
+ * is in day/zones.ts.
  *
  *   0 - 100    ok
  *   101 - 150  caution
