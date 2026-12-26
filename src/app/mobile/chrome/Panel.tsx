@@ -1,4 +1,4 @@
-/** The white card the detail sits in, on Today and on Trends: one surface, one corner, one inset. */
+/** The white card the detail sits in on Trends (Today is seamless, with no cards): one surface, one corner, one inset. */
 import type { CSSProperties, ReactNode } from 'react';
 import { COLORS } from '../theme';
 

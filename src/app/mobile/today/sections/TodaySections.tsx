@@ -1,4 +1,4 @@
-/** Today below the day, one calm page: one card with the best time, the Today / 3 days switch, the chart and the way to Trends, and one with what is in the air as particles you can sort. */
+/** Today below the day, one calm page with no cards: the best time, the Today / 3 days switch and the chart drawn on the page, what is in the air as particles you can sort, and the way to Trends. */
 import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -15,7 +15,6 @@ import {
 } from '../../theme';
 import { Card } from '../../chrome/Ui';
 import { SeriesChart } from '../../chart';
-import { Panel } from '../../chrome/Panel';
 import { Safe } from '../../chrome/Safe';
 import { useCopy } from '../../copy';
 import { AirField } from './AirField';
@@ -79,69 +78,68 @@ export default function Bottom(props: BottomProps) {
       aria-label={t('today')}
       style={{ padding: `0 ${PAGE_X}px ${SP.xl}px` }}
     >
-      <Panel>
-        {!failed && (
-          <>
-            <div>
-              <PullLine
-                status={series.status}
-                view={p.view ?? dayView}
-                lang={lang}
-                s={p.s}
-              />
-            </div>
-            <div style={{ marginTop: SP.lg }}>
-              <Segmented<SeriesRange>
-                id="u-range"
-                label={a('rangeLabel')}
-                value={range}
-                onChange={setRange}
-                disabled={series.status !== 'available'}
-                options={[
-                  { value: 'day', label: p.s('trToday') },
-                  { value: '3d', label: a('range3d') },
-                ]}
-              />
-            </div>
-          </>
-        )}
-        <div style={{ marginTop: failed ? 0 : SP.lg }}>
-          <ChartSlot p={p} height={CHART_PLOT_H} />
-        </div>
-        {p.onMore && (
-          <motion.button
-            type="button"
-            className="app-focus"
-            onClick={p.onMore}
-            whileTap={{ scale: PRESS }}
-            transition={PRESS_T}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              minHeight: 48,
-              margin: `${SP.lg}px 0 -${SP.md}px`,
-              padding: 0,
-              border: 'none',
-              borderTop: `1px solid ${COLORS.hairline}`,
-              background: 'transparent',
-              color: COLORS.ink2,
-              cursor: 'pointer',
-              textAlign: 'left',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-              ...bodyStyle(lang, TYPE.body),
-            }}
-          >
-            {t('more')}
-            <ChevronRight size={18} aria-hidden="true" />
-          </motion.button>
-        )}
-      </Panel>
-      <Panel style={{ marginTop: SP.md, overflow: 'hidden' }}>
+      {!failed && (
+        <>
+          <div>
+            <PullLine
+              status={series.status}
+              view={p.view ?? dayView}
+              lang={lang}
+              s={p.s}
+            />
+          </div>
+          <div style={{ marginTop: SP.xl }}>
+            <Segmented<SeriesRange>
+              id="u-range"
+              label={a('rangeLabel')}
+              value={range}
+              onChange={setRange}
+              disabled={series.status !== 'available'}
+              options={[
+                { value: 'day', label: p.s('trToday') },
+                { value: '3d', label: a('range3d') },
+              ]}
+            />
+          </div>
+        </>
+      )}
+      <div style={{ margin: `${failed ? 0 : SP.md}px -${PAGE_X}px 0` }}>
+        <ChartSlot p={p} height={CHART_PLOT_H} />
+      </div>
+
+      <div style={{ marginTop: SP.xxl }}>
         <AirField pols={p.pols} loading={p.loading} />
-      </Panel>
+      </div>
+
+      {p.onMore && (
+        <motion.button
+          type="button"
+          className="app-focus"
+          onClick={p.onMore}
+          whileTap={{ scale: PRESS }}
+          transition={PRESS_T}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+            minHeight: 48,
+            marginTop: SP.lg,
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            color: COLORS.ink2,
+            cursor: 'pointer',
+            textAlign: 'left',
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+            ...bodyStyle(lang, TYPE.body),
+          }}
+        >
+          {t('more')}
+          <ChevronRight size={18} aria-hidden="true" />
+        </motion.button>
+      )}
     </section>
   );
 }
