@@ -181,19 +181,19 @@
       href="/icons/vayu-apple-180.png"
       sizes="180x180"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Geist (variable, latin): the face of every above-the-fold line. Other scripts load on demand. -->
+    <!-- The first reading comes from here: have the connection open by the time the app asks. -->
+    <link
+      rel="preconnect"
+      href="https://air-quality-api.open-meteo.com"
+      crossorigin
+    />
+    <!-- Geist (variable, latin): the face of every above-the-fold line. Declared in src/styles/fonts.css, so no other stylesheet holds up the first paint. -->
     <link
       rel="preload"
       href="https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwcGFWNOITd.woff2"
       as="font"
       type="font/woff2"
       crossorigin
-    />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
     />
     <title>Vayu · Clear AQI readings, hours ahead</title>
   </head>

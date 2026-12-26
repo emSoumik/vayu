@@ -65,6 +65,7 @@ import {
   bodyStyle,
   displayStyle,
 } from '../theme';
+import { srOnly } from '../chrome/srOnly';
 import { Segmented } from '../chrome/Ui';
 
 type Target = 'start' | 'end';
@@ -85,7 +86,6 @@ const GRAB = 22;
 const HEADER_H = 56;
 /** The strip riding above the sheet's edge: attribution and the recenter button. */
 const ABOVE_H = 52;
-import { srOnly } from '../chrome/srOnly';
 
 function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -699,6 +699,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
             }
           </style>
           <AirMap
+            held={intro === 'ask' && !destination}
             routes={shown}
             selectedId={selected?.id ?? null}
             fresh={fresh}

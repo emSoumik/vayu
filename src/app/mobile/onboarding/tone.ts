@@ -1,7 +1,7 @@
 /** Colours for text that sits on the sky. */
 import { arcText } from '../chrome/skyPalette';
 import { useHomeTheme } from '../themes/store';
-import { useSkyHour } from '../chrome/skyClock';
+import { useAtSkyHour } from '../chrome/skyClock';
 import { COLORS } from '../theme';
 
 /** Same colour ease the sky uses when its band changes. */
@@ -16,8 +16,8 @@ export interface Tone {
 
 export function useTone(aqi: number | null): Tone {
   const theme = useHomeTheme();
-  const hour = useSkyHour();
-  return arcText(aqi, theme, hour) === '#FFFFFF'
+  const colour = useAtSkyHour((h) => arcText(aqi, theme, h));
+  return colour === '#FFFFFF'
     ? {
         ink: '#FFFFFF',
         ink2: 'rgba(255,255,255,0.94)',

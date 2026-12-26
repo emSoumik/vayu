@@ -22,7 +22,7 @@ import {
   useThemePreview,
   type HomeTheme,
 } from '../themes/store';
-import { skyFadeMs, useSkyHour } from './skyClock';
+import { skyFadeMs, useAtSkyHour, useSkyHour } from './skyClock';
 import {
   AURA_H,
   GRAIN_OPACITY,
@@ -215,7 +215,7 @@ export const SkyBackdrop = memo(function SkyBackdrop({
 const INITIAL_Z: Record<HomeTheme, number> = { calm: 1, bloom: 1, horizon: 1 };
 
 function HorizonFade({ band, tab }: { band: number; tab: number }) {
-  const hour = useSkyHour();
+  const dark = useAtSkyHour((h) => skyDark(h, band));
   return (
     <div
       style={{
@@ -224,7 +224,7 @@ function HorizonFade({ band, tab }: { band: number; tab: number }) {
         zIndex: 1000,
         opacity: tab === 0 ? 0 : 1,
         transition: 'opacity 400ms cubic-bezier(0.23,1,0.32,1)',
-        background: skyDark(hour, band)
+        background: dark
           ? down(COLORS.ground, 20, 34, 0, 1)
           : down(COLORS.ground, 36, 58, 0, 1),
       }}

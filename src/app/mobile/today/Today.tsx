@@ -66,6 +66,7 @@ import {
   displayStyle,
 } from '../theme';
 import { arcText, skyText } from '../chrome/skyPalette';
+import { srOnly } from '../chrome/srOnly';
 import { useHomeTheme } from '../themes/store';
 import { releaseTodayScroll, trackTodayScroll } from '../chrome/skyScroll';
 import { useWarmPlaces } from './warmPlaces';
@@ -74,7 +75,7 @@ import {
   hourIn,
   setSkyHour,
   setSkyLook,
-  useSkyHour,
+  useAtSkyHour,
 } from '../chrome/skyClock';
 
 /** While another hour is looked at, the paragraph says only that. */
@@ -82,7 +83,6 @@ const NO_MORE: readonly string[] = [];
 const PlaceChooser = lazy(() =>
   import('../search/PlaceChooser').then((m) => ({ default: m.PlaceChooser })),
 );
-import { srOnly } from '../chrome/srOnly';
 
 /** Set after the first Today mount of the app session: later visits rely on the tab wrapper's transition alone. */
 let landed = false;
@@ -288,10 +288,6 @@ export function Today({
     (h: number) => setScrub(h === nowHour ? null : h),
     [nowHour],
   );
-  const selectToday = useCallback(
-    (h: number | null) => setScrub(h == null || h === nowHour ? null : h),
-    [nowHour],
-  );
   // Chart hold -> hero: only points that fall on the place's today drive the hero.
   const onScrubPoint = useCallback(
     (p: SeriesPoint | null) => {
@@ -489,9 +485,12 @@ export function Today({
         : hourIn(minuteKey * 60_000, day.timeZone),
     );
   }, [scrubHour, minuteKey, day.timeZone, toldHour]);
-  const skyHour = useSkyHour();
-  const primarySkyText = skyText(toldAqi ?? shown, skyStyle, skyHour);
-  const headerArcText = arcText(toldAqi ?? shown, skyStyle, skyHour);
+  const primarySkyText = useAtSkyHour((h) =>
+    skyText(toldAqi ?? shown, skyStyle, h),
+  );
+  const headerArcText = useAtSkyHour((h) =>
+    arcText(toldAqi ?? shown, skyStyle, h),
+  );
   const skyColours = {
     ['--sky-text' as string]: primarySkyText,
     ['--sky-glow' as string]:
@@ -680,15 +679,17 @@ export function Today({
             onLook={setLook}
           />
           {/* When the data came, said quietly; it opens where every number comes from. */}
-          {reading && (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                // Both rows carry room for a finger, so what shows is about 20 px: close to the step from the paragraph to its line.
-                marginTop: -SP.xs,
-              }}
-            >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              // Held while loading, so nothing below moves when it comes.
+              minHeight: 44,
+              // Both rows carry room for a finger, so what shows is about 20 px: close to the step from the paragraph to its line.
+              marginTop: -SP.xs,
+            }}
+          >
+            {reading && (
               <FreshnessLine
                 fresh={fresh}
                 onOpen={() => setFreshOpen(true)}
@@ -696,8 +697,8 @@ export function Today({
                 active={active}
                 plain
               />
-            </div>
-          )}
+            )}
+          </div>
           {station && stationNow.aqi == null && (
             <StationCard station={station} />
           )}
@@ -707,15 +708,8 @@ export function Today({
           <TodayBottom
             lang={lang}
             s={s}
-            place={place}
             loading={!reading}
             pols={pols}
-            aqi={shown}
-            bandIdx={shown != null ? bandIndex(shown) : null}
-            band={band}
-            nowHour={nowHour}
-            scrubHour={scrub}
-            selectToday={selectToday}
             series={seriesState}
             range={range}
             setRange={setRange}

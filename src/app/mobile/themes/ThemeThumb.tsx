@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { SkyBackdrop } from '../chrome/Sky';
 import { skyText } from '../chrome/skyPalette';
 import { COLORS, bandIndex } from '../theme';
-import { useSkyHour } from '../chrome/skyClock';
+import { useAtSkyHour } from '../chrome/skyClock';
 import type { HomeTheme } from './store';
 
 export const THUMB_W = 56;
@@ -13,7 +13,7 @@ export const THUMB_H = 76;
 const SAMPLE_BAND = 2;
 
 function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
-  const hour = useSkyHour();
+  const color = useAtSkyHour((h) => skyText(aqi, 'horizon', h));
   return (
     <span
       style={{
@@ -22,7 +22,7 @@ function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
         right: 0,
         top: '27%',
         textAlign: 'center',
-        color: skyText(aqi, 'horizon', hour),
+        color,
         fontWeight: 600,
         fontSize: fluid ? 30 : 22,
         lineHeight: 1,
