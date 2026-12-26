@@ -21,8 +21,8 @@ export interface SeriesChartProps {
   showRange?: boolean;
   /** Render the average / peak / low strip inside the chart. Default true. */
   showStats?: boolean;
-  /** Trends: a scale with the level edges, the hour ruler, and a choice of AQI or one pollutant. */
-  detail?: boolean;
+  /** Trends: a choice of AQI or one pollutant. */
+  metrics?: boolean;
   density?: 'regular' | 'compact';
   lang: Lang;
 }

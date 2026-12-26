@@ -1,19 +1,18 @@
-/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the best time today, the last seven days, the picked day by level, and the air this minute. */
+/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the week hour by hour, the best time today, and the air this minute. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, MapPin, RefreshCw } from 'lucide-react';
-import { useAirHistory } from '../../hooks';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import type { SeriesRange } from '../../lib/air/airSeries';
 import { useAirSeries } from '../../hooks/useAirSeries';
 import {
   buildSeriesView,
+  type AirSeries,
   type AirSeriesState,
   type SeriesView,
 } from '../../lib/air/airSeries';
 import { usePlaces } from '../../context/PlacesContext';
-import type { AirDaySummary, AirHistory } from '../../lib/air';
-import { useI18n, type Lang } from '../../i18n/useI18n';
+import { useI18n } from '../../i18n/useI18n';
 import { bandOf } from '../helpers';
 import { SeriesChart } from '../chart';
 import { useCopy } from '../copy';
@@ -21,7 +20,7 @@ import type { CopyTable } from '../copy';
 import { Ledger } from '../today/sections/Ledger';
 import { bandOfShare, driverId } from '../today/sections/ledgerMath';
 import { LEDGER_COPY, type LedgerKey } from '../today/sections/ledgerCopy';
-import { dateTimeName, hourName, weekdayName } from '../format';
+import { dateTimeName } from '../format';
 import { KolamMark } from '../chrome/Kolam';
 import {
   localDateKey,
@@ -30,12 +29,12 @@ import {
 } from '../../lib/air/time';
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
-import { LevelCard } from './LevelCard';
+import { WeekCard } from './WeekCard';
+import { PANEL_X, Panel } from '../chrome/Panel';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
 import { hourText, rangeText, weekdayLong } from '../chart/impl/format';
-import { Num, Pebbles, PebblesSkeleton } from './TrendParts';
-import { ScreenScroll, SectionLabel, SwapText } from '../chrome/Ui';
+import { ScreenScroll, SectionLabel } from '../chrome/Ui';
 import { EDGE_INNER, EDGE_SCROLL, FLAT } from '../you/surface';
 import { ActionButton } from '../you/YouParts';
 import {
@@ -58,18 +57,6 @@ import {
 /** Stagger entrance runs only for the first Trends mount of the app session. */
 let staggerSeen = false;
 
-const localToday = () => {
-  const d = new Date();
-  return (
-    d.getFullYear() +
-    '-' +
-    String(d.getMonth() + 1).padStart(2, '0') +
-    '-' +
-    String(d.getDate()).padStart(2, '0')
-  );
-};
-
-const NUMS_H = 56;
 const SKEL = 'rgba(16,22,43,0.06)';
 /** One grey line (15px at 1.4). */
 const LEDE_H = 21;
@@ -143,27 +130,6 @@ const skelBar = (w: number | string, h: number, r = 8) => (
   />
 );
 
-/** A number in the picked day's pair: glides to a new value; read out once, as its final number. */
-function Val({ value, size }: { value: number | null; size: number }) {
-  if (value == null)
-    return (
-      <span aria-label="–" role="img">
-        –
-      </span>
-    );
-  return (
-    <span role="img" aria-label={String(value)}>
-      <span aria-hidden="true">
-        <Num
-          value={value}
-          size={size}
-          style={{ font: 'inherit', letterSpacing: 'inherit' }}
-        />
-      </span>
-    </span>
-  );
-}
-
 /** Designed empty / error state: a small kolam, one line, one action, on one flat white panel. Sized like the filled week. */
 function Notice({
   role,
@@ -219,45 +185,6 @@ function Notice({
         <div style={{ display: 'flex', marginTop: SP.sm }}>{action}</div>
       )}
     </div>
-  );
-}
-
-/** Loading placeholder shaped like the loaded week so nothing moves when data lands. */
-function Skeleton({ label }: { label: string }) {
-  return (
-    <>
-      <PebblesSkeleton label={label} />
-      <div aria-hidden="true" style={{ display: 'grid', rowGap: SP.lg }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            minHeight: 32,
-          }}
-        >
-          {skelBar(120, 24)}
-          {skelBar(84, 16)}
-        </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            columnGap: SP.md,
-            height: NUMS_H,
-          }}
-        >
-          {skelBar(96, 44)}
-          {skelBar(96, 44)}
-        </div>
-      </div>
-      <div
-        aria-hidden="true"
-        style={{ display: 'flex', alignItems: 'center', minHeight: 48 }}
-      >
-        {skelBar(140, 14)}
-      </div>
-    </>
   );
 }
 
@@ -443,7 +370,7 @@ function Hero({
           view={view}
           range={range}
           onRangeChange={onRange}
-          detail
+          metrics
           height={232}
           lang={lang}
         />
@@ -523,155 +450,161 @@ function BestTime({
   );
   if (best.kind === 'loading')
     return (
-      <Section title={c('bestTitle')}>
-        <div
-          role="status"
-          aria-busy="true"
-          aria-label={s('loading')}
-          style={{ height: NUM_H, display: 'flex', alignItems: 'center' }}
-        >
-          {skelBar(160, 28)}
-        </div>
-      </Section>
+      <Panel>
+        <Section title={c('bestTitle')}>
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label={s('loading')}
+            style={{ height: NUM_H, display: 'flex', alignItems: 'center' }}
+          >
+            {skelBar(160, 28)}
+          </div>
+        </Section>
+      </Panel>
     );
   if (best.kind !== 'window')
     return (
-      <Section
-        title={c('bestTitle')}
-        line={best.kind === 'error' ? s('trNoData') : a('bestEmpty')}
-      >
-        {null}
-      </Section>
+      <Panel>
+        <Section
+          title={c('bestTitle')}
+          line={best.kind === 'error' ? s('trNoData') : a('bestEmpty')}
+        >
+          {null}
+        </Section>
+      </Panel>
     );
   const when = best.fromNow
     ? s('now') + '–' + hourText(best.to, best.timeZone, lang)
     : rangeText(best.from, best.to, best.timeZone, lang);
   return (
-    <Section
-      title={c('bestTitle')}
-      line={a('bestLine', { n: Math.round(best.meanAqi) })}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          flexWrap: 'wrap',
-          columnGap: SP.md,
-          minHeight: NUM_H,
-        }}
+    <Panel>
+      <Section
+        title={c('bestTitle')}
+        line={a('bestLine', { n: Math.round(best.meanAqi) })}
       >
-        <span
-          style={{
-            ...displayStyle(lang, 34, 600),
-            lineHeight: 1.2,
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {when}
-        </span>
-        <span
-          style={{
-            ...bodyStyle(lang, TYPE.body),
-            fontWeight: 500,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: SP.sm,
-          }}
-        >
-          <BandFace band={bandIndex(best.meanAqi)} size={18} />
-          {s(bandOf(best.meanAqi).label)}
-        </span>
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          columnGap: SP.md,
-          marginTop: SP.md,
-        }}
-      >
-        {[
-          { k: 'avg', v: String(Math.round(best.meanAqi)), c: f('avg') },
-          {
-            k: 'len',
-            v: f('hours', {
-              n: Math.max(1, Math.round((best.to - best.from) / 3600000)),
-            }),
-            c: f('length'),
-          },
-          ...(dayPeak != null && dayPeak > best.meanAqi
-            ? [
-                {
-                  k: 'edge',
-                  v: f('edgeN', { n: Math.round(dayPeak - best.meanAqi) }),
-                  c: f('edge'),
-                },
-              ]
-            : []),
-        ].map((it) => (
-          <div key={it.k} style={{ minWidth: 0 }}>
-            <div
-              style={{
-                ...displayStyle(lang, 22, 600),
-                lineHeight: 1.15,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {it.v}
-            </div>
-            <div
-              style={{
-                ...bodyStyle(lang, TYPE.caption),
-                color: COLORS.ink2,
-                marginTop: 2,
-              }}
-            >
-              {it.c}
-            </div>
-          </div>
-        ))}
-      </div>
-      {next && (
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
-            gap: SP.sm,
-            marginTop: SP.lg,
-            paddingTop: SP.md,
-            borderTop: `1px solid ${COLORS.hairline}`,
-            ...bodyStyle(lang, TYPE.body),
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            columnGap: SP.md,
+            minHeight: NUM_H,
           }}
         >
-          <span style={{ color: COLORS.ink2, minWidth: 0 }}>
-            {f('tomorrow')}
-          </span>
           <span
             style={{
-              fontWeight: 600,
+              ...displayStyle(lang, 34, 600),
+              lineHeight: 1.2,
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap',
             }}
           >
-            {rangeText(next.from, next.to, next.timeZone, lang)}
+            {when}
           </span>
           <span
             style={{
-              marginLeft: 'auto',
+              ...bodyStyle(lang, TYPE.body),
+              fontWeight: 500,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: SP.xs,
-              whiteSpace: 'nowrap',
-              fontVariantNumeric: 'tabular-nums',
+              gap: SP.sm,
             }}
           >
-            <BandFace band={bandIndex(next.meanAqi)} size={16} />
-            AQI {Math.round(next.meanAqi)}
+            <BandFace band={bandIndex(best.meanAqi)} size={18} />
+            {s(bandOf(best.meanAqi).label)}
           </span>
         </div>
-      )}
-    </Section>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            columnGap: SP.md,
+            marginTop: SP.md,
+          }}
+        >
+          {[
+            { k: 'avg', v: String(Math.round(best.meanAqi)), c: f('avg') },
+            {
+              k: 'len',
+              v: f('hours', {
+                n: Math.max(1, Math.round((best.to - best.from) / 3600000)),
+              }),
+              c: f('length'),
+            },
+            ...(dayPeak != null && dayPeak > best.meanAqi
+              ? [
+                  {
+                    k: 'edge',
+                    v: f('edgeN', { n: Math.round(dayPeak - best.meanAqi) }),
+                    c: f('edge'),
+                  },
+                ]
+              : []),
+          ].map((it) => (
+            <div key={it.k} style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  ...displayStyle(lang, 22, 600),
+                  lineHeight: 1.15,
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {it.v}
+              </div>
+              <div
+                style={{
+                  ...bodyStyle(lang, TYPE.caption),
+                  color: COLORS.ink2,
+                  marginTop: 2,
+                }}
+              >
+                {it.c}
+              </div>
+            </div>
+          ))}
+        </div>
+        {next && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: SP.sm,
+              marginTop: SP.lg,
+              paddingTop: SP.md,
+              borderTop: `1px solid ${COLORS.hairline}`,
+              ...bodyStyle(lang, TYPE.body),
+            }}
+          >
+            <span style={{ color: COLORS.ink2, minWidth: 0 }}>
+              {f('tomorrow')}
+            </span>
+            <span
+              style={{
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {rangeText(next.from, next.to, next.timeZone, lang)}
+            </span>
+            <span
+              style={{
+                marginLeft: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: SP.xs,
+                whiteSpace: 'nowrap',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              <BandFace band={bandIndex(next.meanAqi)} size={16} />
+              AQI {Math.round(next.meanAqi)}
+            </span>
+          </div>
+        )}
+      </Section>
+    </Panel>
   );
 }
 
@@ -718,13 +651,9 @@ function TrendsBody({
   placeName: string;
   onRetry: () => void;
 }) {
-  const { s, lang } = useI18n();
-  const a = useCopy(LEDGER_COPY);
-  const [day, setDay] = useState<string | null>(null);
+  const { s } = useI18n();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- read again whenever the series is
   const now = useMemo(() => Date.now(), [location]);
-  const history = useAirHistory(location);
-  const data = history.status === 'available' ? history.history : null;
   const series = useAirSeries(location);
   const [range, setRange] = useState<SeriesRange>('3d');
   const view = useMemo(
@@ -734,8 +663,10 @@ function TrendsBody({
         : null,
     [series, range],
   );
-  const stats = useMemo(() => (data ? weekStats(data.days) : null), [data]);
   const first = useRef(!staggerSeen).current;
+  useEffect(() => {
+    staggerSeen = true;
+  }, []);
   return (
     <ScreenScroll style={EDGE_SCROLL}>
       <div
@@ -757,62 +688,41 @@ function TrendsBody({
           style={{
             padding: `0 var(--vw-page-x, ${PAGE_X}px)`,
             display: 'grid',
-            rowGap: SP.xxl,
+            rowGap: SP.xl,
             marginTop: SP.xxl,
             marginBottom: SP.xxl,
           }}
         >
-          <BestTime series={series} view={view} />
-          <Section
-            title={s('trCaption')}
-            line={stats ? weekLine(stats, lang, a) : null}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={history.status}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: { duration: 0.4, ease: EASE },
-                }}
-                exit={{
-                  opacity: 0,
-                  transition: { duration: 0.18, ease: EASE },
-                }}
-                style={{ display: 'grid', rowGap: SP.lg }}
-              >
-                {history.status === 'loading' && (
-                  <Skeleton label={s('trLoading')} />
-                )}
-                {history.status === 'error' && (
-                  <Notice
-                    role="alert"
-                    title={s('trErrT')}
-                    body={s('trErrB')}
-                    action={
-                      <ActionButton
-                        tone="primary"
-                        onClick={onRetry}
-                        style={{ flex: 'none' }}
-                      >
-                        <RefreshCw
-                          size={15}
-                          strokeWidth={1.5}
-                          aria-hidden="true"
-                        />{' '}
-                        {s('retry')}
-                      </ActionButton>
-                    }
-                  />
-                )}
-                {data && <Week history={data} stats={stats} onDay={setDay} />}
-              </motion.div>
-            </AnimatePresence>
-          </Section>
-          {series.status === 'available' && (
-            <LevelCard series={series.series} now={now} date={day} />
+          {series.status === 'available' ? (
+            <section>
+              <WeekCard key={location.id} series={series.series} now={now} />
+              <Measured series={series.series} />
+            </section>
+          ) : series.status === 'error' ? (
+            <Notice
+              role="alert"
+              title={s('trErrT')}
+              body={s('trErrB')}
+              action={
+                <ActionButton
+                  tone="primary"
+                  onClick={onRetry}
+                  style={{ flex: 'none' }}
+                >
+                  <RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />{' '}
+                  {s('retry')}
+                </ActionButton>
+              }
+            />
+          ) : (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label={s('trLoading')}
+              style={{ height: 560, borderRadius: 28, background: SKEL }}
+            />
           )}
+          <BestTime series={series} view={view} />
           <Air location={location} />
         </div>
       </div>
@@ -820,297 +730,76 @@ function TrendsBody({
   );
 }
 
-type WeekStats = {
-  rated: AirDaySummary[];
-  best: AirDaySummary;
-  worst: AirDaySummary | null;
-  over100: number;
-};
-
-function weekStats(days: readonly AirDaySummary[]): WeekStats | null {
-  const rated = days.filter((d) => d.meanAqi != null);
-  if (rated.length < 1) return null;
-  const best = rated.reduce(
-    (b, x) => ((x.meanAqi as number) < (b.meanAqi as number) ? x : b),
-    rated[0],
-  );
-  const withMax = days.filter((x) => x.maxAqi != null);
-  const worst = withMax.length
-    ? withMax.reduce(
-        (w, x) => ((x.maxAqi as number) > (w.maxAqi as number) ? x : w),
-        withMax[0],
-      )
-    : null;
-  return {
-    rated,
-    best,
-    worst,
-    over100: rated.filter((x) => (x.meanAqi as number) > 100).length,
-  };
-}
-
-/** "Cleanest on Tue, highest on Fri. 2 of 7 days were over 100." Each half is left out when it has nothing to say. */
-function weekLine(
-  w: WeekStats,
-  lang: Lang,
-  a: (k: LedgerKey, v?: Record<string, string | number>) => string,
-): string | null {
-  const parts: string[] = [];
-  if (w.worst && w.rated.length > 1 && w.worst.date !== w.best.date)
-    parts.push(
-      a('weekBest', {
-        best: weekdayName(lang, w.best.date, 'short'),
-        worst: weekdayName(lang, w.worst.date, 'short'),
-      }),
-    );
-  if (w.over100 > 0)
-    parts.push(
-      a(w.over100 === 1 ? 'weekOver1' : 'weekOverN', {
-        n: w.over100,
-        total: w.rated.length,
-      }),
-    );
-  return parts.length ? parts.join(' ') : null;
-}
-
-function Week({
-  history,
-  stats,
-  onDay,
-}: {
-  history: AirHistory;
-  /** The picked day's date, for the card that follows it. */
-  onDay: (date: string) => void;
-  stats: ReturnType<typeof weekStats>;
-}) {
+/** Where the week comes from, behind one quiet line. */
+function Measured({ series }: { series: AirSeries }) {
   const { s, lang } = useI18n();
   const a = useCopy(LEDGER_COPY);
   const reduce = useReducedMotion();
-  const { days } = history;
-  const [picked, setPicked] = useState<number | null>(null);
   const [src, setSrc] = useState(false);
-  const today = localToday();
-  const first = useRef(!staggerSeen).current;
-  useEffect(() => {
-    staggerSeen = true;
-  }, []);
-
-  if (!stats)
-    return (
-      <Notice role="status" title={s('trNoDailyT')} body={s('trNoDailyB')} />
-    );
-
-  const sel = Math.min(picked ?? days.length - 1, days.length - 1);
-  const d = days[sel];
-  const band = d.meanAqi != null ? bandOf(d.meanAqi) : null;
-  const cached = history.source === 'cached';
-  const saved = dateTimeName(lang, history.fetchedAt);
-  const enter = (i: number) =>
-    reduce || !first
-      ? {}
-      : {
-          initial: { opacity: 0, y: 10 },
-          animate: { opacity: 1, y: 0 },
-          transition: {
-            duration: DUR.section,
-            ease: EASE,
-            delay: i * DUR.stagger,
-          },
-        };
+  const cached = series.source === 'cached';
+  const saved = dateTimeName(lang, series.fetchedAt);
   const small = { ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 };
-
   return (
-    <>
-      <motion.div {...enter(0)}>
-        <Pebbles
-          days={days}
-          selected={sel}
-          today={today}
-          onSelect={(i) => {
-            setPicked(i);
-            onDay(days[i].date);
-          }}
-        />
-      </motion.div>
-
-      <motion.div
-        aria-live="polite"
-        {...enter(1)}
-        style={{ display: 'grid', rowGap: SP.lg }}
+    <div style={{ padding: `0 ${PANEL_X}px` }}>
+      <motion.button
+        type="button"
+        className="app-focus"
+        aria-expanded={src}
+        onClick={() => setSrc((v) => !v)}
+        whileTap={{ scale: PRESS }}
+        transition={PRESS_T}
+        style={{
+          ...bodyStyle(lang, TYPE.caption),
+          width: '100%',
+          minHeight: 48,
+          padding: 0,
+          border: 'none',
+          background: 'none',
+          color: COLORS.ink2,
+          textAlign: 'left',
+          cursor: 'pointer',
+          touchAction: 'manipulation',
+          WebkitTapHighlightColor: 'transparent',
+          display: 'flex',
+          alignItems: 'center',
+          gap: SP.xs,
+        }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            flexWrap: 'wrap',
-            columnGap: SP.sm,
-            rowGap: SP.xs,
-            minHeight: 32,
-          }}
+        <span>{a('howMeasured')}</span>
+        <motion.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ rotate: src ? 180 : 0 }}
+          transition={reduce ? { duration: 0 } : { duration: 0.24, ease: EASE }}
+          style={{ display: 'flex', flexShrink: 0 }}
         >
-          <SwapText
-            id={d.date}
-            style={{ ...displayStyle(lang, 22), color: COLORS.ink }}
-          >
-            {weekdayName(lang, d.date, 'long')}
-          </SwapText>
-          <AnimatePresence initial={false}>
-            {d.date === today && (
-              <motion.span
-                key="today"
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: 1,
-                  transition: { duration: DUR.swapIn, ease: EASE },
-                }}
-                exit={{
-                  opacity: 0,
-                  transition: { duration: DUR.swapOut, ease: EASE },
-                }}
-                style={{
-                  ...bodyStyle(lang, TYPE.body),
-                  fontWeight: 500,
-                  color: COLORS.ink2,
-                }}
-              >
-                {s('trToday')}
-              </motion.span>
-            )}
-          </AnimatePresence>
-          <span
-            style={{
-              marginLeft: 'auto',
-              ...bodyStyle(lang, TYPE.body),
-              fontWeight: 500,
+          <ChevronDown size={16} strokeWidth={2} color={COLORS.ink3} />
+        </motion.span>
+      </motion.button>
+      <AnimatePresence initial={false}>
+        {src && (
+          <motion.p
+            role="status"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{
+              opacity: 1,
+              height: 'auto',
+              transition: { duration: 0.35, ease: EASE },
             }}
+            exit={{
+              opacity: 0,
+              height: 0,
+              transition: { duration: 0.2, ease: EASE },
+            }}
+            style={{ ...small, margin: 0, overflow: 'hidden' }}
           >
-            <span
-              style={{
-                display: 'inline-block',
-                marginRight: SP.sm,
-                verticalAlign: 'middle',
-                lineHeight: 0,
-              }}
-            >
-              <BandFace band={bandIndex(d.meanAqi)} size={18} />
+            <span style={{ display: 'block', paddingBottom: SP.sm }}>
+              {cached && saved ? s('trSavedCopy', { time: saved }) + ' ' : ''}
+              {s('trSource')}
             </span>
-            <SwapText id={band ? band.label : 'none'}>
-              {band ? s(band.label) : s('trNoData')}
-            </SwapText>
-          </span>
-        </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            columnGap: SP.md,
-            height: NUMS_H,
-          }}
-        >
-          <div>
-            <div style={small}>{s('trMean')}</div>
-            <div
-              style={{
-                ...displayStyle(lang, 28, 600),
-                lineHeight: 1.2,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              <Val value={d.meanAqi} size={28} />
-            </div>
-          </div>
-          <div>
-            <div style={small}>
-              {s('trMax')}
-              {d.maxAqi != null && d.peakHour != null
-                ? ' · ' + hourName(lang, d.peakHour)
-                : ''}
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: SP.sm,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span
-                style={{
-                  ...displayStyle(lang, 28, 600),
-                  lineHeight: 1.2,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                <Val value={d.maxAqi} size={28} />
-              </span>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      <motion.div {...enter(2)}>
-        <motion.button
-          type="button"
-          className="app-focus"
-          aria-expanded={src}
-          onClick={() => setSrc((v) => !v)}
-          whileTap={{ scale: PRESS }}
-          transition={PRESS_T}
-          style={{
-            ...bodyStyle(lang, TYPE.caption),
-            width: '100%',
-            minHeight: 48,
-            padding: 0,
-            border: 'none',
-            background: 'none',
-            color: COLORS.ink2,
-            textAlign: 'left',
-            cursor: 'pointer',
-            touchAction: 'manipulation',
-            WebkitTapHighlightColor: 'transparent',
-            display: 'flex',
-            alignItems: 'center',
-            gap: SP.xs,
-          }}
-        >
-          <span>{a('howMeasured')}</span>
-          <motion.span
-            aria-hidden="true"
-            initial={false}
-            animate={{ rotate: src ? 180 : 0 }}
-            transition={
-              reduce ? { duration: 0 } : { duration: 0.24, ease: EASE }
-            }
-            style={{ display: 'flex', flexShrink: 0 }}
-          >
-            <ChevronDown size={16} strokeWidth={2} color={COLORS.ink3} />
-          </motion.span>
-        </motion.button>
-        <AnimatePresence initial={false}>
-          {src && (
-            <motion.p
-              role="status"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{
-                opacity: 1,
-                height: 'auto',
-                transition: { duration: 0.35, ease: EASE },
-              }}
-              exit={{
-                opacity: 0,
-                height: 0,
-                transition: { duration: 0.2, ease: EASE },
-              }}
-              style={{ ...small, margin: 0, overflow: 'hidden' }}
-            >
-              <span style={{ display: 'block', paddingBottom: SP.sm }}>
-                {cached && saved ? s('trSavedCopy', { time: saved }) + ' ' : ''}
-                {s('trSource')}
-              </span>
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </>
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

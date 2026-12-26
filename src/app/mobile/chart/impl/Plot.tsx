@@ -1,4 +1,4 @@
-/** The static plot. Calm (Today): the line over a soft tint, now, and the two hours worth knowing. Detailed (Trends): a scale with the level edges, day and hour marks, the forecast dashed and the best window named. Memoised: scrubbing never re-renders it. */
+/** The static plot: a scale with the level edges, day and hour marks, the line coloured by level, the forecast dashed and the best window named. Memoised: scrubbing never re-renders it. */
 import { memo, useEffect, useId, useMemo, useRef } from 'react';
 import {
   animate,
@@ -43,8 +43,6 @@ export interface PlotLabels {
 }
 
 interface Props {
-  /** Trends: the scale, the ruler, the forecast and the best window's label. */
-  detail?: boolean;
   /** Turns a drawn value into the number to write (see metric.ts). */
   scale?: number;
   view: SeriesView;
@@ -78,17 +76,11 @@ const LABELS_BACK = 0.4;
 
 /** Line weight, and the fill's strength at the line and at the baseline (flat: the area is a tint, never a glow). */
 const LINE_W = 3;
-/** Today draws in ink: its sky already wears the level's colour, and a line in that colour would melt into it. */
-const INK_STOPS = [
-  { offset: 0, color: COLORS.ink },
-  { offset: 1, color: COLORS.ink },
-];
 const FILL_PAST = 0.34;
 const FILL_FORECAST = 0.18;
 const FADE_END = 0;
 
 function PlotImpl({
-  detail = false,
   scale = 1,
   view,
   L,
@@ -182,7 +174,7 @@ function PlotImpl({
             labels.low + ' ' + show(view.low.aqi),
           ]
         : [];
-    const bw = detail && view.bestWindow && L.best ? view.bestWindow : null;
+    const bw = view.bestWindow && L.best ? view.bestWindow : null;
     // On 3 days the window can be tomorrow: then it names the day.
     const otherDay =
       !!bw &&
@@ -199,8 +191,7 @@ function PlotImpl({
     // The lowest hour inside the window is already said by the window's label.
     const lowInBest =
       !!bw && !!view.low && view.low.t >= bw.from && view.low.t < bw.to;
-    const forecastOk =
-      detail && rightRoom >= fcW + 22 && L.nowIdx < pts.length - 1;
+    const forecastOk = rightRoom >= fcW + 22 && L.nowIdx < pts.length - 1;
 
     const around =
       (
@@ -278,7 +269,7 @@ function PlotImpl({
         3,
       );
     return { out, now, peakTexts, lowTexts, bestTexts };
-  }, [L, labels, view, lang, tz, is3d, lowOnNow, detail, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [L, labels, view, lang, tz, is3d, lowOnNow, scale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns = useMemo(
     () => (is3d ? dayColumns(pts, tz) : []),
@@ -377,7 +368,7 @@ function PlotImpl({
           y1="0"
           y2="0"
         >
-          {(detail ? L.lineStops : INK_STOPS).map((s, k) => (
+          {L.lineStops.map((s, k) => (
             <stop key={k} offset={s.offset} stopColor={s.color} />
           ))}
         </linearGradient>
@@ -389,7 +380,7 @@ function PlotImpl({
           y1="0"
           y2="0"
         >
-          {(detail ? L.stops : INK_STOPS).map((s, k) => (
+          {L.stops.map((s, k) => (
             <stop key={k} offset={s.offset} stopColor={s.color} />
           ))}
         </linearGradient>
@@ -401,16 +392,8 @@ function PlotImpl({
           y1={TOP - 8}
           y2={L.baseY}
         >
-          <stop
-            offset="0"
-            stopColor={detail ? bestColour : '#fff'}
-            stopOpacity={detail ? 0.07 : 0.1}
-          />
-          <stop
-            offset="1"
-            stopColor={detail ? bestColour : '#fff'}
-            stopOpacity={detail ? 0.2 : 0.5}
-          />
+          <stop offset="0" stopColor={bestColour} stopOpacity={0.07} />
+          <stop offset="1" stopColor={bestColour} stopOpacity={0.2} />
         </linearGradient>
         <linearGradient
           id={gFade}
@@ -445,50 +428,48 @@ function PlotImpl({
       </defs>
 
       {/* the scale: the level edges across the plot, and the levels themselves as a slim strip beside it */}
-      {detail && (
-        <g>
-          {[0, 50, 100, 150, 200, 300, 500].map((from, i, all) => {
-            const to = Math.min(L.yMax, all[i + 1] ?? L.yMax);
-            if (to <= from) return null;
-            const y0 = L.yOf(from);
-            const y1 = L.yOf(to);
-            return (
-              <rect
-                key={from}
-                x={L.x0 - 9}
-                y={y1 + 1}
-                width={3}
-                height={Math.max(1, y0 - y1 - 2)}
-                rx={1.5}
-                fill={bandInk(from + 1)}
+      <g>
+        {[0, 50, 100, 150, 200, 300, 500].map((from, i, all) => {
+          const to = Math.min(L.yMax, all[i + 1] ?? L.yMax);
+          if (to <= from) return null;
+          const y0 = L.yOf(from);
+          const y1 = L.yOf(to);
+          return (
+            <rect
+              key={from}
+              x={L.x0 - 9}
+              y={y1 + 1}
+              width={3}
+              height={Math.max(1, y0 - y1 - 2)}
+              rx={1.5}
+              fill={bandInk(from + 1)}
+            />
+          );
+        })}
+        {[50, 100, 150, 200, 300].map((v) =>
+          v > L.yMax ? null : (
+            <g key={v}>
+              <line
+                x1={L.x0}
+                x2={L.x1}
+                y1={Math.round(L.yOf(v)) + 0.5}
+                y2={Math.round(L.yOf(v)) + 0.5}
+                stroke={COLORS.ink}
+                strokeOpacity={0.12}
+                strokeDasharray="2 4"
               />
-            );
-          })}
-          {[50, 100, 150, 200, 300].map((v) =>
-            v > L.yMax ? null : (
-              <g key={v}>
-                <line
-                  x1={L.x0}
-                  x2={L.x1}
-                  y1={Math.round(L.yOf(v)) + 0.5}
-                  y2={Math.round(L.yOf(v)) + 0.5}
-                  stroke={COLORS.ink}
-                  strokeOpacity={0.12}
-                  strokeDasharray="2 4"
-                />
-                <text
-                  x={L.x0 - 14}
-                  y={L.yOf(v) + 4}
-                  textAnchor="end"
-                  style={label(11, 500, COLORS.ink2)}
-                >
-                  {show(v)}
-                </text>
-              </g>
-            ),
-          )}
-        </g>
-      )}
+              <text
+                x={L.x0 - 14}
+                y={L.yOf(v) + 4}
+                textAnchor="end"
+                style={label(11, 500, COLORS.ink2)}
+              >
+                {show(v)}
+              </text>
+            </g>
+          ),
+        )}
+      </g>
 
       {/* best window: a quiet column, top to ground, rising as the line reaches it */}
       {best && (
@@ -536,13 +517,13 @@ function PlotImpl({
         <path
           d={areaPast}
           fill={`url(#${gFill})`}
-          fillOpacity={detail ? FILL_PAST : 0.12}
+          fillOpacity={FILL_PAST}
           mask={`url(#${mFade})`}
         />
         <path
           d={areaForecast}
           fill={`url(#${gFill})`}
-          fillOpacity={detail ? FILL_FORECAST : 0.06}
+          fillOpacity={FILL_FORECAST}
           mask={`url(#${mFade})`}
         />
         <path
@@ -557,13 +538,13 @@ function PlotImpl({
           d={forecastD}
           fill="none"
           stroke={`url(#${gLine})`}
-          strokeOpacity={detail ? 0.85 : 0.5}
+          strokeOpacity={0.85}
           strokeWidth={LINE_W}
-          strokeLinecap={detail ? 'butt' : 'round'}
-          strokeDasharray={detail ? '5 4' : undefined}
+          strokeLinecap="butt"
+          strokeDasharray="5 4"
         />
         {/* inside the best window the prediction is drawn solid: the stretch to plan around */}
-        {detail && best && best.d && (
+        {best && best.d && (
           <path
             d={best.d}
             fill="none"
@@ -596,26 +577,22 @@ function PlotImpl({
         shapeRendering="crispEdges"
       />
 
-      {detail && (
-        <path
-          d={ruler.minorD}
-          fill="none"
-          stroke={COLORS.ink}
-          strokeOpacity={0.16}
-          strokeWidth={1}
-          shapeRendering="crispEdges"
-        />
-      )}
-      {detail && (
-        <path
-          d={ruler.majorD}
-          fill="none"
-          stroke={COLORS.ink}
-          strokeOpacity={0.32}
-          strokeWidth={1}
-          shapeRendering="crispEdges"
-        />
-      )}
+      <path
+        d={ruler.minorD}
+        fill="none"
+        stroke={COLORS.ink}
+        strokeOpacity={0.16}
+        strokeWidth={1}
+        shapeRendering="crispEdges"
+      />
+      <path
+        d={ruler.majorD}
+        fill="none"
+        stroke={COLORS.ink}
+        strokeOpacity={0.32}
+        strokeWidth={1}
+        shapeRendering="crispEdges"
+      />
 
       {/* now marker: drawn with the line, as it passes */}
       {

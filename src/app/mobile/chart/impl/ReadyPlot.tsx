@@ -35,7 +35,6 @@ const SR_ONLY: CSSProperties = {
 };
 
 export function ReadyPlot({
-  detail = false,
   metric = 'aqi',
   view,
   L,
@@ -46,7 +45,6 @@ export function ReadyPlot({
   onFirstHold,
   onHoldChange,
 }: {
-  detail?: boolean;
   metric?: Metric;
   view: SeriesView;
   L: PlotLayout;
@@ -149,7 +147,6 @@ export function ReadyPlot({
       }}
     >
       <Plot
-        detail={detail}
         scale={scale}
         view={view}
         L={L}

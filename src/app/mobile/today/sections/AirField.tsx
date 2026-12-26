@@ -6,13 +6,13 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { AirPollutant } from '../../../components/now/airReading';
 import { useI18n } from '../../../i18n/useI18n';
 import { useCopy } from '../../copy';
+import { PANEL_X } from '../../chrome/Panel';
 import { RollingNumber, SectionLabel, SwapText } from '../../chrome/Ui';
 import {
   COLORS,
   DUR,
   EASE,
   INNER_FILL,
-  PAGE_X,
   PRESS,
   PRESS_T,
   SP,
@@ -33,7 +33,7 @@ import {
 } from './pollutantModel';
 import { useDrawn } from './tileUtils';
 
-const FIELD_H = 176;
+const FIELD_H = 148;
 const TRACK = 'rgba(16,22,43,0.08)';
 type Id = AirPollutant['id'];
 const hash = (a: number, b: number) => {
@@ -139,7 +139,7 @@ function Field({
           g.globalAlpha = Math.max(0, edge) * 0.13 * (1 - f);
           g.fillStyle = COLORS.ink;
           if (f < 0.98) drawOne(g, p.id, i);
-          g.globalAlpha = Math.max(0, edge) * f * (0.55 + 0.45 * c);
+          g.globalAlpha = Math.max(0, edge) * f * (0.3 + 0.45 * c);
           g.fillStyle = ratioColor(ratioOf(p) ?? 0);
           if (f > 0.02) drawOne(g, p.id, i);
           g.restore();
@@ -328,7 +328,7 @@ export function AirField({
       <div
         style={{
           height: FIELD_H,
-          margin: `${SP.sm}px -${PAGE_X}px`,
+          margin: `${SP.sm}px -${PANEL_X}px`,
         }}
       >
         <Field pols={all} chosen={chosen.id} />

@@ -1,4 +1,4 @@
-/** The air chart: one continuous hourly line coloured by level, past and forecast, hold to read the why. Calm on Today; `detail` (Trends) adds the scale and the pollutants. The implementation lives in ./impl. */
+/** The air chart: one continuous hourly line coloured by level, past and forecast, hold to read the why. With a scale and the level edges; `metrics` (Trends) adds a choice of pollutant. The implementation lives in ./impl. */
 import {
   memo,
   useCallback,
@@ -152,7 +152,7 @@ function SeriesChartImpl({
   height,
   showRange = true,
   showStats = true,
-  detail = false,
+  metrics = false,
   density = 'regular',
   lang,
 }: SeriesChartProps) {
@@ -229,9 +229,9 @@ function SeriesChartImpl({
   const L = useMemo(
     () =>
       view && state === 'ready' && W > 0
-        ? computeLayout(view, W, H, detail ? GUTTER : 0)
+        ? computeLayout(view, W, H, GUTTER)
         : null,
-    [view, state, W, H, detail],
+    [view, state, W, H],
   );
 
   const [held, setHeld] = useState(holdHintSeen);
@@ -258,7 +258,7 @@ function SeriesChartImpl({
           <RangeSwitch range={range} onChange={onRangeChange} />
         </div>
       )}
-      {detail && (
+      {metrics && (
         <MetricTabs value={metric} onChange={setMetric} hidden={holding} />
       )}
       <div style={{ position: 'relative', minHeight: plotHeight(H) }}>
@@ -267,7 +267,6 @@ function SeriesChartImpl({
             {state === 'ready' && L && view ? (
               <motion.div key={'plot-' + range + metric} {...FADE}>
                 <ReadyPlot
-                  detail={detail}
                   metric={metric}
                   view={view}
                   L={L}

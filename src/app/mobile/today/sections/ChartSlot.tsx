@@ -6,9 +6,9 @@ import type { BottomProps } from './types';
 import { Skel } from './Skel';
 
 /** Plot height (headroom included): a glance. The close reading is on Trends. */
-export const CHART_PLOT_H = 160;
+export const CHART_PLOT_H = 196;
 /** Space kept clear on each side of the chart (px). 0 = edge to edge. */
-const BLEED_INSET = PAGE_X;
+const BLEED_INSET = 0;
 
 /** `stats` false drops the Average/Peak/Lowest strip (Variant U: the chart already labels its peak and low). `height`: the plot height, when the page wants it tighter than the chart's default. */
 export function ChartSlot({
@@ -61,12 +61,7 @@ export function ChartSlot({
       </div>
     );
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label={p.s('loading')}
-      style={{ padding: `0 ${PAGE_X}px` }}
-    >
+    <div role="status" aria-busy="true" aria-label={p.s('loading')}>
       <Skel h={chartRoom(height)} r={RADIUS.inner} />
     </div>
   );

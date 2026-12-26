@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AirSeries, SeriesPoint } from '../../lib/air/airSeries';
 import { metricView } from '../chart/impl/metric';
 import { buildSeriesView } from '../../lib/air/airSeries';
-import { dayLevels, hourRows } from './hourMap';
+import { dayLevels, hourPattern, hourRows, weekLevels } from './hourMap';
 
 const H = 3_600_000;
 const tz = 'Asia/Kolkata';
@@ -54,9 +54,9 @@ describe('the week by hour', () => {
       { level: 2, hours: 8 },
       { level: 3, hours: 6 },
     ]);
-    expect(d).toMatchObject({ over: 14, best: 0, change: 0 });
+    expect(d).toMatchObject({ average: 119, peak: 10, change: 0 });
   });
-  it('compares only hours already past, and names no best hour on a flat day', () => {
+  it('compares only hours already past, and leaves the first day without a comparison', () => {
     const base = series(() => 100);
     const points = base.points.map((p, i) => ({
       ...p,
@@ -65,9 +65,28 @@ describe('the week by hour', () => {
     const rows = hourRows({ ...base, points }, now);
     expect(dayLevels(rows[6], rows[5], now).change).toBe(3);
     expect(dayLevels(rows[5], null, now)).toMatchObject({
-      best: null,
+      average: 100,
       change: null,
     });
+    expect(weekLevels(rows, now)).toMatchObject({ over: 14 });
+  });
+  it('names the usual best and worst hours, and stays quiet on a flat week', () => {
+    const swing = series((h) =>
+      h >= 14 && h < 16 ? 60 : h >= 7 && h < 9 ? 160 : 100,
+    );
+    expect(hourPattern(hourRows(swing, now), now)).toEqual({
+      best: 14,
+      worst: 7,
+    });
+    expect(
+      hourPattern(
+        hourRows(
+          series(() => 90),
+          now,
+        ),
+        now,
+      ),
+    ).toBeNull();
   });
 });
 
