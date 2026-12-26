@@ -81,14 +81,14 @@ describe('You tab', () => {
     expect(screen.getByText('Good morning')).toBeInTheDocument();
   });
 
-  it('lists places as radio chips with the active place selected, and arrows move the choice', async () => {
+  it('lists places as radio rows with the active place selected, and arrows move the choice', async () => {
     const user = await openYou();
     const group = screen.getByRole('radiogroup', { name: 'Places' });
     const chips = within(group).getAllByRole('radio');
     expect(chips).toHaveLength(3);
     expect(chips[0]).toHaveAttribute('aria-checked', 'true');
     expect(
-      within(group).getByRole('button', { name: '+ Add place' }),
+      within(group).getByRole('button', { name: 'Add place' }),
     ).toBeInTheDocument();
     chips[0].focus();
     await user.keyboard('{ArrowRight}');
@@ -139,6 +139,16 @@ describe('You tab', () => {
       screen.getByRole('button', { name: 'Calm, Current' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bloom' })).toBeInTheDocument();
+  });
+
+  it('shows each place with its area and credits the maker', async () => {
+    await openYou();
+    expect(
+      screen.getByRole('radio', { name: /^College, Malleshwaram/ }),
+    ).toHaveTextContent('Malleshwaram, Bengaluru');
+    expect(
+      screen.getByRole('link', { name: /See my other work/ }),
+    ).toHaveAttribute('href', 'https://soumik.design');
   });
 
   it('opens Privacy policy and Terms of use sheets from More', async () => {

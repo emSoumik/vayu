@@ -172,7 +172,7 @@ describe('You > Language', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders LanguageSection with pill chips and grouped Regional Indian + World catalogs inside the sheet', async () => {
+  it('renders LanguageSection with rows and grouped Regional Indian + World catalogs inside the sheet', async () => {
     const user = userEvent.setup();
     render(
       <LanguageProvider>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { useCopy } from '../copy';
@@ -226,7 +226,13 @@ function LegalSheet({
 }
 
 /** More section in You: Privacy policy, Terms of use, and Sources & credits. */
-export function LegalGroup({ i = 5 }: { i?: number }) {
+export function LegalGroup({
+  i = 5,
+  children,
+}: {
+  i?: number;
+  children?: ReactNode;
+}) {
   const t = useCopy(YOU_COPY);
   const [active, setActive] = useState<LegalSheetKey>(null);
 
@@ -245,6 +251,7 @@ export function LegalGroup({ i = 5 }: { i?: number }) {
           <RowText title={t('sourcesTitle')} caption={t('sourcesCaption')} />
           <Chevron />
         </Cell>
+        {children}
       </Group>
       <LegalSheet active={active} onClose={() => setActive(null)} />
     </>
