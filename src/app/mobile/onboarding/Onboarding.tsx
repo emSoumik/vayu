@@ -32,7 +32,7 @@ import { SwapText } from '../chrome/Ui';
 import { placeTitle } from '../helpers';
 import { placeFromPick } from '../lib/newPlace';
 import { ONBOARDED_KEY } from '../onboardingKey';
-import type { PlacePickMeta } from '../search/PlaceSearch';
+import type { PlacePickMeta } from '../search/types';
 import {
   COLORS,
   EASE,

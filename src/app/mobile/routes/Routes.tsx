@@ -1,32 +1,19 @@
 /** Routes. A full-bleed map with the trip on it and a real bottom sheet (peek, half, full). Peek: the selected route in one line. Half: everything needed to choose, with nothing below the fold: its time big with its air and arrival, the From/To field, the route chooser, one honest sentence, the street it runs through, and a row of facts that opens the rest. Full: the stretches along the way, what the corridor is like and where the air numbers come from. The last routes for each trip are remembered, so a trip seen before shows its routes (and the map its lines) at once while fresh ones load. */
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import {
-  motion,
-  AnimatePresence,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'motion/react';
-import { Bike, Footprints, Scan, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { usePlaces } from '../../context/PlacesContext';
 import { useRoutePlanner } from '../../hooks/useRoutePlanner';
-import { formatDistance, usePrefs } from '../../hooks/usePrefs';
 import { useI18n, type StringKey } from '../../i18n/useI18n';
-import type { RouteOption, RouteTravelMode } from '../../lib/routes';
+import type { RouteOption } from '../../lib/routes';
 import { useCopy } from '../copy';
 import { ROUTES_COVERAGE_COPY } from '../search/copy';
 import { PlaceChooser } from '../search/PlaceChooser';
 import { toRoutePoint } from '../lib/routes-view';
-import { CountNumber } from './CountNumber';
-import { CARD_SHADOW, bandHue } from './colors';
+import { MapStrip, ABOVE_H } from './MapStrip';
+import { RouteHead } from './RouteHead';
+import { RouteNotices } from './RouteNotices';
+import { useOpening } from './useOpening';
+import { useInert, useSheetLayout, useSize } from './useSheetLayout';
 import { Status } from './Status';
 import { RouteIntro } from './RouteIntro';
 import { RouteFacts, RoutePicks } from './RoutePicks';
@@ -43,30 +30,13 @@ import {
   type T,
 } from './Along';
 import { ROUTE_COPY } from './copy';
-import {
-  compareRoutes,
-  effectivePm25Of,
-  minutesOf,
-  verdictFor,
-} from './compare';
+import { compareRoutes, verdictFor } from './compare';
 import { RouteSheet } from './RouteSheet';
-import { PicksSkeleton, Shim } from './Skeleton';
-import { bandOf, buildStretches, type Stretch } from './stretches';
-import { useBasemapCredit } from '../../hooks/useBasemap';
+import { PicksSkeleton } from './Skeleton';
+import { buildStretches, type Stretch } from './stretches';
 import type { Detent } from './sheetMath';
-import { BAND_INK, BAND_LONG, clockTime } from './words';
-import {
-  DOCK_INSET,
-  PRESS,
-  PRESS_T,
-  SP,
-  TYPE,
-  COLORS,
-  bodyStyle,
-  displayStyle,
-} from '../theme';
+import { DOCK_INSET, SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { srOnly } from '../chrome/srOnly';
-import { Segmented } from '../chrome/Ui';
 
 type Target = 'start' | 'end';
 
@@ -82,181 +52,11 @@ const ERR_KEYS: Record<string, [StringKey, StringKey]> = {
 };
 const PAD = SP.page;
 const NO_ROUTES: RouteOption[] = [];
-const GRAB = 22;
-const HEADER_H = 56;
-/** The strip riding above the sheet's edge: attribution and the recenter button. */
-const ABOVE_H = 52;
-
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [h, setH] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    // Read now, not only when the observer first reports (a frame or more later): the sheet must not miss the first paint.
-    setH(el.offsetHeight);
-    const ro = new ResizeObserver(([e]) =>
-      setH(Math.round(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height)),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, h] as const;
-}
-
-/** Hidden below the current detent: out of the tab order and the accessibility tree. */
-function useInert(on: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.inert = on;
-  }, [on]);
-  return ref;
-}
-
-function ModeToggle({
-  value,
-  onChange,
-}: {
-  value: RouteTravelMode;
-  onChange: (m: RouteTravelMode) => void;
-}) {
-  const { s } = useI18n();
-  return (
-    <Segmented
-      id="rt-mode"
-      label={s('rtModeLabel')}
-      value={value}
-      onChange={onChange}
-      style={{ width: 104, minHeight: 44, padding: 2, flexShrink: 0 }}
-      options={[
-        {
-          value: 'walk' as const,
-          aria: s('modeWalk'),
-          label: <Footprints size={17} aria-hidden="true" />,
-        },
-        {
-          value: 'cycle' as const,
-          aria: s('modeCycle'),
-          label: <Bike size={18} aria-hidden="true" />,
-        },
-      ]}
-    />
-  );
-}
-
-function useDist() {
-  const { prefs } = usePrefs();
-  return (km: number) => {
-    const d = formatDistance(km, prefs.units);
-    return d.value + ' ' + d.unit;
-  };
-}
-
-/** The peek line: "70 min · Moderate air · 5.8 km". */
-function PeekLine({ route, t }: { route: RouteOption; t: T }) {
-  const { s, lang } = useI18n();
-  const dist = useDist();
-  const band = bandOf(effectivePm25Of(route));
-  return (
-    <span
-      style={{
-        ...bodyStyle(lang, 16),
-        display: 'flex',
-        alignItems: 'center',
-        gap: SP.sm,
-        minWidth: 0,
-      }}
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 8,
-          background: bandHue(band),
-          flexShrink: 0,
-        }}
-      />
-      {/* Long copy wraps between the three facts; it is never cut off. */}
-      <span style={{ minWidth: 0 }}>
-        <span style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
-          {minutesOf(route) + ' ' + s('rtMin')}
-          <span style={{ fontWeight: 400, color: COLORS.ink2 }}>{' ·'}</span>
-        </span>{' '}
-        <span
-          style={{
-            whiteSpace: 'nowrap',
-            fontWeight: 600,
-            color: BAND_INK[band],
-          }}
-        >
-          {t(BAND_LONG[band])}
-          <span style={{ fontWeight: 400, color: COLORS.ink2 }}>{' ·'}</span>
-        </span>{' '}
-        <span style={{ whiteSpace: 'nowrap', color: COLORS.ink2 }}>
-          {dist(route.distanceKm)}
-        </span>
-      </span>
-    </span>
-  );
-}
-
-/** The sheet's headline once it is lifted: the selected route's time, big; under it the air in its colour, then when you would arrive. */
-function Hero({ route, now, t }: { route: RouteOption; now: number; t: T }) {
-  const { s, lang } = useI18n();
-  const band = bandOf(effectivePm25Of(route));
-  return (
-    <div style={{ minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-        <CountNumber
-          value={minutesOf(route)}
-          style={{ ...displayStyle(lang, 40, 600), lineHeight: '40px' }}
-        />
-        <span
-          style={{
-            ...bodyStyle(lang, TYPE.bodyL),
-            lineHeight: '24px',
-            fontWeight: 500,
-            color: COLORS.ink2,
-          }}
-        >
-          {s('rtMin')}
-        </span>
-      </div>
-      {/* Indic scripts carry marks above and below the line: more leading, and never clipped. */}
-      <div
-        style={{
-          ...bodyStyle(lang, TYPE.caption),
-          lineHeight: lang === 'en' ? '16px' : '20px',
-          color: COLORS.ink2,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        }}
-      >
-        <span style={{ fontWeight: 600, color: BAND_INK[band] }}>
-          {t(BAND_LONG[band])}
-        </span>
-        {' · ' +
-          t('arrive', {
-            time: clockTime(lang, now + route.durationMinutes * 60_000),
-          })}
-      </div>
-    </div>
-  );
-}
-
-/** The opening stays at least this long once a destination is picked, so its answer is seen and not flashed. */
-const FIND_MIN_MS = 1100;
-
-/** How long the city takes to hand over to the map. */
-const LEAVE_MS = 700;
 
 export function RoutesTab({ active = true }: { active?: boolean } = {}) {
   const { s, lang } = useI18n();
   const t = useCopy(ROUTE_COPY) as T;
   const cover = useCopy(ROUTES_COVERAGE_COPY);
-  const basemapCredit = useBasemapCredit();
   const [target, setTarget] = useState<Target | null>(null);
   const [root, H] = useSize<HTMLDivElement>();
   const [topBar, topH] = useSize<HTMLDivElement>();
@@ -371,62 +171,9 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
   // ---- sheet geometry ----
   const [detent, setDetent] = useState<Detent>('half');
   const [settled, setSettled] = useState<Detent>('half');
-  const halfEnd = useRef<HTMLDivElement>(null);
-  const [halfOffset, setHalfOffset] = useState(320);
-  const [contentH, setContentH] = useState(0);
-  const [content, setContent] = useState<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = content;
-    if (!el) return;
-    const read = () => {
-      setHalfOffset(Math.round(halfEnd.current?.offsetTop ?? 320));
-      setContentH(el.offsetHeight);
-    };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [content]);
-  const top = topH || 66;
-  const height = Math.max(0, H - top);
-  const dockClearance = Math.min(
-    DOCK_INSET,
-    Math.max(84, Math.round(H * 0.14)),
-  );
-  const peekVis = Math.min(
-    Math.round(height * 0.44),
-    GRAB + HEADER_H + dockClearance,
-  );
-  const halfVis = Math.min(
-    height,
-    GRAB + HEADER_H + halfOffset + dockClearance,
-  );
-  // Full lifts only as far as there is content: never a tall empty sheet.
-  const fullVis = Math.min(
-    height,
-    Math.max(halfVis, GRAB + HEADER_H + contentH),
-  );
-  const ys = useMemo(
-    () => ({
-      full: Math.max(0, height - fullVis),
-      half: Math.max(0, height - halfVis),
-      peek: Math.max(0, height - peekVis),
-    }),
-    [height, fullVis, halfVis, peekVis],
-  );
-  const y = useMotionValue(9999);
-  // Peek shows "70 min · Moderate air · 5.8 km"; lifted, the line becomes the big time and the arrival.
-  // One text out, then the other in (no frame where both are half visible on top of each other).
-  const peekOpacity = useTransform(y, [ys.peek - 40, ys.peek - 12], [0, 1]);
-  const heroOpacity = useTransform(y, [ys.peek - 72, ys.peek - 44], [1, 0]);
-  // The attribution and recenter strip shows whenever there is map to show it on.
-  const aboveOpacity = useTransform(y, [0, 96], [0, 1]);
-  // What a detent hides stays hidden around the floating dock, and arrives as the sheet lifts.
-  const halfOpacity = useTransform(y, [ys.peek - 24, ys.peek - 96], [0, 1]);
-  // Fully visible by the time the sheet reaches full, however short the lift is.
-  const fullSpan = Math.max(16, Math.min(64, ys.half - ys.full));
-  const fullOpacity = useTransform(y, [ys.half, ys.half - fullSpan], [0, 1]);
+  const { top, height, peekVis, halfVis, ys, y, setContent, halfEnd, opacity } =
+    useSheetLayout(H, topH);
   const activeDetent: Detent = !canShow && detent === 'peek' ? 'half' : detent;
   const halfRef = useInert(activeDetent === 'peek');
   const fullRef = useInert(activeDetent !== 'full');
@@ -476,82 +223,21 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     if (id) setDetent('half');
   };
 
-  const peekContent: ReactNode =
-    canShow && selected ? (
-      <PeekLine route={selected} t={t} />
-    ) : state === 'loading' && !failure ? (
-      <Shim w={180} h={14} />
-    ) : (
-      <span style={{ ...bodyStyle(lang, TYPE.bodyL), fontWeight: 600 }}>
-        {coverageGap
-          ? cover('title')
-          : errKeys
-            ? s(errKeys[0])
-            : s('rtEmptyTitle')}
-      </span>
-    );
-
   const header = (
-    <div
-      style={{
-        position: 'relative',
-        flex: 'none',
-        height: HEADER_H,
-        display: 'flex',
-        alignItems: 'center',
-        gap: SP.md,
-        padding: '0 ' + PAD + 'px',
-      }}
-    >
-      <div
-        style={{ position: 'relative', flex: 1, minWidth: 0, height: '100%' }}
-      >
-        <motion.div
-          aria-hidden={activeDetent !== 'peek'}
-          role={activeDetent === 'peek' ? 'button' : undefined}
-          tabIndex={activeDetent === 'peek' ? 0 : -1}
-          aria-label={activeDetent === 'peek' ? t('sheetLabel') : undefined}
-          className="app-focus"
-          onClick={() => activeDetent === 'peek' && setDetent('half')}
-          onKeyDown={(e) => {
-            if (
-              activeDetent === 'peek' &&
-              (e.key === 'Enter' || e.key === ' ')
-            ) {
-              e.preventDefault();
-              setDetent('half');
-            }
-          }}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            opacity: peekOpacity,
-            cursor: activeDetent === 'peek' ? 'pointer' : undefined,
-            borderRadius: 12,
-          }}
-        >
-          {peekContent}
-        </motion.div>
-        {canShow && selected && (
-          <motion.div
-            aria-hidden={activeDetent === 'peek'}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              opacity: heroOpacity,
-              pointerEvents: 'none',
-            }}
-          >
-            <Hero route={selected} now={now} t={t} />
-          </motion.div>
-        )}
-      </div>
-      <ModeToggle value={mode} onChange={setMode} />
-    </div>
+    <RouteHead
+      route={canShow && selected ? selected : null}
+      loading={state === 'loading' && !failure}
+      emptyTitle={
+        coverageGap ? cover('title') : s(errKeys ? errKeys[0] : 'rtEmptyTitle')
+      }
+      peeking={activeDetent === 'peek'}
+      onLift={() => setDetent('half')}
+      mode={mode}
+      onMode={setMode}
+      now={now}
+      opacity={opacity}
+      t={t}
+    />
   );
 
   const body = coverageGap ? (
@@ -632,34 +318,12 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     </>
   );
 
-  // ---- the opening: a model city until the first trip is on the map ----
-  const [intro, setIntro] = useState<'ask' | 'leave' | 'gone'>('ask');
-  const foundAt = useRef(0);
   const asking = state === 'setup';
-  useEffect(() => {
-    if (!asking) foundAt.current = Date.now();
-  }, [asking]);
-  const nothing = !asking && !canShow && state !== 'loading';
-  useEffect(() => {
-    if (intro !== 'ask' || asking) return;
-    if (nothing) {
-      setIntro('gone');
-      return;
-    }
-    if (!canShow) return;
-    // At least a few frames, so the sheet has been measured and the map's frame no longer moves.
-    const wait = Math.max(350, FIND_MIN_MS - (Date.now() - foundAt.current));
-    const id = window.setTimeout(
-      () => setIntro(reduceMotion ? 'gone' : 'leave'),
-      wait,
-    );
-    return () => window.clearTimeout(id);
-  }, [intro, asking, nothing, canShow, reduceMotion]);
-  useEffect(() => {
-    if (intro !== 'leave') return;
-    const id = window.setTimeout(() => setIntro('gone'), LEAVE_MS);
-    return () => window.clearTimeout(id);
-  }, [intro]);
+  const intro = useOpening({
+    asking,
+    canShow,
+    nothing: !asking && !canShow && state !== 'loading',
+  });
   const opening = intro !== 'gone';
 
   const mapLabels = useMemo(
@@ -670,7 +334,6 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     }),
     [s, origin?.name, destination?.name],
   );
-  const aboveHidden = activeDetent === 'full' && ys.full < 96;
 
   return (
     <div
@@ -757,75 +420,13 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
             scrollRef={scrollRef}
             header={header}
             above={
-              <motion.div
-                aria-hidden={aboveHidden || undefined}
-                {...(aboveHidden ? { inert: '' as unknown as boolean } : {})}
-                onPointerDown={(e) => e.stopPropagation()}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: -ABOVE_H,
-                  height: 44,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: SP.sm,
-                  paddingLeft: 'max(' + SP.md + 'px, var(--vw-safe-left, 0px))',
-                  paddingRight:
-                    'max(' + SP.md + 'px, var(--vw-safe-right, 0px))',
-                  opacity: aboveOpacity,
-                  pointerEvents: aboveHidden ? 'none' : 'auto',
-                }}
-              >
-                {/* Opaque, so map labels never show through it; the route framing keeps lines clear of this strip. */}
-                <span
-                  style={{
-                    ...bodyStyle(lang, 11),
-                    lineHeight: '14px',
-                    color: COLORS.ink2,
-                    padding: '3px 8px',
-                    borderRadius: 8,
-                    background: COLORS.white,
-                    boxShadow: '0 0 0 0.5px rgba(16,22,43,0.1)',
-                    minWidth: 0,
-                    textWrap: 'balance',
-                  }}
-                >
-                  {basemapCredit +
-                    (attribution
-                      ? ' · ' +
-                        attribution
-                          .replace(/^Routes?:\s*/i, '')
-                          .split('|')[0]
-                          .trim()
-                      : '')}
-                </span>
-                <motion.button
-                  type="button"
-                  tabIndex={aboveHidden ? -1 : undefined}
-                  aria-label={t('recenter')}
-                  onClick={() => fitRef.current()}
-                  whileTap={{ scale: PRESS }}
-                  transition={PRESS_T}
-                  className="app-focus"
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 44,
-                    border: 'none',
-                    background: COLORS.white,
-                    boxShadow: CARD_SHADOW,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    touchAction: 'manipulation',
-                  }}
-                >
-                  <Scan size={18} color={COLORS.ink} aria-hidden="true" />
-                </motion.button>
-              </motion.div>
+              <MapStrip
+                attribution={attribution}
+                hidden={activeDetent === 'full' && ys.full < 96}
+                opacity={opacity.above}
+                onRecenter={() => fitRef.current()}
+                t={t}
+              />
             }
           >
             <div
@@ -835,7 +436,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
                 padding: `${SP.sm}px ${PAD}px calc(var(--vw-dock-inset, ${DOCK_INSET}px) + 8px)`,
               }}
             >
-              <motion.div ref={halfRef} style={{ opacity: halfOpacity }}>
+              <motion.div ref={halfRef} style={{ opacity: opacity.half }}>
                 <TripField
                   origin={origin?.name ?? ''}
                   destination={destination?.name ?? ''}
@@ -863,7 +464,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
                   flexDirection: 'column',
                   gap: SP.lg,
                   paddingTop: SP.sm,
-                  opacity: fullOpacity,
+                  opacity: opacity.full,
                 }}
               >
                 {canShow && selected && (
@@ -910,71 +511,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
           onPickEnd={setDestination}
         />
       )}
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 'calc(var(--vw-top) + ' + SP.sm + 'px)',
-          zIndex: 40,
-          pointerEvents: 'none',
-          paddingLeft: 'max(' + SP.md + 'px, var(--vw-safe-left, 0px))',
-          paddingRight: 'max(' + SP.md + 'px, var(--vw-safe-right, 0px))',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: SP.sm,
-        }}
-      >
-        <AnimatePresence>
-          {!online && (
-            <motion.span
-              key="offline"
-              role="status"
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              style={{
-                ...bodyStyle(lang, TYPE.caption),
-                fontWeight: 600,
-                alignSelf: 'flex-start',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                borderRadius: 12,
-                background: COLORS.white,
-                boxShadow: CARD_SHADOW,
-              }}
-            >
-              <WifiOff size={14} aria-hidden="true" /> {s('rtOffline')}
-            </motion.span>
-          )}
-        </AnimatePresence>
-        <div aria-live="polite">
-          <AnimatePresence>
-            {notice && (
-              <motion.div
-                key={notice.id}
-                role="alert"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.24 }}
-                style={{
-                  ...bodyStyle(lang, TYPE.caption),
-                  padding: '10px 14px',
-                  borderRadius: 12,
-                  background: COLORS.white,
-                  boxShadow: CARD_SHADOW,
-                }}
-              >
-                {notice.kind === 'outside' ? t('outside') : s('rtLocateFail')}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
+      <RouteNotices online={online} notice={notice} t={t} />
 
       <PlaceChooser
         open={target !== null}

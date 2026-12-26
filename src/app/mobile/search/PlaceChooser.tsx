@@ -1,10 +1,9 @@
 /** Place chooser. A card over the screen holding the worldwide place search (search/PlaceSearch): one tap on a saved place, a result or "use my location" picks it. */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { LocationPoint } from '../../data/navigation';
-import { PlaceSearch, type PlacePickMeta } from './PlaceSearch';
+import { PlaceSearch } from './PlaceSearch';
+import type { PlacePickMeta } from './types';
 import { SearchCard } from './SearchCard';
-
-export type { PlacePickMeta } from './PlaceSearch';
 
 export interface PlaceChooserProps {
   open: boolean;
