@@ -1,4 +1,4 @@
-/** The words under the number: a large centred paragraph and one line beneath it, telling the day together. It opens on what matters most, turns the sky to each part of the day still to come, then goes on with what is true now. Both change at the same moment, and only the words that differ blur out and settle in. A tap on the paragraph brings the next beat; a tap on the line opens the plan sheet. */
+/** The words under the number: a large centred paragraph and one line beneath it, telling the day together. It opens on what matters most, turns the sky to each part of the day still to come, then goes on with what is true now. Both change at the same moment, and shared words glide to their new place while the others dissolve and settle in. A tap on the paragraph brings the next beat; a tap on the line opens the plan sheet. */
 import {
   useCallback,
   useEffect,
@@ -24,8 +24,7 @@ import { PLAN_COPY } from './planCopy';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
 import { SettleWords, StillWords } from './SettleWords';
-import { chainAdvice } from './storyCopy';
-import { STORY_MOTION } from './storyLab';
+import { storyAdvice } from './storyCopy';
 import { useOnScreen } from './useOnScreen';
 import { useStableHeight } from './useStableHeight';
 import { nowLines, stretchText } from './words';
@@ -90,7 +89,7 @@ export function DayStory({
     if (!plan || quiet) return [];
     // Marks what to do, so it can be set darker than when.
     const marked = (key: DayKey, vars?: Vars) =>
-      (isBuiltInLang(lang) ? chainAdvice(key, lang, place) : null) ??
+      (isBuiltInLang(lang) ? storyAdvice(key, lang, place) : null) ??
       d(key, vars?.what ? { ...vars, what: `*${vars.what}*` } : vars);
     return plan.stretches.map((_, i) =>
       stretchText(plan, i, marked, (h) => hourLabel(h, lang)),
@@ -249,7 +248,7 @@ export function DayStory({
                 data-story={i}
                 style={{ ...type, gridArea: '1 / 1', position: 'relative' }}
               >
-                <SettleWords text={beat.text} how={STORY_MOTION} />
+                <SettleWords text={beat.text} />
               </span>
             </button>
             {beat.line && (
@@ -285,7 +284,6 @@ export function DayStory({
                   <SettleWords
                     text={beat.line}
                     first={false}
-                    how={STORY_MOTION}
                     tail={plan ? chevron : undefined}
                   />
                 </span>

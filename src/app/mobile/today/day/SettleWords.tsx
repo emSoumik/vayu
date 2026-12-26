@@ -1,57 +1,415 @@
 /**
- * Marked text, word by word. When it changes, words found in both lines travel to their new place; the rest blur out and settle in.
- * `wave` sweeps the change through the line in reading order. `travel` takes turns: old words leave, shared words move, new words arrive around them.
- * Its parent must be positioned, since leaving words are lifted out of the line.
+ * Marked text, word by word. When it changes, words found in both lines glide to their new place, words of the old line only dissolve, and new ones settle in once their spot is clear.
+ * Everything moves with the Web Animations API on transform, opacity and a light blur, so it stays smooth while the sky behind is repainting. A change that comes mid-flight carries on from where each word is.
+ * Its parent must be positioned and sit in a box that stays put, since places are measured against that box.
  */
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Component, createRef, type ReactNode } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { COLORS } from '../../theme';
 import { arcsOf, keyedWords, wordsOf } from './marked';
+import { bezier, clearAt, glideMs, type Box } from './glide';
 
-const OUT = [0.4, 0, 0.6, 1] as const;
-const IN = [0.22, 0.8, 0.24, 1] as const;
-const GLIDE = [0.45, 0, 0.1, 1] as const;
 const WORD_GAP = '0.12em';
+const css = (c: readonly number[]) => `cubic-bezier(${c.join(',')})`;
+const GLIDE = [0.42, 0, 0.16, 1] as const;
+/** For a word already moving: no second slow start. */
+const CARRY = [0.2, 0.6, 0.2, 1] as const;
+const SETTLE = 'cubic-bezier(0.22, 0.7, 0.2, 1)';
+const SOFT = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 
-export type WordMotion = 'wave' | 'travel';
-/** Seconds. `Sweep` is how much later the last word goes than the first, however long the text. */
-const TIMING = {
-  wave: {
-    out: 0.32,
-    outSweep: 0.26,
-    outY: -7,
-    in: 0.62,
-    inAfter: 0.22,
-    inSweep: 0.36,
-    inY: 9,
-    glide: 0.6,
-    glideAfter: 0.06,
-  },
-  travel: {
-    out: 0.26,
-    outSweep: 0.06,
-    outY: 0,
-    in: 0.6,
-    inAfter: 0.28,
-    inSweep: 0.3,
-    inY: 5,
-    glide: 0.75,
-    glideAfter: 0.08,
-  },
-} as const;
+/** Milliseconds and px. A sweep is how much later the last word goes than the first, however long the text. */
+const OUT_MS = 380;
+const OUT_SWEEP = 70;
+const IN_MS = 720;
+const IN_AFTER = 240;
+const IN_SWEEP = 300;
+const RISE = 5;
+const BLUR = 6;
+
+const TAIL = 'tail|';
+const lost = `blur(${BLUR}px)`;
+
+interface Props {
+  text: string;
+  first: boolean;
+  soft: string;
+  tail: ReactNode;
+  still: boolean;
+}
+interface Leaving extends Box {
+  node: HTMLElement;
+  at: number;
+  opacity: string;
+  filter: string;
+  transform: string;
+}
+interface Snapshot {
+  order: string[];
+  boxes: Map<string, Box>;
+  leaving: Leaving[];
+  faces: Map<string, { node: HTMLElement; text: string }>;
+  layer: Box;
+}
+
+const inner = (el: Element) => el.firstElementChild as HTMLElement;
+const face = (el: Element) => inner(el).firstElementChild as HTMLElement;
+const wordsAlike = (a: string, b: string) => {
+  const core = (x: string) => x.replace(/[^\p{L}\p{M}\p{N}]+$/u, '');
+  return core(a) === core(b);
+};
+
+class Words extends Component<Props, object, Snapshot | null> {
+  private root = createRef<HTMLSpanElement>();
+  private layer = createRef<HTMLSpanElement>();
+  private glides = new Map<string, Animation>();
+
+  private els() {
+    return [
+      ...(this.root.current?.querySelectorAll<HTMLElement>(
+        ':scope > [data-word]',
+      ) ?? []),
+    ];
+  }
+
+  /** Reads places inside the box that stays put, undoing any press scale on it. Null when nothing can be seen or moved. */
+  private ruler(): ((el: Element) => Box) | null {
+    const frame = this.root.current?.parentElement?.parentElement;
+    if (!frame?.offsetWidth || typeof frame.animate !== 'function') return null;
+    const f = frame.getBoundingClientRect();
+    const k = f.width / frame.offsetWidth || 1;
+    return (el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        x: (r.left - f.left) / k,
+        y: (r.top - f.top) / k,
+        w: r.width / k,
+        h: r.height / k,
+      };
+    };
+  }
+
+  componentDidMount() {
+    if (this.props.first && this.ruler()) this.settle(this.els(), () => 0);
+  }
+
+  componentWillUnmount() {
+    this.glides.clear();
+  }
+
+  getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
+    if (prev.text === this.props.text) return null;
+    const ruler = this.ruler();
+    const layer = this.layer.current;
+    if (!ruler || !layer) return null;
+    const stay = new Set(keyedWords(this.props.text).map((w) => w.key));
+    const els = this.els();
+    const shot: Snapshot = {
+      order: [],
+      boxes: new Map(),
+      leaving: [],
+      faces: new Map(),
+      layer: ruler(layer),
+    };
+    els.forEach((el, i) => {
+      const key = el.dataset.word ?? '';
+      const box = ruler(el);
+      if (key === TAIL || stay.has(key)) {
+        shot.order.push(key);
+        shot.boxes.set(key, box);
+        if (key !== TAIL)
+          shot.faces.set(key, {
+            node: face(el).cloneNode(true) as HTMLElement,
+            text: face(el).textContent ?? '',
+          });
+        return;
+      }
+      const now = getComputedStyle(inner(el));
+      const node = inner(el).cloneNode(true) as HTMLElement;
+      node.querySelectorAll('[data-ghost]').forEach((x) => x.remove());
+      shot.leaving.push({
+        ...box,
+        node,
+        at: i / els.length,
+        opacity: now.opacity,
+        filter: now.filter === 'none' ? 'blur(0px)' : now.filter,
+        transform: now.transform,
+      });
+    });
+    return shot;
+  }
+
+  componentDidUpdate(_prev: Props, _state: object, shot: Snapshot | null) {
+    if (!shot) return;
+    const { still } = this.props;
+    const running = new Set(
+      [...this.glides]
+        .filter(([, a]) => a.playState === 'running')
+        .map(([k]) => k),
+    );
+    this.glides.forEach((a) => a.cancel());
+    this.glides.clear();
+    const ruler = this.ruler();
+    const layer = this.layer.current;
+    if (!ruler || !layer) return;
+
+    this.dissolve(shot, layer, ruler(layer));
+
+    const els = this.els();
+    const places = els.map((el) => ({
+      el,
+      key: el.dataset.word ?? '',
+      to: ruler(el),
+    }));
+    const kept = places.filter((p) => shot.boxes.has(p.key));
+    const moves = kept.map((p) => {
+      const from = shot.boxes.get(p.key) ?? p.to;
+      return { ...p, dx: from.x - p.to.x, dy: from.y - p.to.y };
+    });
+    // One length for all, so the words that move land together.
+    const ms = glideMs(
+      Math.max(0, ...moves.map((m) => Math.hypot(m.dx, m.dy))),
+    );
+    const arcs = arcsOf(
+      shot.order,
+      kept.map((p) => p.key),
+    );
+    const paths = moves.map((m) => {
+      const ease = bezier(running.has(m.key) ? CARRY : GLIDE);
+      const arc =
+        (arcs.get(m.key) ?? 0) *
+        parseFloat(getComputedStyle(m.el).fontSize) *
+        0.5;
+      return {
+        ...m,
+        arc,
+        box: (t: number): Box => {
+          const p = ease(t);
+          return {
+            ...m.to,
+            x: m.to.x + m.dx * (1 - p),
+            y: m.to.y + m.dy * (1 - p) + arc * Math.sin(Math.PI * p) ** 0.6,
+          };
+        },
+      };
+    });
+
+    if (!still)
+      for (const m of paths) {
+        if (Math.hypot(m.dx, m.dy) < 0.5) continue;
+        const at = (t: number) => {
+          const b = m.box(t);
+          return {
+            transform: `translate(${(b.x - m.to.x).toFixed(2)}px, ${(b.y - m.to.y).toFixed(2)}px)`,
+          };
+        };
+        this.glides.set(
+          m.key,
+          m.arc
+            ? m.el.animate(
+                Array.from({ length: 41 }, (_, i) => at(i / 40)),
+                { duration: ms },
+              )
+            : m.el.animate([at(0), { transform: 'translate(0px, 0px)' }], {
+                duration: ms,
+                easing: css(running.has(m.key) ? CARRY : GLIDE),
+              }),
+        );
+      }
+    for (const m of kept) this.respell(m.el, shot.faces.get(m.key), ms);
+
+    // A new word waits until nothing is passing over its spot.
+    const busy = paths.filter((m) => Math.hypot(m.dx, m.dy) >= 0.5);
+    this.settle(
+      places.filter((p) => !shot.boxes.has(p.key)).map((p) => p.el),
+      (el, i, n) =>
+        Math.max(
+          IN_AFTER + (i / n) * IN_SWEEP,
+          clearAt(
+            ruler(el),
+            busy.map((m) => m.box),
+          ) *
+            ms -
+            90,
+        ),
+    );
+  }
+
+  /** Old words fade where they stood, on a layer of their own. */
+  private dissolve(shot: Snapshot, layer: HTMLElement, now: Box) {
+    const { still } = this.props;
+    // Words still fading from the change before stay where they are when the text is re-centred.
+    for (const x of layer.children as HTMLCollectionOf<HTMLElement>) {
+      x.style.left = `${parseFloat(x.style.left) + shot.layer.x - now.x}px`;
+      x.style.top = `${parseFloat(x.style.top) + shot.layer.y - now.y}px`;
+    }
+    for (const w of shot.leaving) {
+      if (Number(w.opacity) < 0.02) continue;
+      Object.assign(w.node.style, {
+        position: 'absolute',
+        left: `${w.x - now.x}px`,
+        top: `${w.y - now.y}px`,
+        whiteSpace: 'nowrap',
+      });
+      layer.append(w.node);
+      const gone = still
+        ? w.node.animate([{ opacity: w.opacity }, { opacity: 0 }], {
+            duration: 120,
+            fill: 'forwards',
+          })
+        : w.node.animate(
+            [
+              {
+                opacity: w.opacity,
+                filter: w.filter,
+                transform: w.transform,
+              },
+              { opacity: 0, filter: lost, transform: w.transform },
+            ],
+            {
+              duration: OUT_MS,
+              delay: w.at * OUT_SWEEP,
+              easing: SOFT,
+              fill: 'both',
+            },
+          );
+      gone.onfinish = () => w.node.remove();
+    }
+  }
+
+  private settle(
+    els: HTMLElement[],
+    after: (el: HTMLElement, i: number, n: number) => number,
+  ) {
+    const first = !this.glides.size;
+    els.forEach((el, i) => {
+      const x = inner(el);
+      if (this.props.still) {
+        x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+        return;
+      }
+      const wait = after(el, i, els.length);
+      x.animate(
+        [
+          { opacity: 0, filter: lost, transform: `translateY(${RISE}px)` },
+          { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0px)' },
+        ],
+        {
+          duration: IN_MS,
+          delay: wait || (first ? (i / els.length) * IN_SWEEP : 0),
+          easing: SETTLE,
+          fill: 'backwards',
+        },
+      );
+    });
+  }
+
+  /** The same word with other capitals or punctuation changes while it moves: only the punctuation if that is all that differs. */
+  private respell(
+    el: HTMLElement,
+    old: { node: HTMLElement; text: string } | undefined,
+    ms: number,
+  ) {
+    const next = old && face(el);
+    if (!next || next.textContent === old.text || this.props.still) return;
+    const alike = wordsAlike(old.text, next.textContent ?? '');
+    inner(el)
+      .querySelectorAll('[data-ghost]')
+      .forEach((x) => x.remove());
+    old.node.dataset.ghost = '';
+    Object.assign(old.node.style, { position: 'absolute', left: 0, top: 0 });
+    if (alike)
+      for (const x of old.node.children as HTMLCollectionOf<HTMLElement>)
+        if (!('stop' in x.dataset)) x.style.visibility = 'hidden';
+    inner(el).append(old.node);
+    const how = {
+      duration: ms * 0.45,
+      delay: ms * 0.15,
+      easing: SOFT,
+      fill: 'both' as const,
+    };
+    const veil = alike ? 'blur(0px)' : 'blur(3px)';
+    old.node.animate(
+      [
+        { opacity: 1, filter: 'blur(0px)' },
+        { opacity: 0, filter: veil },
+      ],
+      how,
+    ).onfinish = () => old.node.remove();
+    const come = alike ? next.querySelectorAll('[data-stop]') : [next];
+    come.forEach((x) =>
+      x.animate(
+        [
+          { opacity: 0, filter: veil },
+          { opacity: 1, filter: 'blur(0px)' },
+        ],
+        { ...how, fill: 'backwards' },
+      ),
+    );
+  }
+
+  render() {
+    const { text, soft, tail } = this.props;
+    return (
+      <span ref={this.root}>
+        {keyedWords(text).map(({ key, parts }) => (
+          <span
+            key={key}
+            data-word={key}
+            style={{ display: 'inline-block', marginInline: WORD_GAP }}
+          >
+            <span style={{ display: 'inline-block', position: 'relative' }}>
+              <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+                {parts.flatMap((x, j) => {
+                  const stop =
+                    j === parts.length - 1
+                      ? (/[^\p{L}\p{M}\p{N}]+$/u.exec(x.text)?.[0] ?? '')
+                      : '';
+                  const style = {
+                    color: x.strong ? COLORS.ink : soft,
+                    transition: 'color 700ms ease',
+                  };
+                  const word = x.text.slice(0, x.text.length - stop.length);
+                  return [
+                    word && (
+                      <span key={j} style={style}>
+                        {word}
+                      </span>
+                    ),
+                    stop && (
+                      <span key="stop" data-stop="" style={style}>
+                        {stop}
+                      </span>
+                    ),
+                  ];
+                })}
+              </span>
+            </span>
+          </span>
+        ))}
+        {tail && (
+          <span key={TAIL} data-word={TAIL} style={{ display: 'inline-block' }}>
+            {tail}
+          </span>
+        )}
+        <span
+          ref={this.layer}
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      </span>
+    );
+  }
+}
 
 export function SettleWords({
   text,
   first = true,
   soft = COLORS.ink2,
-  how = 'wave',
   tail,
 }: {
   text: string;
@@ -59,175 +417,17 @@ export function SettleWords({
   first?: boolean;
   /** Colour of the words that are not marked. */
   soft?: string;
-  how?: WordMotion;
   /** Follows the last word, and moves with it. */
   tail?: ReactNode;
 }) {
-  const reduce = useReducedMotion();
-  const words = useMemo(() => keyedWords(text), [text]);
-  const T = TIMING[how];
-  // Words that swap order go around each other: the one heading right over, the other under.
-  const order = useRef<string[]>([]);
-  const arcs = useMemo(
-    () =>
-      arcsOf(
-        order.current,
-        words.map((w) => w.key),
-      ),
-    [words],
-  );
-  useEffect(() => {
-    order.current = words.map((w) => w.key);
-  }, [words]);
-  // At first there is nothing to wait for.
-  const begun = useRef(false);
-  useEffect(() => {
-    begun.current = true;
-  }, []);
-  const after = begun.current ? T.inAfter : 0;
-  const away = (y: number) =>
-    reduce ? { opacity: 0 } : { opacity: 0, y, filter: 'blur(9px)' };
   return (
-    <AnimatePresence mode="popLayout" initial={first}>
-      {words.map(({ key, parts }, i) => {
-        const at = i / words.length;
-        return (
-          <motion.span
-            key={key}
-            layout={reduce ? false : 'position'}
-            initial={away(T.inY)}
-            animate={{
-              ...(reduce
-                ? { opacity: 1 }
-                : { opacity: 1, y: 0, filter: 'blur(0px)' }),
-              transition: reduce
-                ? { duration: 0.15 }
-                : { duration: T.in, delay: after + at * T.inSweep, ease: IN },
-            }}
-            exit={{
-              ...away(T.outY),
-              transition: reduce
-                ? { duration: 0.1 }
-                : { duration: T.out, delay: at * T.outSweep, ease: OUT },
-            }}
-            transition={{
-              layout: { duration: T.glide, delay: T.glideAfter, ease: GLIDE },
-            }}
-            style={{ display: 'inline-block', marginInline: WORD_GAP }}
-          >
-            <Word
-              parts={parts}
-              soft={soft}
-              arc={arcs.get(key) ?? 0}
-              turn={text}
-              after={T.glideAfter}
-              glide={T.glide}
-              still={!!reduce}
-            />
-          </motion.span>
-        );
-      })}
-      {tail && (
-        <motion.span
-          key="tail|"
-          layout={reduce ? false : 'position'}
-          initial={false}
-          transition={{
-            layout: { duration: T.glide, delay: T.glideAfter, ease: GLIDE },
-          }}
-          style={{ display: 'inline-block' }}
-        >
-          {tail}
-        </motion.span>
-      )}
-    </AnimatePresence>
-  );
-}
-
-/** One word. If it changes capitals or punctuation on the way, it does so mid-flight; if it must pass another word, it goes around it. */
-function Word({
-  parts,
-  soft,
-  arc,
-  turn,
-  after,
-  glide,
-  still,
-}: {
-  parts: ReturnType<typeof keyedWords>[number]['parts'];
-  soft: string;
-  /** Px it steps aside, up or down, halfway. */
-  arc: number;
-  /** Changes with the line. */
-  turn: string;
-  after: number;
-  glide: number;
-  still: boolean;
-}) {
-  const word = parts.map((x) => x.text).join('');
-  const [spelt, setSpelt] = useState({ word, before: null as string | null });
-  if (spelt.word !== word) setSpelt({ word, before: spelt.word });
-  const box = useRef<HTMLSpanElement>(null);
-  const now = useRef<HTMLSpanElement>(null);
-  const was = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    if (!arc || still) return;
-    box.current?.animate?.(
-      [
-        { transform: 'none', easing: 'ease-out' },
-        {
-          transform: `translateY(${arc}px)`,
-          offset: 0.4,
-          easing: 'ease-in-out',
-        },
-        { transform: 'none' },
-      ],
-      { duration: glide * 1000, delay: after * 1000 },
-    );
-  }, [turn, arc, after, glide, still]);
-  useLayoutEffect(() => {
-    if (spelt.before == null || still) return;
-    const how = {
-      duration: glide * 450,
-      delay: (after + glide * 0.15) * 1000,
-      fill: 'backwards' as const,
-    };
-    now.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], how);
-    was.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], how);
-  }, [spelt, after, glide, still]);
-
-  return (
-    <span ref={box} style={{ display: 'inline-block', position: 'relative' }}>
-      <span ref={now}>
-        {parts.map((x, j) => (
-          <span
-            key={j}
-            style={{
-              color: x.strong ? COLORS.ink : soft,
-              transition: 'color 700ms ease',
-            }}
-          >
-            {x.text}
-          </span>
-        ))}
-      </span>
-      {spelt.before != null && (
-        <span
-          ref={was}
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            opacity: 0,
-            whiteSpace: 'nowrap',
-            color: parts[0]?.strong ? COLORS.ink : soft,
-          }}
-        >
-          {spelt.before}
-        </span>
-      )}
-    </span>
+    <Words
+      text={text}
+      first={first}
+      soft={soft}
+      tail={tail}
+      still={!!useReducedMotion()}
+    />
   );
 }
 

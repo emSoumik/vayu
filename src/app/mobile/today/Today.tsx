@@ -427,7 +427,7 @@ export function Today({
             modelled: stationNow.aqi == null,
             nowMs,
             timeZone: day.timeZone,
-            say: storySay(lang, nowMs, place),
+            say: storySay(lang, place),
             d: dayCopy,
             label: (h) => hourLabel(h, lang),
           }),

@@ -44,16 +44,15 @@ export function keyedWords(marked: string) {
   });
 }
 
-const ARC = 13;
-/** How far each word that swaps order with another steps aside on its way: up when it heads towards the end, down when it heads back. */
+/** Which side each word that swaps order with another steps to on its way: 1 for down, -1 for up. */
 export function arcsOf(before: readonly string[], after: readonly string[]) {
   const arcs = new Map<string, number>();
   const kept = after.filter((k) => before.includes(k));
   kept.forEach((a, i) =>
     kept.slice(i + 1).forEach((b) => {
       if (before.indexOf(a) < before.indexOf(b)) return;
-      arcs.set(a, ARC);
-      arcs.set(b, -ARC);
+      arcs.set(a, 1);
+      arcs.set(b, -1);
     }),
   );
   return arcs;
