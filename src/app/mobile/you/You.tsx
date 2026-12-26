@@ -1,20 +1,21 @@
-/** You tab: personal hero, Language & Places lists, Home sky portraits, settings, More, and the sign-off. */
+/** You tab: personal hero, Language & Places chip pickers, Home sky portraits, settings card, and footer. */
 import { LayoutGroup } from 'motion/react';
+import { useI18n } from '../../i18n/useI18n';
 import { AlertsRows, UnitsRow } from './Preferences';
 import { ClearButton } from './Danger';
-import { About } from './About';
-import { AboutRow, SampleRow } from './Data';
+import { AboutButton, SampleRow } from './Data';
 import { HomeThemeGroup } from './HomeTheme';
 import { LanguageSection } from './Language';
 import { LegalGroup } from './Legal';
 import { PlacesGroup } from './Places';
 import { ProfileGroup } from './Profile';
-import { PAGE_X, SP } from '../theme';
+import { PAGE_X, SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { Card, ScreenScroll } from '../chrome/Ui';
 import { EDGE_INNER, EDGE_SCROLL, FLAT } from './surface';
 import { Block, YouStyles } from './YouParts';
 
 export function YouTab() {
+  const { lang } = useI18n();
   return (
     <ScreenScroll style={EDGE_SCROLL}>
       <div
@@ -50,20 +51,38 @@ export function YouTab() {
                 <SampleRow />
               </Card>
             </Block>
-            <LegalGroup i={5}>
-              <AboutRow />
-            </LegalGroup>
+            <LegalGroup i={5} />
             <Block i={6}>
-              <Card
-                className="you-card"
-                radius={20}
-                style={{ padding: 0, ...FLAT }}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: SP.xs,
+                }}
               >
-                <ClearButton />
-              </Card>
-            </Block>
-            <Block i={7}>
-              <About />
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                    gap: SP.sm,
+                  }}
+                >
+                  <AboutButton />
+                  <ClearButton />
+                </div>
+                <p
+                  style={{
+                    margin: 0,
+                    textAlign: 'center',
+                    ...bodyStyle(lang, TYPE.caption),
+                    color: COLORS.ink2,
+                  }}
+                >
+                  Vayu
+                </p>
+              </div>
             </Block>
           </div>
         </LayoutGroup>

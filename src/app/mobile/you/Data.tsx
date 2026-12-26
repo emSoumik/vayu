@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { useCopy } from '../copy';
 import { Overlay, Tray } from '../chrome/Tray';
 import { SP, TYPE, COLORS, bodyStyle } from '../theme';
-import { Cell, Chevron, RowText, SwitchCell } from './YouParts';
+import { SwitchCell, TextButton } from './YouParts';
 import { YOU_COPY } from './copy';
 import { useOverlayHeight } from './hooks';
 
@@ -69,16 +69,13 @@ export function SampleRow() {
   );
 }
 
-/** Row that opens the sources explainer. */
-export function AboutRow() {
+/** Quiet text button that opens the sources explainer. */
+export function AboutButton() {
   const t = useCopy(YOU_COPY);
   const [about, setAbout] = useState(false);
   return (
     <>
-      <Cell onClick={() => setAbout(true)} popup>
-        <RowText title={t('howMeasure')} />
-        <Chevron />
-      </Cell>
+      <TextButton onClick={() => setAbout(true)}>{t('howMeasure')}</TextButton>
       <AboutSheet open={about} onClose={() => setAbout(false)} />
     </>
   );

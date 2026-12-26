@@ -109,13 +109,5 @@ export const YOU_COPY = {
     en: 'Air model, routes, and maps.',
     hi: 'हवा का मॉडल, रास्ते और नक्शे।',
   },
-  madeBy: {
-    en: "I'm Soumik Halder. I designed and built Vayu so you can know the air before you step out.",
-    hi: 'मैं Soumik Halder हूँ। मैंने Vayu को डिज़ाइन करके बनाया है, ताकि बाहर निकलने से पहले आप हवा का हाल जान सकें।',
-  },
-  seeWork: {
-    en: 'See my work at soumik.design',
-    hi: 'soumik.design पर मेरा काम देखें',
-  },
   openFullPage: { en: 'Open full page', hi: 'पूरा पेज खोलें' },
 } satisfies CopyTable<string>;

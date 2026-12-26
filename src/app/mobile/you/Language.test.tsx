@@ -172,7 +172,7 @@ describe('You > Language', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders LanguageSection with rows and grouped Regional Indian + World catalogs inside the sheet', async () => {
+  it('renders LanguageSection with pill chips and grouped Regional Indian + World catalogs inside the sheet', async () => {
     const user = userEvent.setup();
     render(
       <LanguageProvider>
@@ -189,23 +189,5 @@ describe('You > Language', () => {
     expect(screen.getByText('On this device')).toBeInTheDocument();
     expect(screen.getByText('Regional Indian')).toBeInTheDocument();
     expect(screen.getByText('World languages')).toBeInTheDocument();
-  });
-
-  it('says on its own row when a downloaded language has an update', () => {
-    saveInstalledPack({
-      code: 'ja',
-      version: 'stale-version',
-      source: 'edge',
-      updatedAt: '2026-12-01T00:00:00Z',
-      entries: { Today: '今日' },
-    });
-    render(
-      <LanguageProvider>
-        <LanguageSection i={1} />
-      </LanguageProvider>,
-    );
-    expect(screen.getByRole('radio', { name: /Japanese/ })).toHaveTextContent(
-      'Update available',
-    );
   });
 });

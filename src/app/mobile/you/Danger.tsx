@@ -1,8 +1,8 @@
-/** You > Clear data. A red row on its own at the end of the lists; the confirmation is a bottom sheet. */
+/** You > Clear data. A quiet red text button in the footer; the confirmation is a bottom sheet. */
 import { useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { clearVayuStorage } from '../lib/newPlace';
-import { Cell, RowText } from './YouParts';
+import { TextButton } from './YouParts';
 import { ConfirmSheet } from './ConfirmSheet';
 
 export function ClearButton() {
@@ -10,9 +10,9 @@ export function ClearButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Cell onClick={() => setOpen(true)} popup>
-        <RowText title={s('setClearData')} tone="danger" />
-      </Cell>
+      <TextButton tone="danger" onClick={() => setOpen(true)}>
+        {s('setClearData')}
+      </TextButton>
       <ConfirmSheet
         open={open}
         onClose={() => setOpen(false)}

@@ -9,7 +9,7 @@ import {
   useRef,
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check as CheckIcon, ChevronRight, Plus } from 'lucide-react';
+import { Check as CheckIcon, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { Card } from '../chrome/Ui';
 import { FLAT } from './surface';
@@ -173,8 +173,6 @@ export interface CellProps {
   role?: string;
   checked?: boolean;
   label?: string;
-  /** The row opens a dialog. */
-  popup?: boolean;
   tabIndex?: number;
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   innerRef?: (el: HTMLElement | null) => void;
@@ -194,7 +192,6 @@ export function Cell({
   role,
   checked,
   label,
-  popup,
   tabIndex,
   onKeyDown,
   innerRef,
@@ -244,7 +241,6 @@ export function Cell({
     role,
     'aria-checked': checked,
     'aria-label': label,
-    'aria-haspopup': popup ? ('dialog' as const) : undefined,
     tabIndex,
     onKeyDown,
     ref: innerRef,
@@ -340,22 +336,6 @@ export function RowText({
         </span>
       )}
     </span>
-  );
-}
-
-/** The last row of a list: adds one more. */
-export function AddRow({
-  children,
-  onClick,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <Cell onClick={onClick} popup>
-      <RowText title={children} tone="accent" />
-      <Plus size={20} strokeWidth={2} color={ACCENT_TEXT} aria-hidden="true" />
-    </Cell>
   );
 }
 
@@ -603,7 +583,6 @@ export function Block({
             justifyContent: 'space-between',
             gap: SP.md,
             minHeight: 24,
-            padding: `0 ${SP.lg}px`,
             marginBottom: SP.sm,
           }}
         >
@@ -627,5 +606,42 @@ export function Block({
       )}
       {children}
     </motion.section>
+  );
+}
+
+/** Plain text button, 44px tall, for quiet actions. */
+export function TextButton({
+  children,
+  onClick,
+  tone = 'ink',
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  tone?: 'ink' | 'danger';
+}) {
+  const { lang } = useI18n();
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: PRESS }}
+      transition={PRESS_T}
+      className="app-focus"
+      style={{
+        ...bodyStyle(lang, TYPE.body),
+        fontWeight: 500,
+        minHeight: 44,
+        padding: '0 12px',
+        border: 'none',
+        borderRadius: 12,
+        background: 'transparent',
+        color: tone === 'danger' ? DANGER : COLORS.ink2,
+        cursor: 'pointer',
+        touchAction: 'manipulation',
+        WebkitTapHighlightColor: 'transparent',
+      }}
+    >
+      {children}
+    </motion.button>
   );
 }

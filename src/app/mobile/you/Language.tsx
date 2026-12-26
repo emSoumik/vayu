@@ -1,23 +1,23 @@
 /** You > Language: first-class chip picker matching Places (English & Hindi built-in, + Add language opens the local pack sheet). */
-import { useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { useI18n, useLanguageSync, type LangInfo } from '../../i18n/useI18n';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
 import { useCopy } from '../copy';
-import { EASE, PRESS, PRESS_T, SP, TYPE, COLORS, bodyStyle } from '../theme';
-import { srOnly } from '../chrome/srOnly';
 import {
-  ACCENT_TEXT,
-  AddRow,
-  Cell,
-  Check,
-  DANGER,
-  Group,
-  ROW,
-  RowText,
-} from './YouParts';
+  DUR,
+  EASE,
+  PRESS,
+  PRESS_T,
+  SP,
+  SPRING,
+  TYPE,
+  COLORS,
+  bodyStyle,
+} from '../theme';
+import { ACCENT_TEXT, Block, Cell, Check, Group, RowText } from './YouParts';
 import { YOU_COPY } from './copy';
 import { fold, rovingKeys } from './hooks';
 import { LanguageManagerSheet, LanguageSearch } from './LanguageSheet';
@@ -27,7 +27,21 @@ export type LangOption = Pick<LangInfo, 'code' | 'native' | 'english'>;
 /** Above this many languages the inline radio list gets a search field. */
 const SEARCH_AT = 6;
 
-/** You > Language: one row per language on this device, with any pack state on its own row. Add language opens the pack sheet. */
+const CHIP: CSSProperties = {
+  position: 'relative',
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: 44,
+  maxWidth: '100%',
+  boxSizing: 'border-box',
+  borderRadius: 22,
+  border: `1px solid ${COLORS.hairline}`,
+  background: COLORS.white,
+  margin: 0,
+  textAlign: 'start',
+};
+
+/** First-class You tab section (matching PlacesGroup): pill chips with sliding ink selection + "+ Add language" chip + calm status line. */
 export function LanguageSection({ i }: { i: number }) {
   const { s, lang, setLang, installedLangs, installedPacks, catalogVersion } =
     useI18n();
@@ -51,10 +65,31 @@ export function LanguageSection({ i }: { i: number }) {
     0,
     ordered.findIndex((l) => l.code === lang),
   );
+  const activeLang = ordered[activeIdx] ?? ordered[0];
+  const activePack = installedPacks.find((p) => p.code === activeLang?.code);
+  const activeSync = activeLang ? bgSync[activeLang.code] : undefined;
+  const syncing = !!activeSync && !activeSync.error;
+  const syncError = activeSync?.error;
   const hasUpdate = installedPacks.some((p) =>
     isPackOutdated(p, effectiveCatalogVersion),
   );
-  const failed = ordered.some((l) => bgSync[l.code]?.error);
+
+  const caption = !activeLang
+    ? ''
+    : syncError
+      ? `${activeLang.english} · ${t('langDownloadFailed')}`
+      : syncing
+        ? `${activeLang.english} · ${t('langBgDetails', { pct: activeSync.pct })}`
+        : activeLang.code === 'en'
+          ? `${activeLang.english} · ${t('defaultTag')}`
+          : activeLang.builtIn
+            ? `${activeLang.english} · ${t('langBuiltIn')}`
+            : activePack && activePack.stage === 'core'
+              ? `${activeLang.english} · ${t('langFinishDetails')}`
+              : activePack &&
+                  isPackOutdated(activePack, effectiveCatalogVersion)
+                ? `${activeLang.english} · ${t('langUpdateReady')}`
+                : `${activeLang.english} · ${t('langOfflineReady')}`;
 
   const go = (n: number) => {
     const item = ordered[n];
@@ -98,92 +133,163 @@ export function LanguageSection({ i }: { i: number }) {
 
   return (
     <>
-      <Group i={i} label={s('setLanguage')} trailing={trailing}>
+      <Block i={i} label={s('setLanguage')} trailing={trailing}>
         <div
-          className="you-list"
           role="radiogroup"
           aria-label={s('setLanguage')}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: SP.sm }}
         >
-          {ordered.map((item, n) => {
-            const on = item.code === lang;
-            const sync = bgSync[item.code];
-            const syncing = !!sync && !sync.error;
-            const pack = installedPacks.find((p) => p.code === item.code);
-            const status = sync?.error
-              ? t('langDownloadFailed')
-              : sync
-                ? t('langBgDetails', { pct: sync.pct })
-                : !item.builtIn && pack?.stage === 'core'
-                  ? t('langFinishDetails')
-                  : !item.builtIn &&
-                      pack &&
-                      isPackOutdated(pack, effectiveCatalogVersion)
-                    ? t('langUpdateReady')
-                    : '';
-            const english =
-              item.native !== item.english ? item.english : undefined;
-            const caption = [english, status].filter(Boolean).join(' · ');
-            return (
-              <Cell
-                key={item.code}
-                role="radio"
-                checked={on}
-                label={[item.native, english, status]
-                  .filter(Boolean)
-                  .join(', ')}
-                tabIndex={n === activeIdx ? 0 : -1}
-                onClick={() => setLang(item.code)}
-                onKeyDown={(e) => rovingKeys(e, n, ordered.length, go)}
-                innerRef={(el) => {
-                  refs.current[n] = el;
-                }}
-                minHeight={60}
-              >
-                <RowText
-                  title={
-                    <span lang={item.code} style={bodyStyle(item.code, ROW)}>
+          <AnimatePresence initial={false} mode="popLayout">
+            {ordered.map((item, n) => {
+              const on = item.code === lang;
+              const color = on ? COLORS.white : COLORS.ink;
+              return (
+                <motion.div
+                  key={item.code}
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{
+                    opacity: 0,
+                    transition: { duration: DUR.swapOut, ease: EASE },
+                  }}
+                  transition={{
+                    layout: reduce ? { duration: 0 } : SPRING,
+                    opacity: { duration: DUR.swapIn, ease: EASE },
+                  }}
+                  style={{ minWidth: 0, maxWidth: '100%' }}
+                >
+                  <motion.button
+                    ref={(el) => {
+                      refs.current[n] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={
+                      item.native !== item.english
+                        ? `${item.native}, ${item.english}`
+                        : item.english
+                    }
+                    tabIndex={n === activeIdx ? 0 : -1}
+                    onClick={() => setLang(item.code)}
+                    onKeyDown={(e) => rovingKeys(e, n, ordered.length, go)}
+                    whileTap={{ scale: PRESS }}
+                    transition={PRESS_T}
+                    className="app-focus"
+                    style={{
+                      ...CHIP,
+                      padding: `0 ${SP.lg}px`,
+                      cursor: 'pointer',
+                      touchAction: 'manipulation',
+                      WebkitTapHighlightColor: 'transparent',
+                    }}
+                  >
+                    {on && (
+                      <motion.span
+                        layoutId="lang-active"
+                        aria-hidden="true"
+                        transition={reduce ? { duration: 0 } : SPRING}
+                        style={{
+                          position: 'absolute',
+                          inset: -1,
+                          borderRadius: 22,
+                          background: COLORS.ink,
+                        }}
+                      />
+                    )}
+                    <span
+                      lang={item.code}
+                      style={{
+                        ...bodyStyle(item.code, TYPE.bodyL),
+                        fontWeight: 500,
+                        color,
+                        position: 'relative',
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        transition: 'color 200ms cubic-bezier(0.23,1,0.32,1)',
+                      }}
+                    >
                       {item.native}
                     </span>
-                  }
-                  caption={
-                    sync?.error ? (
-                      <span style={{ color: DANGER }}>{caption}</span>
-                    ) : (
-                      caption || undefined
-                    )
-                  }
-                />
-                <Check on={on} />
-                {syncing && (
-                  <motion.span
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{
-                      scaleX: Math.max(0.08, Math.min(1, sync.pct / 100)),
-                    }}
-                    transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-                    style={{
-                      position: 'absolute',
-                      left: SP.lg,
-                      right: SP.lg,
-                      bottom: 0,
-                      height: 2,
-                      transformOrigin: 'left center',
-                      background: COLORS.accent,
-                    }}
-                  />
-                )}
-              </Cell>
-            );
-          })}
-          <AddRow onClick={() => setOpen(true)}>{t('langAdd')}</AddRow>
+                  </motion.button>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+          <motion.button
+            layout="position"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            whileTap={{ scale: PRESS }}
+            transition={{ layout: SPRING, default: PRESS_T }}
+            className="app-focus"
+            style={{
+              ...CHIP,
+              gap: 5,
+              padding: `0 ${SP.lg}px`,
+              ...bodyStyle(lang, TYPE.bodyL),
+              fontWeight: 500,
+              color: ACCENT_TEXT,
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+            }}
+          >
+            <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>{t('langAdd')}</span>
+          </motion.button>
         </div>
-        {failed && (
-          <span role="alert" style={srOnly}>
-            {t('langDownloadFailed')}
-          </span>
-        )}
-      </Group>
+        <p
+          role={syncError ? 'alert' : undefined}
+          style={{
+            margin: `${SP.sm}px 0 0`,
+            minHeight: 22,
+            ...bodyStyle(lang, 15),
+            color: syncError
+              ? '#B3261E'
+              : syncing || hasUpdate
+                ? ACCENT_TEXT
+                : COLORS.ink2,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {caption}
+        </p>
+        <div
+          aria-hidden="true"
+          style={{
+            marginTop: 6,
+            height: 2,
+            borderRadius: 1,
+            background: 'rgba(16,22,43,0.08)',
+            overflow: 'hidden',
+            opacity: syncing ? 1 : 0,
+            transition: reduce
+              ? 'none'
+              : 'opacity 180ms cubic-bezier(0.23,1,0.32,1)',
+          }}
+        >
+          <motion.div
+            initial={false}
+            animate={{
+              scaleX: syncing
+                ? Math.max(0.08, Math.min(1, activeSync.pct / 100))
+                : 0,
+            }}
+            transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+            style={{
+              height: '100%',
+              width: '100%',
+              transformOrigin: 'left center',
+              background: COLORS.accent,
+            }}
+          />
+        </div>
+      </Block>
       <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />
     </>
   );
