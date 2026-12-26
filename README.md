@@ -144,7 +144,6 @@ Two more settings are optional, and `.dev.vars.example` explains both: a free da
 | `?tab=trends`  | Opens a tab: `today`, `routes`, `trends` or `you` |
 | `?aqi=165`     | Shows Today at any air level, in development only |
 | `?onboard=1`   | Replays the first run                             |
-| `#/watch`      | Opens the watch companion                         |
 
 </details>
 
@@ -157,7 +156,6 @@ functions/api/     Routes, place search and translation endpoints
 src/server/        Provider calls, limits and route rating behind those endpoints
 src/admin/         The private control page
 src/app/mobile/    The app: today, routes, trends, you, onboarding
-src/app/watch/     The watch companion
 src/app/lib/       Air, route and place logic, shared by app and server
 src/app/i18n/      Languages
 design/            Scripts that draw the icon, cover and README pictures

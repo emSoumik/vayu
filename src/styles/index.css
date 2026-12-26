@@ -179,15 +179,7 @@ button {
     [role='tab'],
     [tabindex='0']
   ):focus-visible,
-.vy-focus:focus-visible,
-.vw-root
-  :is(
-    button,
-    [role='switch'],
-    [role='radio'],
-    [role='option'],
-    [role='tab']
-  ):focus-visible {
+.vy-focus:focus-visible {
   outline: 2px solid #2f3fbf;
   outline-offset: 2px;
 }
@@ -200,28 +192,6 @@ button {
 }
 .vy-press:active {
   transform: scale(0.97);
-}
-
-/* ── Vayu watch ───────────────────────────────────────────────────────── */
-.vw-root button {
-  font-family: inherit;
-  cursor: pointer;
-}
-@keyframes vw-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.9);
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .vw-pulse {
-    animation: vw-pulse 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
-  }
 }
 
 /* ── Reduced motion: keep state changes, drop movement ────────────────── */

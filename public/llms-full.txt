@@ -65,7 +65,6 @@ Vayu's server keeps daily request totals, per-person request counts under a scra
 
 - **Frontend**: React 18, TypeScript (strict), Vite 6, Tailwind CSS 4, Motion, MapLibre GL JS (vendored MapCN component), `vite-plugin-pwa`.
 - **Mobile UI layout**: Organized under `src/app/mobile/` (`AppShell.tsx`, `PhoneStage.tsx`, `theme.ts`, `pigments.ts`, `chrome/`, `today/`, `routes/`, `trends/`, `you/`, `onboarding/`, `search/`, `themes/`, `chart/`).
-- **Watch companion**: Available at `#/watch` (Apple Watch and Galaxy Watch companion views sharing live air data and route handoff).
 - **App tabs**:
   - **Today** (`/?tab=today`): Current air sky, AQI reading, interactive hour dial, guidance verdict, 24-hour / 3-day curve, pollutant breakdown, and freshness sheet.
   - **Routes** (`/?tab=routes`): Full-bleed MapLibre map with a three-detent bottom sheet comparing up to 3 walking or cycling routes colored by relative PM2.5 band.

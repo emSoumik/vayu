@@ -14,7 +14,7 @@ the UI.
 
 ```text
 ┌──────────────────────────── Browser ────────────────────────────┐
-│ React PWA: Today, Routes, Trends, You; Watch page                │
+│ React PWA: Today, Routes, Trends, You                            │
 │ Vendored MapCN registry component → MapLibre GL JS               │
 │ CARTO streets, moving to OpenFreeMap if CARTO fails              │
 │ localStorage: preferences, saved places, cached client results   │
@@ -34,8 +34,8 @@ the UI.
 
 The Vite entry point mounts `src/app/App.tsx`, which mounts `PhoneStage` and, in
 it, the app shell (`src/app/mobile/AppShell.tsx`). The shell coordinates the
-Today, Routes, Trends and You tabs, first-run onboarding, the watch companion
-page and the home-theme preview. It has no accounts or analytics. A small
+Today, Routes, Trends and You tabs, first-run onboarding and the home-theme
+preview. It has no accounts or analytics. A small
 database holds the live controls (see below).
 
 `src/components/ui/map.tsx` is a vendored MapCN registry component. It renders
@@ -96,7 +96,7 @@ white (`skyText`, `arcText` in `src/app/mobile/chrome/skyPalette.ts`).
 ```text
 functions/api/          Cloudflare Pages Functions (routes, places, reverse, translate, geo)
 src/app/
-  App.tsx, route.ts     providers and hash routing (#/ phone, #/watch)
+  App.tsx               providers and the phone stage
   components/           now/airReading.ts (shared air reading models)
   data/                 navigation presets and profile metadata
   mobile/               PhoneStage, AppShell, theme.ts, pigments.ts, helpers
@@ -110,7 +110,6 @@ src/app/
     themes/             Home themes (Calm, Bloom, Horizon): store, picker, preview bar
     chart/              Shared air series chart (calm on Today, detailed on Trends; 24-hour / 3-day scrubbable curve)
     lib/                pure view helpers (summary, routes-view, newPlace; fixtures for tests)
-  watch/                Watch companion UI + useWatchData adapter
   hooks/                useAirQuality, useAirHistory, useRoutes, useProfileName, usePrefs
   context/              LanguageContext, PlacesContext
   lib/                  air/, geo/, routes/, map-data/, storage: typed clients and pure logic
@@ -119,10 +118,7 @@ src/components/ui/map.tsx  vendored MapCN component
 ```
 
 Screens never call providers directly. They use hooks, which call the typed
-clients in `src/app/lib`. The Routes screen writes a route summary to
-`localStorage` (`vayu.watchHandoff`) and dispatches `vayu:watch-handoff`; the
-watch page reads it through `useWatchData`. Breath rate, lung load, SpO₂ and
-HRV have no data source and are always tagged **Sample** in the UI.
+clients in `src/app/lib`.
 
 ## Route endpoint contract
 
