@@ -1,4 +1,4 @@
-/** What the paragraph goes on to tell, written so its words travel: every line shares a few words with the next, in another place and another role. *Key words* are set dark. Light and a little fun, except the health lines above AQI 200, which stay plain and kind. The `do*` lines tell a part of the day still to come. */
+/** What the paragraph goes on to tell. Each line picks up words of the one before and turns them to its own news ("right where it was at 6 am", then "right where it was yesterday, too"), so on a change those words stay or glide and the rest dissolves. No word is said twice in a line, and every line says when. *Key words* are set dark. Health lines from AQI 151 stay plain. The `do*` lines tell a part of the day still to come. */
 import type { Vars } from '../../../i18n/translate';
 import type { DayKey } from './copy';
 
@@ -26,116 +26,146 @@ type AdviceKey = Extract<DayKey, `do${string}`>;
 export const STORY: Record<StoryKey, { en: string; hi: string }> &
   Partial<Record<AdviceKey, { en: string; hi: string }>> = {
   sinceHeavier: {
-    en: '{place} air was *{from}* at {time}. {place} air is *{to}* now.',
-    hi: '{time} पर {place} की हवा *{from}* थी, अभी वही हवा *{to}* है।',
+    en: '{place} air was {from} at {time}. It has *climbed to {to}* since.',
+    hi: '{place} की हवा {time} पर {from} थी। अब *चढ़कर {to}* है।',
   },
   sinceLighter: {
-    en: '{place} air was *{from}* at {time}. It is *down to {to}* now.',
-    hi: '{time} पर {place} की हवा *{from}* थी, अभी *घटकर {to}* है।',
+    en: '{place} air was {from} at {time}. It has *dropped to {to}* since.',
+    hi: '{place} की हवा {time} पर {from} थी। अब *उतरकर {to}* है।',
   },
   sinceSame: {
-    en: '{place} air at {time} was {place} air now: *still near {to}*.',
-    hi: '{time} पर {place} की हवा *{to} के आसपास* थी, अभी भी *वहीं* है।',
+    en: '{place} air is *right where it was* at {time}: near {to}.',
+    hi: '{place} की हवा *ठीक वहीं है*, जहाँ {time} पर थी: करीब {to}।',
   },
   yHeavier: {
-    en: 'Now is *about {n} points heavier* than {place} air was yesterday.',
-    hi: 'कल इसी वक्त से {place} की हवा अभी *करीब {n} पॉइंट भारी* है।',
+    en: '{place} air is *about {n} points heavier* than this time yesterday.',
+    hi: '{place} की हवा कल इसी वक्त से *करीब {n} पॉइंट भारी* है।',
   },
   yLighter: {
-    en: 'Now is *about {n} points lighter* than {place} air was yesterday.',
-    hi: 'कल इसी वक्त से {place} की हवा अभी *करीब {n} पॉइंट हल्की* है।',
+    en: '{place} air is *about {n} points lighter* than this time yesterday.',
+    hi: '{place} की हवा कल इसी वक्त से *करीब {n} पॉइंट हल्की* है।',
   },
   ySame: {
-    en: '{place} air now is *{place} air yesterday*, all over again.',
-    hi: '{place} की हवा अभी *लगभग कल वाली हवा* है।',
+    en: '{place} air is *a rerun* of this time yesterday.',
+    hi: '{place} की हवा इस वक्त *कल का रिपीट* है।',
   },
   whyPm: {
-    en: '*Part smoke, part dust*, part air: that is {place} now.',
-    hi: '*थोड़ा धुआँ, थोड़ी धूल*, थोड़ी हवा: अभी यही है {place}।',
+    en: 'What {place} air is carrying now: *smoke and fine dust*.',
+    hi: '{place} की हवा अभी *धुआँ और महीन धूल* ढो रही है।',
   },
   whyOzone: {
-    en: '*Part ozone*, part air, part sunshine: that is {place} now.',
-    hi: '*थोड़ी ओज़ोन*, थोड़ी धूप, थोड़ी हवा: अभी यही है {place}।',
+    en: 'What {place} air is carrying now: *ozone*, brewed by the sun.',
+    hi: '{place} की हवा अभी *ओज़ोन* ढो रही है, धूप की बनाई हुई।',
   },
   peakLater: {
-    en: '{place} air now is *not the peak*. That looks like *{time}*, near {n}.',
-    hi: '{place} की हवा अभी चरम पर नहीं। *सबसे भारी {time} के आसपास* लगती है, करीब {n}।',
+    en: 'At {time}, {place} air looks set to be carrying *its heaviest load*, near {n}.',
+    hi: '{place} की हवा {time} पर *सबसे भारी बोझ* ढोती लगती है, करीब {n}।',
   },
   tomBest: {
-    en: 'Tomorrow, {place} air looks *lightest {span}*.',
-    hi: 'कल {place} की हवा *{span} तक सबसे हल्की* लगती है।',
+    en: '{place} air looks *lightest tomorrow, {span}*. Plan around it.',
+    hi: '{place} की हवा कल *{span} तक सबसे हल्की* लगती है।',
   },
   tomPeak: {
-    en: '{place} air looks *heaviest at {time}* tomorrow, near {n}.',
-    hi: '{place} की हवा कल *{time} के आसपास सबसे भारी* लगती है, करीब {n}।',
+    en: '{place} air looks *heaviest tomorrow at {time}*, near {n}. Plan around it.',
+    hi: '{place} की हवा कल *{time} पर सबसे भारी* लगती है, करीब {n}।',
   },
   body0: {
-    en: '*Good air for a run*: that is {place} now.',
-    hi: '*दौड़ने लायक हवा*: अभी यही है {place}।',
+    en: '{place} air is *good company for a run* right now.',
+    hi: '{place} की हवा अभी *दौड़ की अच्छी साथी* है।',
   },
   body1: {
-    en: '*Fine for nearly everyone*: that is {place} air now.',
-    hi: '*लगभग सबके लिए ठीक*: अभी यही है {place} की हवा।',
+    en: '{place} air is *fine company for nearly everyone* right now.',
+    hi: '{place} की हवा अभी *लगभग सबके लिए ठीक* है।',
   },
   body2: {
-    en: '*Kids, elders and anyone with asthma* feel {place} air first now.',
-    hi: '*बच्चों, बुज़ुर्गों और दमा वालों* को अभी {place} की हवा पहले लगती है।',
+    en: '*Kids, elders and people with asthma* feel the load first right now.',
+    hi: '{place} की हवा का बोझ अभी *बच्चों, बुज़ुर्गों और दमा वालों* पर पहले।',
   },
   body3: {
-    en: '*Anyone may feel* {place} air now. Go easy outside.',
-    hi: 'अभी {place} की हवा *किसी को भी लग सकती* है। बाहर आराम से।',
+    en: '{place} air can *bother anyone* right now. Go easy outside.',
+    hi: '{place} की हवा अभी *किसी को भी परेशान* कर सकती है। बाहर आराम से।',
   },
   body4: {
-    en: '{place} air now is *a risk for everyone*. No hard exercise outside.',
-    hi: 'अभी {place} की हवा *सबके लिए जोखिम* है। बाहर भारी कसरत न करें।',
+    en: '{place} air is *risky for everyone* right now. Skip hard exercise outside.',
+    hi: '{place} की हवा अभी *सबके लिए जोखिम* है। बाहर भारी कसरत न करें।',
   },
   body5: {
-    en: '{place} air now is *serious for everyone*. Please *stay in*.',
-    hi: 'अभी {place} की हवा *सबके लिए गंभीर* है। *घर पर रहें*।',
+    en: '{place} air is *serious for everyone* right now. Please stay in.',
+    hi: '{place} की हवा अभी *सबके लिए गंभीर* है। घर पर रहें।',
   },
   sleepOk: {
-    en: 'Let {place} air in tonight. *Bedroom window open*.',
-    hi: 'आज रात {place} की हवा अंदर आने दें। *बेडरूम की खिड़की खुली*।',
+    en: '{place} air can *sleep over tonight*. Leave your window open.',
+    hi: '{place} की हवा आज रात *अंदर सो सकती* है। अपनी खिड़की खुली रखें।',
   },
   sleepShut: {
-    en: 'Keep {place} air out tonight. *Bedroom window shut*.',
-    hi: 'आज रात {place} की हवा बाहर ही रखें। *बेडरूम की खिड़की बंद*।',
+    en: '{place} air should *sleep outside tonight*. Keep your window shut.',
+    hi: '{place} की हवा आज रात *बाहर ही सोए*। अपनी खिड़की बंद रखें।',
   },
   doOk: {
-    en: '{place} air looks *clean then*. Window open, head out.',
-    hi: 'तब {place} की हवा *साफ़* लगती है। खिड़की खोलें, बाहर निकलें।',
+    en: '{when}, {place} air looks *good*. Open the windows and head out.',
+    hi: '{when} {place} की हवा *अच्छी* लगती है। खिड़कियाँ खोलें, बाहर निकलें।',
   },
   doCaution: {
-    en: '{place} air looks *heavy then*. Window shut, no hard exercise.',
-    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, तेज़ कसरत नहीं।',
+    en: '{when}, {place} air looks *a little heavy*. Windows shut, no hard exercise.',
+    hi: '{when} {place} की हवा *थोड़ी भारी* लगती है। खिड़कियाँ बंद, तेज़ कसरत नहीं।',
   },
   doPm: {
-    en: '{place} air looks *heavy then*. Window shut, *N95* outside.',
-    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, बाहर *N95*।',
+    en: '{when}, {place} air looks *heavy*. Windows shut, *N95 outside*.',
+    hi: '{when} {place} की हवा *भारी* लगती है। खिड़कियाँ बंद, *बाहर N95*।',
   },
   doOzone: {
-    en: 'Then *ozone* builds in {place} air. A mask *won’t stop it*.',
-    hi: 'तब {place} की हवा में *ओज़ोन* बढ़ती है। मास्क इसे *नहीं रोकता*।',
+    en: '{when}, {place} air *cooks up ozone*. A mask won’t stop it.',
+    hi: '{when} {place} की हवा में *ओज़ोन बढ़ेगी*। मास्क इसे नहीं रोकता।',
   },
   doAvoid: {
-    en: '{place} air looks *heavy then*. Window shut, no exercise outside.',
-    hi: 'तब {place} की हवा *भारी* लगती है। खिड़की बंद, बाहर कसरत नहीं।',
+    en: '{when}, {place} air looks *heavy*. Windows shut, no exercise outside.',
+    hi: '{when} {place} की हवा *भारी* लगती है। खिड़कियाँ बंद, बाहर कसरत नहीं।',
   },
   doNight: {
-    en: '{place} air stays outside then. *Window shut* overnight.',
-    hi: 'तब {place} की हवा बाहर ही रहे। रात भर *खिड़की बंद*।',
+    en: '{when}, {place} air looks *a little heavy overnight*. Windows shut.',
+    hi: '{when} {place} की हवा *रात भर थोड़ी भारी* लगती है। खिड़कियाँ बंद रखें।',
   },
   doNightOk: {
-    en: '{place} air is welcome in then. *Window open* overnight.',
-    hi: 'तब {place} की हवा अंदर आ सकती है। रात भर *खिड़की खुली*।',
+    en: '{when}, {place} air looks *good overnight*. Windows can stay open.',
+    hi: '{when} {place} की हवा *रात भर अच्छी* लगती है। खिड़कियाँ खुली रख सकते हैं।',
   },
   doLight: {
-    en: '{place} air is not clean then, but it looks *the best time* to go out.',
-    hi: 'तब {place} की हवा साफ़ नहीं, पर बाहर जाने का *सबसे अच्छा समय* लगता है।',
+    en: '{when}, {place} air looks *lightest*, though not clean. Go out then.',
+    hi: '{when} {place} की हवा *सबसे हल्की* लगती है, पर साफ़ नहीं। बाहर तभी जाएँ।',
   },
   doLightOk: {
-    en: '{place} air looks *best then*. Save the run for it.',
-    hi: 'तब {place} की हवा *सबसे अच्छी* लगती है। दौड़ तब के लिए रखें।',
+    en: '{when}, {place} air looks *its best*. A good time for a run.',
+    hi: '{when} {place} की हवा *सबसे अच्छी* लगती है। दौड़ के लिए सही समय।',
+  },
+};
+
+/** The same news when it follows a certain line: it takes that line's words and turns them. `before>key`. */
+export const TURNS: Partial<
+  Record<`${StoryKey}>${StoryKey}`, { en: string; hi: string }>
+> = {
+  'sinceSame>ySame': {
+    en: '{place} air is *right where it was* this time yesterday, too.',
+    hi: '{place} की हवा *ठीक वहीं है*, जहाँ कल इसी वक्त थी।',
+  },
+  'sinceHeavier>yHeavier': {
+    en: '{place} air has *climbed since yesterday, too*: about {n} points heavier.',
+    hi: '{place} की हवा कल से भी *चढ़कर* है: करीब {n} पॉइंट भारी।',
+  },
+  'sinceHeavier>yLighter': {
+    en: '{place} air has climbed, yet it is *about {n} points lighter* than yesterday.',
+    hi: '{place} की हवा चढ़कर भी कल से *करीब {n} पॉइंट हल्की* है।',
+  },
+  'sinceLighter>yLighter': {
+    en: '{place} air has *dropped since yesterday, too*: about {n} points lighter.',
+    hi: '{place} की हवा कल से भी *उतरकर* है: करीब {n} पॉइंट हल्की।',
+  },
+  'sinceLighter>yHeavier': {
+    en: '{place} air has dropped, yet it is *about {n} points heavier* than yesterday.',
+    hi: '{place} की हवा उतरकर भी कल से *करीब {n} पॉइंट भारी* है।',
+  },
+  'tomBest>tomPeak': {
+    en: '{place} air looks *heaviest tomorrow at {time}*, near {n}. Plan around it, too.',
+    hi: '{place} की हवा कल *{time} पर सबसे भारी* लगती है, करीब {n}।',
   },
 };
 
@@ -144,17 +174,30 @@ const fill = (raw: string, vars: Vars) =>
     n in vars ? String(vars[n]) : m,
   );
 
-export const storySay =
-  (lang: 'en' | 'hi', place: string) =>
-  (key: StoryKey, vars: Vars = {}): string =>
-    fill(STORY[key][lang], { ...vars, place });
+/** Says the beats one after another: each call may pick up the words of the call before. */
+export function storySay(lang: 'en' | 'hi', place: string) {
+  let before: StoryKey | null = null;
+  return (key: StoryKey, vars: Vars = {}): string => {
+    const line = (before && TURNS[`${before}>${key}`]) || STORY[key];
+    before = key;
+    return fill(line[lang], { ...vars, place });
+  };
+}
 
-/** A part of the day in travelling words, or null to use its plain advice. */
+const WHEN = {
+  today: { en: 'From {time}', hi: '{time} से' },
+  tomorrow: { en: 'Tomorrow from {time}', hi: 'कल {time} से' },
+};
+/** What to do in a later part of the day, naming when it starts. Null when there is no line for it. */
 export function storyAdvice(
   key: DayKey,
   lang: 'en' | 'hi',
   place: string,
+  from: { time: string; tomorrow: boolean },
 ): string | null {
   const line = STORY[key as AdviceKey]?.[lang];
-  return line ? fill(line, { place }) : null;
+  const when = WHEN[from.tomorrow ? 'tomorrow' : 'today'][lang];
+  return line
+    ? fill(line, { place, when: fill(when, { time: from.time }) })
+    : null;
 }

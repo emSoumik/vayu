@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { AirSeries } from '../../../lib/air/airSeries';
 import { dayPlan } from './plan';
 import { story } from './story';
-import { STORY, storySay, type StoryKey } from './storyCopy';
+import {
+  STORY,
+  storyAdvice,
+  storySay,
+  TURNS,
+  type StoryKey,
+} from './storyCopy';
 
 const H = 3_600_000;
 const ZONE = 'Asia/Kolkata';
@@ -79,6 +85,7 @@ describe('the story told while resting on now', () => {
 });
 
 describe('its words', () => {
+  const ALL = [...Object.entries(STORY), ...Object.entries(TURNS)];
   const VARS: Partial<Record<StoryKey, string[]>> = {
     sinceHeavier: ['from', 'time', 'to'],
     sinceLighter: ['from', 'time', 'to'],
@@ -90,18 +97,48 @@ describe('its words', () => {
     tomPeak: ['n', 'time'],
   };
   it('mark whole phrases, and use exactly the facts each beat is given', () => {
-    for (const [key, line] of Object.entries(STORY))
+    for (const [key, line] of ALL)
       for (const text of [line.en, line.hi]) {
         expect(text.split('*').length % 2, text).toBe(1);
         expect(text, text).toContain('*');
         expect(
           [...text.matchAll(/\{(\w+)\}/g)]
             .map((m) => m[1])
-            .filter((x) => x !== 'place')
+            .filter((x) => x !== 'place' && x !== 'when')
             .sort(),
           text,
-        ).toEqual(VARS[key as StoryKey] ?? []);
+        ).toEqual(VARS[key.split('>').pop() as StoryKey] ?? []);
       }
+  });
+  it('never say a word twice, nor point at a time without naming it', () => {
+    for (const [, { en, hi }] of ALL) {
+      const said = (en.toLowerCase().match(/[\p{L}{}]+/gu) ?? []).filter(
+        (w) => !['to', 'and', 'a', 'the'].includes(w),
+      );
+      expect(new Set(said).size, en).toBe(said.length);
+      const said2 = (hi.match(/[\p{L}\p{M}{}]+/gu) ?? []).filter(
+        (w) => !['के', 'की', 'से', 'है', 'पर', 'और', 'में'].includes(w),
+      );
+      expect(new Set(said2).size, hi).toBe(said2.length);
+      expect(en).toMatch(/\{(when|time|span)\}|now|yesterday|tonight/);
+    }
+  });
+  it('pick up the line before and turn it', () => {
+    const say = storySay('en', 'Mumbai');
+    expect(say('sinceSame', { time: '6 am', to: 140 })).toBe(
+      'Mumbai air is *right where it was* at 6 am: near 140.',
+    );
+    expect(say('ySame')).toBe(
+      'Mumbai air is *right where it was* this time yesterday, too.',
+    );
+    expect(storySay('en', 'Mumbai')('ySame')).toMatch(/rerun/);
+  });
+  it('name the hour a later part of the day starts', () => {
+    const from = { time: '4 pm', tomorrow: false };
+    expect(storyAdvice('doOzone', 'en', 'Mumbai', from)).toMatch(/^From 4 pm/);
+    expect(
+      storyAdvice('doOzone', 'en', 'Mumbai', { ...from, tomorrow: true }),
+    ).toMatch(/^Tomorrow from 4 pm/);
   });
   it('never offers a mask against ozone', () => {
     const { en, hi } = STORY.whyOzone;

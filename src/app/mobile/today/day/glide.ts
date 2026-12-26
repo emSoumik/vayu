@@ -30,7 +30,7 @@ export function bezier([x1, y1, x2, y2]: readonly [
 }
 
 /** Longer ways take longer, within reason. */
-export const glideMs = (px: number) => Math.min(1050, 780 + px * 0.9);
+export const glideMs = (px: number) => Math.min(1250, 950 + px * 0.9);
 
 const STEPS = 32;
 /** The moment, 0 to 1, from which none of the moving boxes covers the spot. 0 if none ever does. */

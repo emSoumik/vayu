@@ -3,37 +3,39 @@
  * Everything moves with the Web Animations API on transform, opacity and a light blur, so it stays smooth while the sky behind is repainting. A change that comes mid-flight carries on from where each word is.
  * Its parent must be positioned and sit in a box that stays put, since places are measured against that box.
  */
-import { Component, createRef, type ReactNode } from 'react';
+import { Component, createRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { COLORS } from '../../theme';
-import { arcsOf, keyedWords, wordsOf } from './marked';
+import { arcsOf, isJoining, keyedWords, wordsOf } from './marked';
 import { bezier, clearAt, glideMs, type Box } from './glide';
 
-const WORD_GAP = '0.12em';
+/** One word as laid out in every version of a line. */
+export const WORD = {
+  display: 'inline-block',
+  marginInline: '0.12em',
+} as const;
 const css = (c: readonly number[]) => `cubic-bezier(${c.join(',')})`;
-const GLIDE = [0.42, 0, 0.16, 1] as const;
+const GLIDE = [0.45, 0, 0.2, 1] as const;
 /** For a word already moving: no second slow start. */
 const CARRY = [0.2, 0.6, 0.2, 1] as const;
 const SETTLE = 'cubic-bezier(0.22, 0.7, 0.2, 1)';
 const SOFT = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 
 /** Milliseconds and px. A sweep is how much later the last word goes than the first, however long the text. */
-const OUT_MS = 380;
-const OUT_SWEEP = 70;
-const IN_MS = 720;
-const IN_AFTER = 240;
-const IN_SWEEP = 300;
-const RISE = 5;
-const BLUR = 6;
+const OUT_MS = 520;
+const OUT_SWEEP = 0;
+const IN_MS = 950;
+const IN_AFTER = 340;
+const IN_SWEEP = 140;
+const RISE = 0;
+const BLUR = 3;
 
-const TAIL = 'tail|';
 const lost = `blur(${BLUR}px)`;
 
 interface Props {
   text: string;
   first: boolean;
   soft: string;
-  tail: ReactNode;
   still: boolean;
 }
 interface Leaving extends Box {
@@ -113,14 +115,13 @@ class Words extends Component<Props, object, Snapshot | null> {
     els.forEach((el, i) => {
       const key = el.dataset.word ?? '';
       const box = ruler(el);
-      if (key === TAIL || stay.has(key)) {
+      if (stay.has(key)) {
         shot.order.push(key);
         shot.boxes.set(key, box);
-        if (key !== TAIL)
-          shot.faces.set(key, {
-            node: face(el).cloneNode(true) as HTMLElement,
-            text: face(el).textContent ?? '',
-          });
+        shot.faces.set(key, {
+          node: face(el).cloneNode(true) as HTMLElement,
+          text: face(el).textContent ?? '',
+        });
         return;
       }
       const now = getComputedStyle(inner(el));
@@ -152,14 +153,34 @@ class Words extends Component<Props, object, Snapshot | null> {
     const layer = this.layer.current;
     if (!ruler || !layer) return;
 
-    this.dissolve(shot, layer, ruler(layer));
-
-    const els = this.els();
-    const places = els.map((el) => ({
+    const places = this.els().map((el) => ({
       el,
       key: el.dataset.word ?? '',
       to: ruler(el),
     }));
+    // A joining word that lands on another line would fly across the rest, so it dissolves instead.
+    for (const { key, to } of places) {
+      const from = shot.boxes.get(key);
+      const old = shot.faces.get(key);
+      if (
+        !from ||
+        !old ||
+        !isJoining(key) ||
+        Math.abs(from.y - to.y) < to.h / 2
+      )
+        continue;
+      shot.boxes.delete(key);
+      shot.leaving.push({
+        ...from,
+        node: old.node,
+        at: 0,
+        opacity: '1',
+        filter: 'blur(0px)',
+        transform: 'none',
+      });
+    }
+    this.dissolve(shot, layer, ruler(layer));
+
     const kept = places.filter((p) => shot.boxes.has(p.key));
     const moves = kept.map((p) => {
       const from = shot.boxes.get(p.key) ?? p.to;
@@ -348,15 +369,11 @@ class Words extends Component<Props, object, Snapshot | null> {
   }
 
   render() {
-    const { text, soft, tail } = this.props;
+    const { text, soft } = this.props;
     return (
       <span ref={this.root}>
         {keyedWords(text).map(({ key, parts }) => (
-          <span
-            key={key}
-            data-word={key}
-            style={{ display: 'inline-block', marginInline: WORD_GAP }}
-          >
+          <span key={key} data-word={key} style={WORD}>
             <span style={{ display: 'inline-block', position: 'relative' }}>
               <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
                 {parts.flatMap((x, j) => {
@@ -386,11 +403,6 @@ class Words extends Component<Props, object, Snapshot | null> {
             </span>
           </span>
         ))}
-        {tail && (
-          <span key={TAIL} data-word={TAIL} style={{ display: 'inline-block' }}>
-            {tail}
-          </span>
-        )}
         <span
           ref={this.layer}
           aria-hidden="true"
@@ -410,31 +422,22 @@ export function SettleWords({
   text,
   first = true,
   soft = COLORS.ink2,
-  tail,
 }: {
   text: string;
   /** False: the words are simply there at first, and only move when they change. */
   first?: boolean;
   /** Colour of the words that are not marked. */
   soft?: string;
-  /** Follows the last word, and moves with it. */
-  tail?: ReactNode;
 }) {
   return (
-    <Words
-      text={text}
-      first={first}
-      soft={soft}
-      tail={tail}
-      still={!!useReducedMotion()}
-    />
+    <Words text={text} first={first} soft={soft} still={!!useReducedMotion()} />
   );
 }
 
 /** The same words standing still, taking exactly the same room. */
 export function StillWords({ text }: { text: string }) {
   return wordsOf(text).map((parts, i) => (
-    <span key={i} style={{ display: 'inline-block', marginInline: WORD_GAP }}>
+    <span key={i} style={WORD}>
       {parts.map((x) => x.text).join('')}
     </span>
   ));

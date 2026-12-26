@@ -21,7 +21,7 @@ export function wordsOf(marked: string): Part[][] {
   return words;
 }
 
-/** Joining words: they carry nothing, so they dissolve instead of sliding through the others. */
+/** Joining words: they carry nothing alone, so they stay only beside the word they followed before, and otherwise dissolve. */
 const SMALL = new Set(
   'a an the in on at to of is are was it its and by for as with than has have be so but or है हैं था थी में की के का को से पर और तो भी ने यह ये वह हो ही'.split(
     ' ',
@@ -31,18 +31,20 @@ const SMALL = new Set(
 /** Words with a key that ignores capitals and punctuation, so "Air," in one line is the "air" of the next and can travel there. */
 export function keyedWords(marked: string) {
   const seen = new Map<string, number>();
+  let last = '';
   return wordsOf(marked).map((parts) => {
     const word = parts.map((x) => x.text).join('');
     const core =
       word.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\u00a0]/gu, '') || word;
     const n = seen.get(core) ?? 0;
     seen.set(core, n + 1);
-    return {
-      key: SMALL.has(core) ? `${core}|${n}|${marked}` : `${core}|${n}`,
-      parts,
-    };
+    last = SMALL.has(core) ? `${last}>${core}` : `${core}|${n}`;
+    return { key: last, parts };
   });
 }
+
+/** Whether a key from keyedWords is a joining word's. */
+export const isJoining = (key: string) => key.includes('>');
 
 /** Which side each word that swaps order with another steps to on its way: 1 for down, -1 for up. */
 export function arcsOf(before: readonly string[], after: readonly string[]) {

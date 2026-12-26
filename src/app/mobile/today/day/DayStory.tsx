@@ -7,7 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import type { Vars } from '../../../i18n/translate';
 import { isBuiltInLang } from '../../../i18n/catalog';
@@ -19,19 +19,20 @@ import { hourLabel } from '../../helpers';
 import { beatsOf } from './beats';
 import { DAY_COPY, type DayKey } from './copy';
 import { LINE_SIZE, boxOf, type LineBox } from './lineBox';
-import { plainOf } from './marked';
+import { plainOf, wordsOf } from './marked';
 import { PLAN_COPY } from './planCopy';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
-import { SettleWords, StillWords } from './SettleWords';
+import { SettleWords, StillWords, WORD } from './SettleWords';
 import { storyAdvice } from './storyCopy';
 import { useOnScreen } from './useOnScreen';
 import { useStableHeight } from './useStableHeight';
 import { nowLines, stretchText } from './words';
 
 const SIZE = 26;
-/** Time for the words to settle, then to be read. */
-const readMs = (text: string) => 3200 + plainOf(text).length * 40;
+/** Time for the words to settle, then to be read without hurry: an easy pace on a phone, and a breath before the next. */
+const readMs = (text: string) =>
+  Math.max(6500, 3000 + plainOf(text).split(' ').length * 420);
 /** With nothing playing, another part of the day gives the sky back to now after this. */
 const HOLD_MS = 9000;
 
@@ -87,13 +88,19 @@ export function DayStory({
 
   const stretches = useMemo(() => {
     if (!plan || quiet) return [];
-    // Marks what to do, so it can be set darker than when.
-    const marked = (key: DayKey, vars?: Vars) =>
-      (isBuiltInLang(lang) ? storyAdvice(key, lang, place) : null) ??
-      d(key, vars?.what ? { ...vars, what: `*${vars.what}*` } : vars);
-    return plan.stretches.map((_, i) =>
-      stretchText(plan, i, marked, (h) => hourLabel(h, lang)),
-    );
+    const label = (h: number) => hourLabel(h, lang);
+    return plan.stretches.map((stretch, i) => {
+      // Marks what to do, so it can be set darker than when.
+      const marked = (key: DayKey, vars?: Vars) =>
+        (isBuiltInLang(lang)
+          ? storyAdvice(key, lang, place, {
+              time: label(stretch.from).replace(/\s/g, '\u00a0'),
+              tomorrow: plan.tomorrow,
+            })
+          : null) ??
+        d(key, vars?.what ? { ...vars, what: `*${vars.what}*` } : vars);
+      return stretchText(plan, i, marked, label);
+    });
   }, [plan, quiet, d, lang, place]);
   const only = useMemo(
     () => (quiet && aqi != null ? nowLines(aqi, nowHour, d, t) : null),
@@ -277,16 +284,43 @@ export function DayStory({
                   color: COLORS.ink,
                 }}
               >
-                <span
-                  data-story-line=""
-                  style={{ ...small, gridArea: '1 / 1', position: 'relative' }}
-                >
-                  <SettleWords
-                    text={beat.line}
-                    first={false}
-                    tail={plan ? chevron : undefined}
-                  />
-                </span>
+                {/* The line only fades, so the paragraph is the one thing that moves. */}
+                <AnimatePresence initial={false}>
+                  <motion.span
+                    key={beat.line}
+                    data-story-line=""
+                    initial={{ opacity: 0 }}
+                    animate={{
+                      opacity: 1,
+                      transition: {
+                        duration: 0.6,
+                        delay: 0.35,
+                        ease: 'easeOut',
+                      },
+                    }}
+                    exit={{
+                      opacity: 0,
+                      transition: { duration: 0.35, ease: 'easeOut' },
+                    }}
+                    style={{ ...small, gridArea: '1 / 1' }}
+                  >
+                    {wordsOf(beat.line).map((parts, k) => (
+                      <span key={k} style={WORD}>
+                        {parts.map((x, j) => (
+                          <span
+                            key={j}
+                            style={{
+                              color: x.strong ? COLORS.ink : COLORS.ink2,
+                            }}
+                          >
+                            {x.text}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                    {plan && chevron}
+                  </motion.span>
+                </AnimatePresence>
                 {lines.map((x, k) => (
                   <span
                     key={k}

@@ -104,14 +104,15 @@ describe('DayStory', () => {
 
 describe('words that travel', () => {
   const keys = (x: string) => keyedWords(x).map((w) => w.key);
-  it('are the same word whatever its capitals and punctuation; joining words never travel', () => {
+  it('are the same word whatever its capitals and punctuation; joining words stay only beside the same word', () => {
     const a = keys('*Heavy air* in Mumbai now.');
-    const b = keys('Now, Mumbai: the *air* in it.');
+    const b = keys('Now, Mumbai: in the *air*.');
     expect(a.filter((k) => b.includes(k))).toEqual([
       'air|0',
       'mumbai|0',
       'now|0',
     ]);
+    expect(keys('Mumbai air is good.')[2]).toBe(keys('Mumbai air is bad.')[2]);
   });
   it('go around each other when they swap', () => {
     const arcs = arcsOf(['air', 'mumbai', 'now'], ['mumbai', 'air', 'now']);

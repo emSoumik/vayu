@@ -13,7 +13,7 @@ describe('words that glide', () => {
   });
   it('take longer for longer ways, up to a limit', () => {
     expect(glideMs(200)).toBeGreaterThan(glideMs(20));
-    expect(glideMs(5000)).toBe(1050);
+    expect(glideMs(5000)).toBe(1250);
   });
   it('leave a spot free only once they have passed it', () => {
     const past = (t: number) => ({ ...spot, x: 200 - 200 * t });
