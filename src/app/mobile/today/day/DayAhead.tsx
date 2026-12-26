@@ -1,4 +1,4 @@
-/** Under the paragraph: the hour bars with their advice, and the full guide behind it. Owns no data; Today passes the plan. */
+/** Under the paragraph: the line of the day with their advice, and the full guide behind it. Owns no data; Today passes the plan. */
 import { useCallback, useMemo, useState } from 'react';
 import { useI18n } from '../../../i18n/useI18n';
 import { Overlay, Tray } from '../../chrome/Tray';
@@ -8,7 +8,7 @@ import { GuideList } from '../sections/GuideList';
 import { guideFor } from '../sections/guide';
 import { COPY as GUIDE_COPY } from '../sections/guideCopy';
 import { DAY_COPY } from './copy';
-import { HourBars, HourBarsSkeleton } from './HourBars';
+import { DayLine, DayLineSkeleton } from './DayLine';
 import type { DayPlan } from './plan';
 import { nowText, spanText, stretchText } from './words';
 
@@ -55,7 +55,7 @@ export function DayAhead({
     [quiet, aqi, nowHour, d],
   );
 
-  if (!plan) return loading ? <HourBarsSkeleton lang={lang} /> : null;
+  if (!plan) return loading ? <DayLineSkeleton lang={lang} /> : null;
 
   // The sheet speaks for the stretch that was open; the one holding now uses the number on screen.
   const s = target == null ? null : plan.stretches[target];
@@ -64,7 +64,7 @@ export function DayAhead({
   const span = s ? spanText(s.from, s.to, label, d) : '';
   return (
     <>
-      <HourBars
+      <DayLine
         plan={plan}
         texts={texts}
         only={only}

@@ -99,8 +99,8 @@ export const LEDGER_COPY: CopyTable<LedgerKey> = {
 
   // One grey sentence under each section title.
   chartLine: {
-    en: 'Over the next 3 days: averaging AQI {avg}, highest at {peak} on {day} at {time}.',
-    hi: 'अगले 3 दिन: औसत AQI {avg}, सबसे ऊँचा {peak}, {day} को {time} पर।',
+    en: 'Now to tomorrow night: averaging AQI {avg}, highest {peak} on {day} at {time}.',
+    hi: 'अभी से कल रात तक: औसत AQI {avg}, सबसे ऊँचा {peak}, {day} को {time} पर।',
   },
   // The Trends hero headline, one short sentence per band of the 3-day average.
   heroB0: { en: 'Clean air ahead', hi: 'आगे साफ़ हवा' },

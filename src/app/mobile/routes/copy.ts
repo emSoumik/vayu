@@ -15,6 +15,8 @@ export type RouteKey =
   | 'titleFastest'
   | 'titleBoth'
   | 'titleBalanced'
+  | 'factsMore'
+  | 'factsLess'
   | 'arrive'
   | 'along'
   | 'alongHide'
@@ -88,14 +90,16 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
   shortVeryPoor: { en: 'Very poor', hi: 'बहुत खराब' },
   noAir: { en: 'No air data', hi: 'हवा का डेटा नहीं' },
   titleCleanest: {
-    en: 'Best for your lungs',
-    hi: 'फेफड़ों के लिए सबसे अच्छा',
+    en: 'Cleanest',
+    hi: 'सबसे साफ़',
   },
   titleFastest: { en: 'Fastest', hi: 'सबसे तेज़' },
   titleBoth: {
-    en: 'Best for your lungs and fastest',
-    hi: 'फेफड़ों के लिए सबसे अच्छा और सबसे तेज़',
+    en: 'Cleanest and fastest',
+    hi: 'सबसे साफ़ और सबसे तेज़',
   },
+  factsMore: { en: 'Details', hi: 'विवरण' },
+  factsLess: { en: 'Less', hi: 'कम' },
   titleBalanced: { en: 'Balanced', hi: 'संतुलित' },
   arrive: { en: 'Arrive {time}', hi: 'पहुँचेंगे {time}' },
   along: { en: 'Along the way', hi: 'रास्ते भर' },

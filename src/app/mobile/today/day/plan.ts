@@ -375,20 +375,7 @@ function changeOf(
     : null;
 }
 
-/** Bar height, 0 to 1, over the day's own range. A nearly flat day is given a wider range, so a few points never look like a peak. */
-export function barScale(hours: readonly DayHour[], minSpan = 60) {
-  const xs = nums(hours);
-  if (!xs.length) return () => 0;
-  let lo = Math.min(...xs);
-  let hi = Math.max(...xs);
-  if (hi - lo < minSpan) {
-    lo = Math.max(0, (hi + lo - minSpan) / 2);
-    hi = lo + minSpan;
-  }
-  return (aqi: number) => Math.min(1, Math.max(0, (aqi - lo) / (hi - lo)));
-}
-
-/** One continuous colour for an AQI, soft enough for a bar: green, yellow, orange, coral, purple, maroon, meeting at the band edges. */
+/** One continuous colour for an AQI, soft enough to fill a grid: green, yellow, orange, coral, purple, maroon, meeting at the band edges. */
 const RAMP: readonly [number, readonly [number, number, number]][] = [
   [20, [142, 222, 172]],
   [45, [176, 226, 164]],

@@ -1,5 +1,5 @@
-/** The day as slim bars, one per hour: taller when the air is worse, each in its own hour's colour and melting away at the foot. One stretch glows at a time while the rest rests; under it, what to do then. Plays through the rest of the day once, then settles on now. A tap takes over. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+/** The day as one fine line, cut where the advice changes. Ink fills it up to now, like time passing; the stretch being described is the thick one, with what to do then under it. It carries no level colours: the sky already wears them, and ink reads on every sky. Plays through the rest of the day once, then settles on now. A tap takes over. */
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { Lang } from '../../../i18n/useI18n';
 import {
@@ -12,35 +12,24 @@ import {
   bodyStyle,
   displayStyle,
 } from '../../theme';
-import {
-  END_HOUR,
-  FIRST_HOUR,
-  barScale,
-  hourColour,
-  tickHours,
-  type DayPlan,
-} from './plan';
+import { END_HOUR, FIRST_HOUR, tickHours, type DayPlan } from './plan';
 
-const HEIGHT = 84;
-const LOW = 30;
-const BAR_W = 12;
+/** Tall enough to tap; the line itself is thin. */
+const HEIGHT = 44;
+const THIN = 4;
+const THICK = 10;
+const KNOB = 18;
+const TICK_GAP = 2;
 const CALM = 'cubic-bezier(0.3,0.5,0.3,1)';
 /** How long the light rests on a stretch: long enough to read two short lines. */
 const DWELL_MS = 3200;
 /** The first look at the page belongs to the number and the paragraph. */
 const START_MS = 1600;
-/** Bars this near to the lit stretch catch some of its light, so it has no edge. */
-const SPILL = [1, 0.42, 0.12];
-const REST = 0.38;
+const REST_FILL = 'rgba(16,22,43,0.16)';
+const LIT_FILL = 'rgba(16,22,43,0.3)';
 
 const x = (hour: number) =>
   ((hour - FIRST_HOUR) / (END_HOUR - FIRST_HOUR)) * 100;
-
-function barFill(aqi: number): string {
-  const c = hourColour(aqi).join(',');
-  const g = `linear-gradient(180deg, rgb(${c}) 0%, rgba(${c},0.95) 35%, rgba(${c},0.68) 75%, rgba(${c},0.36) 100%)`;
-  return g;
-}
 
 /** Days already played in this session: coming back to Today does not replay them. */
 const played = new Set<string>();
@@ -50,7 +39,7 @@ export interface StretchText {
   advice: string;
 }
 
-export function HourBars({
+export function DayLine({
   plan,
   texts,
   only,
@@ -65,7 +54,7 @@ export function HourBars({
 }: {
   plan: DayPlan;
   texts: StretchText[];
-  /** Set when only now can be described: every bar is lit evenly and nothing plays. */
+  /** Set when only now can be described: the line is one piece and nothing plays. */
   only: StretchText | null;
   /** The current time as a local hour with its minutes (14.5). */
   nowHour: number;
@@ -83,7 +72,7 @@ export function HourBars({
   const root = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [step, setStep] = useState<number | null>(null);
-  const { stretches, hours, current } = plan;
+  const { stretches, current } = plan;
 
   // Another day or place starts afresh.
   const [shownKey, setShownKey] = useState(playKey);
@@ -145,18 +134,26 @@ export function HourBars({
     return () => window.clearTimeout(timer);
   }, [step, canPlay, stretches.length]);
 
-  const scale = useMemo(() => barScale(hours), [hours]);
   const lit = stretches[selected];
   const dotAt = plan.tomorrow
     ? null
     : looked >= 0 && lookHour != null
       ? lookHour + 0.5
       : step != null && free
-        ? stretches[step].to - (stretches[step].to === END_HOUR ? 0.3 : 0)
+        ? stretches[step].to
         : nowHour;
   const text = only ?? texts[selected];
   const ticks = tickHours(plan);
   const captionH = Math.round(TYPE.caption * (lang === 'en' ? 1.5 : 1.65));
+  const playing = step != null && free;
+  const pieces = only ? [{ from: FIRST_HOUR, to: END_HOUR }] : stretches;
+  /** Follows the day while it plays, and glides everywhere else. */
+  const follow = (prop: string) =>
+    reduce
+      ? undefined
+      : playing
+        ? `${prop} ${DWELL_MS}ms linear`
+        : `${prop} 900ms ${CALM}`;
 
   return (
     <div ref={root}>
@@ -165,57 +162,63 @@ export function HourBars({
         aria-label={label}
         style={{ position: 'relative', height: HEIGHT }}
       >
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'grid',
-            gridTemplateColumns: `repeat(${END_HOUR - FIRST_HOUR}, 1fr)`,
-            alignItems: 'end',
-            justifyItems: 'center',
-          }}
-        >
-          {hours.map((h, i) => {
-            const away =
-              h.hour < lit.from
-                ? lit.from - h.hour
-                : h.hour >= lit.to
-                  ? h.hour - lit.to + 1
-                  : 0;
-            const glow = only ? 0.6 : (SPILL[away] ?? 0);
+        <div aria-hidden="true">
+          {pieces.map((p, i) => {
+            const on = !only && i === selected;
+            const filled =
+              dotAt == null
+                ? 0
+                : Math.min(1, Math.max(0, (dotAt - p.from) / (p.to - p.from)));
             return (
-              <motion.span
-                key={h.t}
-                initial={reduce ? false : { scaleY: 0.2, opacity: 0 }}
-                animate={{ scaleY: 1, opacity: 1 }}
-                transition={{
-                  duration: 1,
-                  delay: i * 0.028,
-                  ease: [0.3, 0.5, 0.3, 1],
-                }}
+              <span
+                key={p.from}
                 style={{
-                  gridColumn: h.hour - FIRST_HOUR + 1,
-                  gridRow: 1,
-                  width: `min(${BAR_W}px, 72%)`,
-                  height:
-                    h.aqi == null ? 4 : LOW + scale(h.aqi) * (HEIGHT - LOW),
-                  transformOrigin: '50% 100%',
+                  position: 'absolute',
+                  top: '50%',
+                  left: `calc(${x(p.from)}% + ${i ? 2 : 0}px)`,
+                  width: `calc(${x(p.to) - x(p.from)}% - ${(i ? 2 : 0) + (i < pieces.length - 1 ? 2 : 0)}px)`,
+                  height: on ? THICK : THIN,
+                  borderRadius: THICK / 2,
+                  transform: 'translateY(-50%)',
+                  overflow: 'hidden',
+                  background: on ? LIT_FILL : REST_FILL,
+                  transition: reduce
+                    ? undefined
+                    : `height 500ms ${CALM}, background-color 500ms ${CALM}`,
                 }}
               >
                 <span
                   style={{
-                    display: 'block',
-                    height: '100%',
-                    borderRadius: BAR_W / 2,
-                    background: h.aqi == null ? INNER_FILL : barFill(h.aqi),
-                    opacity: REST + (1 - REST) * glow,
-                    transition: reduce ? undefined : `opacity 1.1s ${CALM}`,
+                    position: 'absolute',
+                    inset: 0,
+                    width: `${filled * 100}%`,
+                    background: COLORS.ink,
+                    opacity: on || only ? 1 : 0.5,
+                    transition: reduce
+                      ? undefined
+                      : `${follow('width')}, opacity 500ms ${CALM}`,
                   }}
                 />
-              </motion.span>
+              </span>
             );
           })}
+          {dotAt != null && dotAt >= FIRST_HOUR && (
+            <span
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: `clamp(${KNOB / 2}px, ${x(dotAt)}%, calc(100% - ${KNOB / 2}px))`,
+                width: KNOB,
+                height: KNOB,
+                margin: `-${KNOB / 2}px 0 0 -${KNOB / 2}px`,
+                borderRadius: KNOB,
+                background: COLORS.white,
+                boxShadow:
+                  '0 0 0 0.5px rgba(16,22,43,0.08), 0 2px 6px rgba(16,22,43,0.22)',
+                transition: follow('left'),
+              }}
+            />
+          )}
         </div>
         {!only &&
           stretches.map((s, i) => (
@@ -233,7 +236,7 @@ export function HourBars({
               style={{
                 position: 'absolute',
                 top: 0,
-                bottom: -34,
+                bottom: -24,
                 left: `${x(s.from)}%`,
                 width: `${x(s.to) - x(s.from)}%`,
                 padding: 0,
@@ -247,33 +250,13 @@ export function HourBars({
             />
           ))}
       </div>
-      <div aria-hidden="true" style={{ position: 'relative', height: 14 }}>
-        {dotAt != null && dotAt >= FIRST_HOUR && (
-          <span
-            style={{
-              position: 'absolute',
-              top: 6,
-              left: `${x(dotAt)}%`,
-              width: 5,
-              height: 5,
-              marginLeft: -2.5,
-              borderRadius: 3,
-              background: COLORS.ink,
-              transition: reduce
-                ? undefined
-                : step != null && free
-                  ? `left ${DWELL_MS}ms linear`
-                  : `left 1s ${CALM}`,
-            }}
-          />
-        )}
-      </div>
       <div
         aria-hidden="true"
         style={{
           ...bodyStyle(lang, TYPE.caption),
           position: 'relative',
           height: captionH,
+          marginTop: TICK_GAP,
           color: COLORS.ink2,
           pointerEvents: 'none',
         }}
@@ -285,6 +268,9 @@ export function HourBars({
               position: 'absolute',
               left: `${x(h)}%`,
               transform: `translateX(${h === FIRST_HOUR ? 0 : -50}%)`,
+              color: !only && h === lit.from ? COLORS.ink : undefined,
+              fontWeight: !only && h === lit.from ? 600 : undefined,
+              transition: reduce ? undefined : `color 500ms ${CALM}`,
               whiteSpace: 'nowrap',
             }}
           >
@@ -362,35 +348,19 @@ export function HourBars({
   );
 }
 
-/** Room for the bars while the day loads, the same height as the real thing. */
-export function HourBarsSkeleton({ lang }: { lang: Lang }) {
+/** Room for the line while the day loads, the same height as the real thing. */
+export function DayLineSkeleton({ lang }: { lang: Lang }) {
   const captionH = Math.round(TYPE.caption * (lang === 'en' ? 1.5 : 1.65));
   return (
     <div aria-hidden="true">
-      <div
-        style={{
-          height: HEIGHT,
-          display: 'grid',
-          gridTemplateColumns: `repeat(${END_HOUR - FIRST_HOUR}, 1fr)`,
-          alignItems: 'end',
-          justifyItems: 'center',
-        }}
-      >
-        {Array.from({ length: END_HOUR - FIRST_HOUR }, (_, i) => (
-          <span
-            key={i}
-            style={{
-              width: `min(${BAR_W}px, 72%)`,
-              height: 52,
-              borderRadius: BAR_W / 2,
-              background: INNER_FILL,
-            }}
-          />
-        ))}
+      <div style={{ height: HEIGHT, display: 'grid', alignItems: 'center' }}>
+        <span
+          style={{ height: THIN, borderRadius: THIN, background: REST_FILL }}
+        />
       </div>
       <div
         style={{
-          height: 14 + captionH + SP.md + (lang === 'en' ? 51 : 56),
+          height: TICK_GAP + captionH + SP.md + (lang === 'en' ? 51 : 56),
           display: 'grid',
           placeItems: 'end center',
         }}

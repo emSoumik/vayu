@@ -23,7 +23,6 @@ import {
 import { isSameLocalDay, localHour } from '../../lib/air/time';
 import { findDuplicatePlace, usePlaces } from '../../context/PlacesContext';
 import { useI18n } from '../../i18n/useI18n';
-import { SYS } from '../pigments';
 import { placeFromPick } from '../lib/newPlace';
 import { areaName, provenanceOf } from '../lib/summary';
 import { PlacePill } from './PlacePill';
@@ -719,8 +718,6 @@ export function Today({
           <PlaceChooser
             open={chooser}
             title={s('locChange')}
-            tint={SYS.mint}
-            chip={placeLabel(name, s)}
             onClose={() => setChooser(false)}
             onPick={(pt, meta) => {
               const p = places.find(

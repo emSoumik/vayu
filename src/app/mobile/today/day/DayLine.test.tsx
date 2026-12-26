@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreshnessLine, type Fresh } from '../Freshness';
-import { HourBars } from './HourBars';
+import { DayLine } from './DayLine';
 import { plainOf, wordsOf } from './marked';
 import type { DayPlan, Stretch } from './plan';
 
@@ -38,7 +38,7 @@ const texts = [
   { title: 'Easy walks until 4 pm', advice: 'Windows shut.' },
   { title: 'Stay in from 4 pm', advice: 'Wear an N95.' },
 ];
-const setup = (over: Partial<Parameters<typeof HourBars>[0]> = {}) => {
+const setup = (over: Partial<Parameters<typeof DayLine>[0]> = {}) => {
   const onOpen = vi.fn();
   const props = {
     plan,
@@ -54,7 +54,7 @@ const setup = (over: Partial<Parameters<typeof HourBars>[0]> = {}) => {
     onOpen,
     ...over,
   };
-  const view = render(<HourBars {...props} />);
+  const view = render(<DayLine {...props} />);
   return { onOpen, props, ...view };
 };
 const pressed = () =>
@@ -64,7 +64,7 @@ const pressed = () =>
 
 afterEach(cleanup);
 
-describe('HourBars', () => {
+describe('DayLine', () => {
   it('opens on now, and a tap shows that stretch and opens its guide', () => {
     const { onOpen } = setup();
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
@@ -76,13 +76,13 @@ describe('HourBars', () => {
   it('follows an hour chosen elsewhere, and starts afresh for another place', () => {
     const { rerender, props } = setup({ lookHour: 18 });
     expect(pressed()).toEqual(['Stay in from 4 pm. Wear an N95.']);
-    rerender(<HourBars {...props} lookHour={null} />);
+    rerender(<DayLine {...props} lookHour={null} />);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
-    rerender(<HourBars {...props} lookHour={9} />);
-    rerender(<HourBars {...props} lookHour={null} />);
+    rerender(<DayLine {...props} lookHour={9} />);
+    rerender(<DayLine {...props} lookHour={null} />);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
     fireEvent.click(screen.getByRole('button', { name: /^Stay in from/ }));
-    rerender(<HourBars {...props} lookHour={null} playKey="b" />);
+    rerender(<DayLine {...props} lookHour={null} playKey="b" />);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
   });
   it('offers no stretches when only now can be described', () => {

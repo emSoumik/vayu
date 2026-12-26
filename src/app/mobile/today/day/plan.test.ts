@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AirSeries } from '../../../lib/air/airSeries';
 import { DAY_COPY, PARA, type DayKey, type ParaKey } from './copy';
-import { barScale, dayPlan, hourColour } from './plan';
+import { dayPlan, hourColour } from './plan';
 import { durationText, paragraph, stretchText, usefulLine } from './words';
 
 const ZONE = 'Asia/Kolkata';
@@ -226,15 +226,7 @@ describe('words', () => {
   });
 });
 
-describe('bars', () => {
-  it('uses the whole height for a real swing and stays level on a flat day', () => {
-    const at = (xs: number[]) =>
-      barScale(xs.map((aqi, i) => ({ t: i, hour: i, aqi, cause: null })));
-    expect(at([100, 200])(200)).toBe(1);
-    expect(at([100, 200])(100)).toBe(0);
-    const flat = at([140, 143]);
-    expect(flat(143) - flat(140)).toBeLessThan(0.1);
-  });
+describe('hour colour', () => {
   it('gets one continuous colour with no jump at a band edge', () => {
     for (let v = 1; v < 480; v += 1) {
       const [a, b] = [hourColour(v), hourColour(v + 1)];

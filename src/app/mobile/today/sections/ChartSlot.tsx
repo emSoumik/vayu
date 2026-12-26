@@ -5,8 +5,8 @@ import { PAGE_X, RADIUS, TYPE, COLORS, bodyStyle } from '../../theme';
 import type { BottomProps } from './types';
 import { Skel } from './Skel';
 
-/** Plot height (headroom included) Variant U asks for: tall enough that the day reads as a real shape, not a strip. */
-export const CHART_PLOT_H = 208;
+/** Plot height (headroom included): a glance. The close reading is on Trends. */
+export const CHART_PLOT_H = 160;
 /** Space kept clear on each side of the chart (px). 0 = edge to edge. */
 const BLEED_INSET = PAGE_X;
 

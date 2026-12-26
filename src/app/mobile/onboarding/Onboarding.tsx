@@ -466,6 +466,7 @@ export function Onboarding({
         {used.place && (
           <PlaceChooser
             open={sheet === 'place'}
+            dock={false}
             title={t('choose')}
             onPick={onPick}
             onClose={() => setSheet(null)}

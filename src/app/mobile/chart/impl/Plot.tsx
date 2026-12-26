@@ -1,4 +1,4 @@
-/** The static plot: best-window column, area, the colour-along-time line, now marker, annotations, axis. Memoised: scrubbing never re-renders it. */
+/** The static plot. Calm (Today): the line over a soft tint, now, and the two hours worth knowing. Detailed (Trends): a scale with the level edges, day and hour marks, the forecast dashed and the best window named. Memoised: scrubbing never re-renders it. */
 import { memo, useEffect, useId, useMemo, useRef } from 'react';
 import {
   animate,
@@ -24,25 +24,13 @@ import {
 } from './geometry';
 import { constantZoneOffsetMs, zoneParts } from '../../../lib/air/time';
 import {
-  BAND_KEYS,
   dayColumns,
   dayTicks,
   rangeText,
   weekdayShort,
   hourText,
 } from './format';
-import { useI18n } from '../../../i18n/useI18n';
-import { bandForAqi } from '../../../lib/air/airSeries';
 import { localDateKey } from '../../../lib/air/time';
-import { useCopy, type CopyTable } from '../../copy';
-
-/** The second line of the best-window label: what the number is, and how much cleaner it is than the worst still ahead. */
-const BEST_COPY = {
-  under: {
-    en: '{n} below the peak',
-    hi: 'उच्चतम से {n} कम',
-  },
-} satisfies CopyTable<string>;
 
 export interface PlotLabels {
   now: string;
@@ -55,8 +43,10 @@ export interface PlotLabels {
 }
 
 interface Props {
-  /** Line, area, day labels and the now dot only. */
-  minimal?: boolean;
+  /** Trends: the scale, the ruler, the forecast and the best window's label. */
+  detail?: boolean;
+  /** Turns a drawn value into the number to write (see metric.ts). */
+  scale?: number;
   view: SeriesView;
   L: PlotLayout;
   lang: Lang;
@@ -87,16 +77,19 @@ const REVEAL = { line: 0.5, bestGrow: 0.42, labels: 0.56 } as const;
 const LABELS_BACK = 0.4;
 
 /** Line weight, and the fill's strength at the line and at the baseline (flat: the area is a tint, never a glow). */
-const LINE_W = 3.5;
-const FILL_PAST = 0.62;
-const FILL_FORECAST = 0.4;
-const FADE_END = 0.05;
-
-/** Best-window label: one line, or a title over a quieter line. */
-const CHIP = { padL: 22, padR: 10, one: 22, two: 36 } as const;
+const LINE_W = 3;
+/** Today draws in ink: its sky already wears the level's colour, and a line in that colour would melt into it. */
+const INK_STOPS = [
+  { offset: 0, color: COLORS.ink },
+  { offset: 1, color: COLORS.ink },
+];
+const FILL_PAST = 0.34;
+const FILL_FORECAST = 0.18;
+const FADE_END = 0;
 
 function PlotImpl({
-  minimal = false,
+  detail = false,
+  scale = 1,
   view,
   L,
   lang,
@@ -104,8 +97,7 @@ function PlotImpl({
   reduce,
   holding,
 }: Props) {
-  const { s } = useI18n();
-  const bc = useCopy(BEST_COPY);
+  const show = (v: number) => Math.round(v * scale);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const gLine = 'gl' + uid;
   const gFill = 'gp' + uid;
@@ -162,10 +154,10 @@ function PlotImpl({
     let now: { x: number; anchor: 'start' | 'end' } | null = null;
     if (L.nowX - L.x0 >= nowW + 10) {
       now = { x: L.nowX - 6, anchor: 'end' };
-      hard.push({ x: L.nowX - 6 - nowW, y: 3, w: nowW, h: 14 });
+      hard.push({ x: L.nowX - 6 - nowW, y: 3, w: nowW + 12, h: 14 });
     } else if (rightRoom >= nowW + 14) {
       now = { x: L.nowX + 6, anchor: 'start' };
-      hard.push({ x: L.nowX + 6, y: 3, w: nowW, h: 14 });
+      hard.push({ x: L.nowX - 2, y: 3, w: nowW + 14, h: 14 });
     }
     // The now hairline starts below the top row.
     const soft: Box[] = [
@@ -177,24 +169,20 @@ function PlotImpl({
         ? [
             labels.peak +
               ' ' +
-              Math.round(view.peak.aqi) +
+              show(view.peak.aqi) +
               ' · ' +
               whenOf(view.peak.t),
-            labels.peak + ' ' + Math.round(view.peak.aqi),
+            labels.peak + ' ' + show(view.peak.aqi),
           ]
         : [];
     const lowTexts =
       L.low && view.low && !lowOnNow
         ? [
-            labels.low +
-              ' ' +
-              Math.round(view.low.aqi) +
-              ' · ' +
-              whenOf(view.low.t),
-            labels.low + ' ' + Math.round(view.low.aqi),
+            labels.low + ' ' + show(view.low.aqi) + ' · ' + whenOf(view.low.t),
+            labels.low + ' ' + show(view.low.aqi),
           ]
         : [];
-    const bw = view.bestWindow && L.best ? view.bestWindow : null;
+    const bw = detail && view.bestWindow && L.best ? view.bestWindow : null;
     // On 3 days the window can be tomorrow: then it names the day.
     const otherDay =
       !!bw &&
@@ -205,43 +193,14 @@ function PlotImpl({
       ? (otherDay ? weekdayShort(bw.from, tz, lang) + ' ' : '') +
         rangeText(bw.from, bw.to, tz, lang)
       : null;
-    // How much cleaner than the worst hour still ahead (the past peak is no use for planning); said only when it is a real gap.
-    let ahead: number | null = null;
-    for (let i = L.nowIdx; i < pts.length; i++)
-      if (
-        pts[i].aqi != null &&
-        (ahead == null || (pts[i].aqi as number) > ahead)
-      )
-        ahead = pts[i].aqi as number;
-    const gap = bw && ahead != null ? Math.round(ahead - bw.meanAqi) : 0;
-    const meaning = bw
-      ? 'AQI ' +
-        Math.round(bw.meanAqi) +
-        ' · ' +
-        s(BAND_KEYS[bandForAqi(bw.meanAqi)])
-      : '';
-    /** Variants, richest first: [title, second line | null]. */
-    const bestTexts: [string, string | null][] =
-      bestWhen && bw
-        ? [
-            ...(gap >= 10
-              ? [
-                  [
-                    labels.best(bestWhen),
-                    meaning + ' · ' + bc('under', { n: gap }),
-                  ] as [string, string],
-                ]
-              : []),
-            [labels.best(bestWhen), meaning],
-            [labels.best(bestWhen) + ' · AQI ' + Math.round(bw.meanAqi), null],
-            [labels.best(bestWhen), null],
-            [bestWhen, null],
-          ]
-        : [];
+    const bestTexts: string[] = bestWhen
+      ? [labels.best(bestWhen), bestWhen]
+      : [];
     // The lowest hour inside the window is already said by the window's label.
     const lowInBest =
       !!bw && !!view.low && view.low.t >= bw.from && view.low.t < bw.to;
-    const forecastOk = rightRoom >= fcW + 22 && L.nowIdx < pts.length - 1;
+    const forecastOk =
+      detail && rightRoom >= fcW + 22 && L.nowIdx < pts.length - 1;
 
     const around =
       (
@@ -258,24 +217,19 @@ function PlotImpl({
           candidates: aroundDot(dot.x, dot.y, w, 15, gap, side, both),
         };
       };
-    const bestOption = ([title, sub]: [string, string | null]) => {
-      const w =
-        Math.max(textWidth(title, 12, 600), sub ? textWidth(sub, 11, 500) : 0) +
-        CHIP.padL +
-        CHIP.padR;
-      const h = sub ? CHIP.two : CHIP.one;
+    const bestOption = (title: string) => {
+      const w = textWidth(title, 12, 600) + 2;
       const cx = L.best ? (L.best.a + L.best.b) / 2 : L.nowX;
-      // Centred on its column, as near as the plot's edges allow; then hung from either edge of the column.
-      const xs = [
-        clamp(cx - w / 2, L.x0, L.x1 - w),
-        (L.best?.a ?? 0) - 6,
-        (L.best?.b ?? 0) - w + 6,
-      ];
-      // Top row first; then just under it; then on the ground.
-      const ys = sub
-        ? [1, L.baseY - h - 8]
-        : [1, 24, L.baseY - 30, L.baseY - 52];
-      return { w, h, candidates: ys.flatMap((y) => xs.map((x) => ({ x, y }))) };
+      // Centred on its column, as near as the plot's edges allow; the top row first, then just under it.
+      const x = clamp(cx - w / 2, L.x0, L.x1 - w);
+      return {
+        w,
+        h: 15,
+        candidates: [
+          { x, y: 2 },
+          { x, y: 22 },
+        ],
+      };
     };
     const specs: Parameters<typeof placeBest>[0] = [];
     if (bestTexts.length)
@@ -324,7 +278,7 @@ function PlotImpl({
         3,
       );
     return { out, now, peakTexts, lowTexts, bestTexts };
-  }, [L, labels, view, lang, tz, is3d, lowOnNow, s, bc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [L, labels, view, lang, tz, is3d, lowOnNow, detail, scale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns = useMemo(
     () => (is3d ? dayColumns(pts, tz) : []),
@@ -380,12 +334,6 @@ function PlotImpl({
     },
   };
   const nowAqi = pts[L.nowIdx]?.aqi ?? null;
-  /** Minimal: one hue (the band now) for the line, its area and the dots. */
-  const hue = nowAqi != null ? bandInk(nowAqi) : COLORS.ink;
-  const oneHue = [
-    { offset: 0, color: hue },
-    { offset: 1, color: hue },
-  ];
   const bestColour = view.bestWindow
     ? bandInk(view.bestWindow.meanAqi)
     : COLORS.ink;
@@ -405,18 +353,9 @@ function PlotImpl({
       L.x1 - w,
       Math.max(L.x0, (L.best.a + L.best.b) / 2 - w / 2),
     );
-    // The bracket on the ground spans the window exactly (at least a few px), even when the column is wider than it.
-    const ba = Math.max(
-      L.x0,
-      Math.min(L.best.a, (L.best.a + L.best.b) / 2 - 3),
-    );
-    const bb = Math.min(
-      L.x1,
-      Math.max(L.best.b, (L.best.a + L.best.b) / 2 + 3),
-    );
     // The column rises as the line's reveal passes its middle.
     const at = ((L.best.a + L.best.b) / 2 - L.x0) / Math.max(1, L.w);
-    return { d: linePath(segs), x, w, ba, bb, at };
+    return { d: linePath(segs), x, w, at };
   }, [view.bestWindow, pts, L]);
   const hairTop = TOP - 10;
 
@@ -438,7 +377,7 @@ function PlotImpl({
           y1="0"
           y2="0"
         >
-          {(minimal ? oneHue : L.lineStops).map((s, k) => (
+          {(detail ? L.lineStops : INK_STOPS).map((s, k) => (
             <stop key={k} offset={s.offset} stopColor={s.color} />
           ))}
         </linearGradient>
@@ -450,7 +389,7 @@ function PlotImpl({
           y1="0"
           y2="0"
         >
-          {(minimal ? oneHue : L.stops).map((s, k) => (
+          {(detail ? L.stops : INK_STOPS).map((s, k) => (
             <stop key={k} offset={s.offset} stopColor={s.color} />
           ))}
         </linearGradient>
@@ -462,8 +401,16 @@ function PlotImpl({
           y1={TOP - 8}
           y2={L.baseY}
         >
-          <stop offset="0" stopColor={bestColour} stopOpacity="0.07" />
-          <stop offset="1" stopColor={bestColour} stopOpacity="0.2" />
+          <stop
+            offset="0"
+            stopColor={detail ? bestColour : '#fff'}
+            stopOpacity={detail ? 0.07 : 0.1}
+          />
+          <stop
+            offset="1"
+            stopColor={detail ? bestColour : '#fff'}
+            stopOpacity={detail ? 0.2 : 0.5}
+          />
         </linearGradient>
         <linearGradient
           id={gFade}
@@ -497,8 +444,54 @@ function PlotImpl({
         </clipPath>
       </defs>
 
+      {/* the scale: the level edges across the plot, and the levels themselves as a slim strip beside it */}
+      {detail && (
+        <g>
+          {[0, 50, 100, 150, 200, 300, 500].map((from, i, all) => {
+            const to = Math.min(L.yMax, all[i + 1] ?? L.yMax);
+            if (to <= from) return null;
+            const y0 = L.yOf(from);
+            const y1 = L.yOf(to);
+            return (
+              <rect
+                key={from}
+                x={L.x0 - 9}
+                y={y1 + 1}
+                width={3}
+                height={Math.max(1, y0 - y1 - 2)}
+                rx={1.5}
+                fill={bandInk(from + 1)}
+              />
+            );
+          })}
+          {[50, 100, 150, 200, 300].map((v) =>
+            v > L.yMax ? null : (
+              <g key={v}>
+                <line
+                  x1={L.x0}
+                  x2={L.x1}
+                  y1={Math.round(L.yOf(v)) + 0.5}
+                  y2={Math.round(L.yOf(v)) + 0.5}
+                  stroke={COLORS.ink}
+                  strokeOpacity={0.12}
+                  strokeDasharray="2 4"
+                />
+                <text
+                  x={L.x0 - 14}
+                  y={L.yOf(v) + 4}
+                  textAnchor="end"
+                  style={label(11, 500, COLORS.ink2)}
+                >
+                  {show(v)}
+                </text>
+              </g>
+            ),
+          )}
+        </g>
+      )}
+
       {/* best window: a quiet column, top to ground, rising as the line reaches it */}
-      {!minimal && best && (
+      {best && (
         <motion.rect
           x={best.x}
           y={TOP - 3}
@@ -533,7 +526,7 @@ function PlotImpl({
               y1={hairTop}
               y2={L.baseY}
               stroke={COLORS.ink}
-              strokeOpacity={minimal ? 0.05 : 0.08}
+              strokeOpacity={0.08}
               shapeRendering="crispEdges"
             />
           ))}
@@ -543,13 +536,13 @@ function PlotImpl({
         <path
           d={areaPast}
           fill={`url(#${gFill})`}
-          fillOpacity={minimal ? 0.3 : FILL_PAST}
+          fillOpacity={detail ? FILL_PAST : 0.12}
           mask={`url(#${mFade})`}
         />
         <path
           d={areaForecast}
           fill={`url(#${gFill})`}
-          fillOpacity={minimal ? 0.2 : FILL_FORECAST}
+          fillOpacity={detail ? FILL_FORECAST : 0.06}
           mask={`url(#${mFade})`}
         />
         <path
@@ -564,13 +557,13 @@ function PlotImpl({
           d={forecastD}
           fill="none"
           stroke={`url(#${gLine})`}
-          strokeOpacity={0.8}
+          strokeOpacity={detail ? 0.85 : 0.5}
           strokeWidth={LINE_W}
-          strokeLinecap="butt"
-          strokeDasharray="6 5"
+          strokeLinecap={detail ? 'butt' : 'round'}
+          strokeDasharray={detail ? '5 4' : undefined}
         />
         {/* inside the best window the prediction is drawn solid: the stretch to plan around */}
-        {!minimal && best && best.d && (
+        {detail && best && best.d && (
           <path
             d={best.d}
             fill="none"
@@ -586,7 +579,7 @@ function PlotImpl({
             cx={d.x}
             cy={d.y}
             r={2.75}
-            fill={minimal ? hue : bandInk(pts[d.idx].aqi as number)}
+            fill={bandInk(pts[d.idx].aqi as number)}
             fillOpacity={d.forecast ? 0.8 : 1}
           />
         ))}
@@ -603,7 +596,7 @@ function PlotImpl({
         shapeRendering="crispEdges"
       />
 
-      {!minimal && (
+      {detail && (
         <path
           d={ruler.minorD}
           fill="none"
@@ -613,40 +606,19 @@ function PlotImpl({
           shapeRendering="crispEdges"
         />
       )}
-      <path
-        d={ruler.majorD}
-        fill="none"
-        stroke={COLORS.ink}
-        strokeOpacity={0.32}
-        strokeWidth={1}
-        shapeRendering="crispEdges"
-      />
-
-      {/* the window's span on the ground: a bracket from its first hour to its last */}
-      {!minimal && best && (
-        <motion.path
-          d={`M${best.ba} ${L.baseY - 7}V${L.baseY}H${best.bb}V${L.baseY - 7}`}
+      {detail && (
+        <path
+          d={ruler.majorD}
           fill="none"
-          stroke={bestColour}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={false}
-          animate={{ pathLength: drawn ? 1 : 0, opacity: drawn ? 1 : 0 }}
-          transition={
-            reduce
-              ? { duration: 0 }
-              : {
-                  duration: 0.32,
-                  delay: REVEAL.line * best.at * 0.8 + 0.12,
-                  ease: EASE,
-                }
-          }
+          stroke={COLORS.ink}
+          strokeOpacity={0.32}
+          strokeWidth={1}
+          shapeRendering="crispEdges"
         />
       )}
 
       {/* now marker: drawn with the line, as it passes */}
-      {!minimal && (
+      {
         <line
           x1={L.nowX}
           x2={L.nowX}
@@ -657,8 +629,8 @@ function PlotImpl({
           shapeRendering="crispEdges"
           clipPath={`url(#${cReveal})`}
         />
-      )}
-      {!minimal && (
+      }
+      {
         <motion.g
           initial={false}
           animate={{ opacity: drawn ? 1 : 0 }}
@@ -720,7 +692,7 @@ function PlotImpl({
               >
                 {labels.peak + ' '}
                 <tspan style={label(12, 600, COLORS.ink)}>
-                  {Math.round(view.peak.aqi)}
+                  {show(view.peak.aqi)}
                 </tspan>
                 {placed.out.peak.option === 0
                   ? ' · ' + whenOf(view.peak.t)
@@ -735,59 +707,23 @@ function PlotImpl({
               >
                 {labels.low + ' '}
                 <tspan style={label(12, 600, COLORS.ink)}>
-                  {Math.round(view.low.aqi)}
+                  {show(view.low.aqi)}
                 </tspan>
                 {placed.out.low.option === 0 ? ' · ' + whenOf(view.low.t) : ''}
               </text>
             )}
-            {placed.out.best &&
-              view.bestWindow &&
-              (() => {
-                const [title, sub] = placed.bestTexts[placed.out.best.option];
-                const { x, y } = placed.out.best;
-                const w =
-                  Math.max(
-                    textWidth(title, 12, 600),
-                    sub ? textWidth(sub, 11, 500) : 0,
-                  ) +
-                  CHIP.padL +
-                  CHIP.padR;
-                const h = sub ? CHIP.two : CHIP.one;
-                return (
-                  <g>
-                    <rect
-                      x={x + 0.5}
-                      y={y + 0.5}
-                      width={w - 1}
-                      height={h - 1}
-                      rx={8}
-                      fill="#fff"
-                      stroke={COLORS.ink}
-                      strokeOpacity={0.1}
-                    />
-                    <circle cx={x + 12} cy={y + 11} r={3.5} fill={bestColour} />
-                    <text
-                      x={x + CHIP.padL}
-                      y={y + 15.5}
-                      style={label(12, 600, COLORS.ink)}
-                    >
-                      {title}
-                    </text>
-                    {sub && (
-                      <text
-                        x={x + CHIP.padL}
-                        y={y + 29.5}
-                        style={label(11, 500, COLORS.ink2)}
-                      >
-                        {sub}
-                      </text>
-                    )}
-                  </g>
-                );
-              })()}
+            {placed.out.best && (
+              <text
+                x={placed.out.best.x}
+                y={placed.out.best.y + 12}
+                style={{ ...label(12, 600, COLORS.ink), ...halo }}
+              >
+                {placed.bestTexts[placed.out.best.option]}
+              </text>
+            )}
           </motion.g>
         </motion.g>
-      )}
+      }
       {L.nowY != null && nowAqi != null && (
         <circle
           cx={L.nowX}

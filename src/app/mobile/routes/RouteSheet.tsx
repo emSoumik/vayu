@@ -258,6 +258,46 @@ export function RouteSheet({
     };
   }, [scrollRef, y, height, finishDrag]);
 
+  // A wheel or trackpad over the sheet lifts it first, then scrolls what is inside; back at the top, it lowers it again.
+  const onDetentRef = useRef(onDetent);
+  onDetentRef.current = onDetent;
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    let sum = 0;
+    let last = 0;
+    let locked = false;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // One push of a trackpad keeps sending events for a while: it moves the sheet one step, not two.
+      if (e.timeStamp - last > 160) {
+        sum = 0;
+        locked = false;
+      }
+      last = e.timeStamp;
+      const down = e.deltaY > 0;
+      const inside = scrollRef.current;
+      const scrolls =
+        scrollableRef.current &&
+        !!inside?.contains(e.target as Node) &&
+        (down || inside.scrollTop > 1);
+      if (scrolls && !locked) {
+        // The rest of this push belongs to the content, even once it reaches the top.
+        sum = -Infinity;
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      if (locked) return;
+      sum += e.deltaY;
+      if (Math.abs(sum) < 24) return;
+      const next = stepDetent(detentRef.current, down ? 1 : -1);
+      locked = true;
+      if (next !== detentRef.current) onDetentRef.current(next);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [scrollRef]);
+
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch') return;
     if (drag.current || (e.pointerType === 'mouse' && e.button !== 0)) return;

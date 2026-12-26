@@ -1,4 +1,4 @@
-/** Routes. A full-bleed map with the trip on it and a real bottom sheet (peek, half, full). Peek: the selected route in one line. Half: its time big with its air and arrival, the From/To field, then the route chooser (name, time, air in words, a time bar; the cleanest is named "Best for your lungs") and one honest sentence. Full: the stretches along the way and where the air numbers come from. The last routes for each trip are remembered, so a trip seen before shows its routes (and the map its lines) at once while fresh ones load. */
+/** Routes. A full-bleed map with the trip on it and a real bottom sheet (peek, half, full). Peek: the selected route in one line. Half: everything needed to choose, with nothing below the fold: its time big with its air and arrival, the From/To field, the route chooser, one honest sentence, the street it runs through, and a row of facts that opens the rest. Full: the stretches along the way, what the corridor is like and where the air numbers come from. The last routes for each trip are remembered, so a trip seen before shows its routes (and the map its lines) at once while fresh ones load. */
 import {
   useCallback,
   useEffect,
@@ -29,7 +29,7 @@ import { CountNumber } from './CountNumber';
 import { CARD_SHADOW, bandHue } from './colors';
 import { Status } from './Status';
 import { RouteIntro } from './RouteIntro';
-import { RoutePicks } from './RoutePicks';
+import { RouteFacts, RoutePicks } from './RoutePicks';
 import { StreetScene } from './StreetScene';
 import { TripField } from './TripField';
 import { AirMap, MAP_GROUND, type MapPad } from './AirMap';
@@ -586,7 +586,18 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     />
   ) : (
     <>
-      <div aria-live="polite" style={{ marginBottom: SP.sm }}>
+      <RoutePicks
+        routes={shown}
+        selectedId={selected.id}
+        onSelect={select}
+        comparison={comparison}
+      />
+      <div
+        aria-live="polite"
+        style={{
+          margin: focusId || verdict ? `${SP.sm}px 0 ${SP.md}px` : 0,
+        }}
+      >
         {focusId && stretches ? (
           <FocusLine
             stretches={stretches}
@@ -597,9 +608,9 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
         ) : verdict ? (
           <p
             style={{
-              ...bodyStyle(lang, TYPE.bodyL),
+              ...bodyStyle(lang, TYPE.body),
               lineHeight: lang === 'en' ? 1.4 : 1.6,
-              color: COLORS.ink,
+              color: COLORS.ink2,
               margin: 0,
               textWrap: 'pretty',
             }}
@@ -608,14 +619,16 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
           </p>
         ) : null}
       </div>
-      <div style={{ marginTop: SP.sm }}>
-        <RoutePicks
-          routes={shown}
-          selectedId={selected.id}
-          onSelect={select}
-          comparison={comparison}
-        />
-      </div>
+      <StreetScene
+        route={selected}
+        mode={mode}
+        stretches={stretchesById.get(selected.id) ?? null}
+      />
+      <RouteFacts
+        route={selected}
+        open={activeDetent === 'full'}
+        onToggle={() => setDetent(activeDetent === 'full' ? 'half' : 'full')}
+      />
     </>
   );
 
@@ -841,7 +854,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
                 )}
                 <div style={{ marginTop: SP.md }}>{body}</div>
               </motion.div>
-              <div ref={halfEnd} aria-hidden="true" style={{ height: SP.xl }} />
+              <div ref={halfEnd} aria-hidden="true" style={{ height: SP.md }} />
               <motion.div
                 ref={fullRef}
                 style={{
@@ -854,11 +867,6 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
               >
                 {canShow && selected && (
                   <>
-                    <StreetScene
-                      route={selected}
-                      mode={mode}
-                      stretches={stretchesById.get(selected.id) ?? null}
-                    />
                     {expandable && stretches && (
                       <div>
                         <Along
@@ -889,6 +897,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
       </div>
       {opening && (
         <RouteIntro
+          searching={target !== null}
           origin={origin}
           destination={destination}
           locating={locating}
@@ -968,9 +977,9 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
 
       <PlaceChooser
         open={target !== null}
-        title={s(target === 'end' ? 'rtChooseEnd' : 'rtChooseStart')}
-        tint={COLORS.periwinkle}
+        title={t(target === 'start' ? 'setupStartTitle' : 'setupTitle')}
         scope="any"
+        gps={target === 'start'}
         onPick={(point, meta) => {
           // The visitor's own position reads "My location · Indiranagar", never coordinates.
           const named =

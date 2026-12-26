@@ -1,4 +1,4 @@
-/** Trends. A sky hero (a living face, the place, one headline, one sentence and the three-day chart), then three sections straight on the paper, each a title, one grey sentence and its content: the best time today, the last seven days and the air this minute. */
+/** Trends, the close reading. A sky hero (a living face, one headline about what is still to come, and the detailed chart: a scale, and AQI or any one pollutant), then the best time today, the last seven days, the same days hour by hour, and the air this minute. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, MapPin, RefreshCw } from 'lucide-react';
@@ -30,6 +30,7 @@ import {
 } from '../../lib/air/time';
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
+import { HOUR_COPY, HourMap } from './HourGrid';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
 import { hourText, rangeText, weekdayLong } from '../chart/impl/format';
@@ -262,19 +263,23 @@ function Skeleton({ label }: { label: string }) {
 
 type Loc = { id: string; name: string; latitude: number; longitude: number };
 
-/** Hour and weekday of the peak, in the place's zone: "Friday at 9 pm". */
-function chartLine(
-  view: SeriesView | null,
-  lang: Lang,
-  a: (k: LedgerKey, v?: Record<string, string | number>) => string,
-): string | null {
-  if (!view || view.average == null || !view.peak) return null;
-  return a('chartLine', {
-    avg: Math.round(view.average),
-    peak: Math.round(view.peak.aqi),
-    day: weekdayLong(view.peak.t, view.timeZone, lang),
-    time: hourText(view.peak.t, view.timeZone, lang),
-  });
+/** What is still to come, from this hour to the end of tomorrow: the headline says "ahead", so nothing already past may count. */
+function aheadOf(series: AirSeriesState): {
+  avg: number;
+  peak: { t: number; aqi: number };
+  timeZone: string;
+} | null {
+  if (series.status !== 'available') return null;
+  const v = buildSeriesView(series.series, '3d', new Date());
+  const left = v.points
+    .slice(v.nowIndex)
+    .flatMap((p) => (p.aqi == null ? [] : [{ t: p.t, aqi: p.aqi }]));
+  if (!left.length) return null;
+  return {
+    avg: left.reduce((n, p) => n + p.aqi, 0) / left.length,
+    peak: left.reduce((m, p) => (p.aqi > m.aqi ? p : m)),
+    timeZone: v.timeZone,
+  };
 }
 
 /** The top of Trends: a living face, the place, one headline for the next three days, one grey sentence, then the chart. Its height is reserved so data landing moves nothing. */
@@ -297,9 +302,17 @@ function Hero({
   const a = useCopy(LEDGER_COPY);
   const reduce = useReducedMotion();
   const ink = 'var(--sky-text, ' + COLORS.ink + ')';
-  const ready = !!view && view.average != null;
+  const ahead = useMemo(() => aheadOf(series), [series]);
+  const ready = !!view && !!ahead;
   const loading = !ready && series.status === 'loading';
-  const sentence = chartLine(view, lang, a);
+  const sentence = ahead
+    ? a('chartLine', {
+        avg: Math.round(ahead.avg),
+        peak: Math.round(ahead.peak.aqi),
+        day: weekdayLong(ahead.peak.t, ahead.timeZone, lang),
+        time: hourText(ahead.peak.t, ahead.timeZone, lang),
+      })
+    : null;
   const fly = !reduce && first;
   const rise = (i: number) =>
     fly
@@ -337,7 +350,7 @@ function Hero({
             animate={{ scale: 1, rotate: -6 }}
             transition={fly ? SPRING : { duration: 0 }}
           >
-            <BandFace band={bandIndex(view.average)} size={FACE} alive />
+            <BandFace band={bandIndex(ahead.avg)} size={FACE} alive />
           </motion.span>
         ) : loading ? (
           <span
@@ -399,7 +412,7 @@ function Hero({
               textWrap: 'balance',
             }}
           >
-            {ready ? s_hero(a, view.average) : s('trNoData')}
+            {ready ? s_hero(a, ahead.avg) : s('trNoData')}
           </motion.p>
         )}
       </div>
@@ -430,6 +443,8 @@ function Hero({
           view={view}
           range={range}
           onRangeChange={onRange}
+          detail
+          height={232}
           lang={lang}
         />
       </div>
@@ -705,6 +720,9 @@ function TrendsBody({
 }) {
   const { s, lang } = useI18n();
   const a = useCopy(LEDGER_COPY);
+  const h = useCopy(HOUR_COPY);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read again whenever the series is
+  const now = useMemo(() => Date.now(), [location]);
   const history = useAirHistory(location);
   const data = history.status === 'available' ? history.history : null;
   const series = useAirSeries(location);
@@ -792,6 +810,14 @@ function TrendsBody({
               </motion.div>
             </AnimatePresence>
           </Section>
+          {series.status === 'available' && (
+            <section>
+              <SectionLabel style={{ margin: `0 0 ${SP.xs}px` }}>
+                {h('title')}
+              </SectionLabel>
+              <HourMap series={series.series} now={now} />
+            </section>
+          )}
           <Air location={location} />
         </div>
       </div>

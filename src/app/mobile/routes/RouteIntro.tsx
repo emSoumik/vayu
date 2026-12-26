@@ -49,6 +49,7 @@ export function RouteIntro({
   locating,
   comparing,
   leaving,
+  searching,
   onLocate,
   onChooseStart,
   onChooseEnd,
@@ -61,6 +62,8 @@ export function RouteIntro({
   comparing: boolean;
   /** The routes are in: move into the streets and hand over to the map. */
   leaving: boolean;
+  /** The card has turned into the search (TripSearch), which stands in its place. */
+  searching: boolean;
   onLocate: () => void;
   onChooseStart: () => void;
   onChooseEnd: () => void;
@@ -126,7 +129,10 @@ export function RouteIntro({
         <motion.div
           initial={false}
           // Gone before the results come through, so their text never shows on top of this.
-          animate={{ opacity: leaving ? 0 : 1, y: leaving && !reduce ? 24 : 0 }}
+          animate={{
+            opacity: leaving || searching ? 0 : 1,
+            y: leaving && !reduce ? 24 : 0,
+          }}
           transition={{ duration: 0.18, ease: EASE }}
           style={{
             padding: PAGE_X,
