@@ -282,7 +282,7 @@ function Zones({
                     color: on ? COLORS.ink : absent ? COLORS.ink3 : COLORS.ink2,
                     transition: reduce
                       ? undefined
-                      : `transform 620ms ${CALM}, color 400ms ${CALM}`,
+                      : `transform 620ms ${CALM}, width 620ms ${CALM}, color 400ms ${CALM}`,
                   }}
                 >
                   {t(`zone${z}`)}{' '}
