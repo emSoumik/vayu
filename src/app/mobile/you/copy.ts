@@ -86,6 +86,7 @@ export const YOU_COPY = {
     en: 'Demo readings. No live requests.',
     hi: 'डेमो रीडिंग। कोई लाइव अनुरोध नहीं।',
   },
+  builtBy: { en: 'Built by', hi: 'निर्माता:' },
   howMeasure: {
     en: 'How we measure',
     hi: 'हम कैसे मापते हैं',

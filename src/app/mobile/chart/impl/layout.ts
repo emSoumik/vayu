@@ -7,12 +7,13 @@ import {
   startOfLocalDay,
 } from '../../../lib/air/time';
 import {
-  axisMax,
+  clamp,
   colourStops,
   compactStops,
   deepenStops,
   monotoneSegments,
   splitAt,
+  valueRange,
   type Seg,
   type Stop,
 } from './geometry';
@@ -22,8 +23,8 @@ export { AXIS_GAP, AXIS_H, plotHeight };
 
 /** The plot starts and ends this far inside the svg: round caps and end dots stay inside the box (nothing can poke out and widen the page). */
 export const EDGE = 3;
-/** Headroom above the plot: the label row (Now, Best, Forecast) lives here; the Peak label sits just under it. */
-export const TOP = 26;
+/** Headroom above the plot: the best time's label lives here; the Peak label sits just under it. */
+export const TOP = 34;
 export interface Dot {
   idx: number;
   x: number;
@@ -41,6 +42,7 @@ export interface PlotLayout {
   top: number;
   baseY: number;
   axisY: number;
+  yMin: number;
   yMax: number;
   /** y of the highest point drawn (where the area fade starts). */
   fadeTop: number;
@@ -72,12 +74,10 @@ export function computeLayout(
   view: SeriesView,
   W: number,
   H: number,
-  /** Room on the left for the scale. */
-  gutter = 0,
 ): PlotLayout {
   const pts = view.points;
   const n = pts.length;
-  const x0 = EDGE + gutter;
+  const x0 = EDGE;
   const x1 = Math.max(x0 + 40, W - EDGE);
   const w = x1 - x0;
   const top = TOP;
@@ -93,10 +93,11 @@ export function computeLayout(
       if (aqi != null && aqi > peakAqi) peakAqi = aqi;
     }
   }
-  // Zero stays the floor: the shape is the honest size of the day, not a stretched wobble.
-  const yMax = axisMax(peakAqi);
+  let lowAqi = view.low?.aqi ?? peakAqi;
+  for (const q of pts) if (q.aqi != null && q.aqi < lowAqi) lowAqi = q.aqi;
+  const { min: yMin, max: yMax } = valueRange(lowAqi, peakAqi);
   const yOf = (v: number) =>
-    top + (1 - Math.min(Math.max(v, 0), yMax) / yMax) * (baseY - top);
+    top + ((yMax - clamp(v, yMin, yMax)) / (yMax - yMin)) * (baseY - top);
 
   const xs = new Array<number>(n);
   const ys = new Array<number | null>(n);
@@ -177,6 +178,7 @@ export function computeLayout(
     top,
     baseY,
     axisY: baseY + AXIS_GAP,
+    yMin,
     yMax,
     fadeTop: highest,
     xs,

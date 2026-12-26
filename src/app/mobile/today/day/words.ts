@@ -1,12 +1,25 @@
 /** Turns a DayPlan into words. Pure: the callers pass the translators and the clock labels. */
 import type { Vars } from '../../../i18n/translate';
 import { bandIndex } from '../../theme';
-import { guideLevel, type GuideLevel } from '../sections/guide';
+import {
+  CAUTION_UP_TO,
+  OK_UP_TO,
+  guideLevel,
+  type GuideLevel,
+} from '../sections/guide';
 import { minGain } from '../sections/window';
 import type { DayKey, ParaKey } from './copy';
+import type { PlanKey } from './planCopy';
+import { zoneOf } from './zones';
 import { END_HOUR, phaseOf, type DayPlan, type Stretch } from './plan';
 
 type Say<K extends string> = (key: K, vars?: Vars) => string;
+export interface StretchText {
+  /** The small line. *What* is marked, when is not. */
+  title: string;
+  /** The large words, with *key words* marked. */
+  advice: string;
+}
 export type HourLabel = (hour: number) => string;
 
 const NBSP = '\u00a0';
@@ -27,7 +40,8 @@ export function spanText(
   return d('spanJoin', { a: p && p === q ? x.replace(half, '') : x, b: y });
 }
 
-const near = (n: number) => Math.round(n / 5) * 5;
+/** To the nearest five: modelled numbers are not exact to the point. */
+export const near = (n: number) => Math.round(n / 5) * 5;
 
 export interface ParaInput {
   plan: DayPlan | null;
@@ -233,6 +247,30 @@ export function nowText(
             : 'doCaution',
     ),
   };
+}
+
+/** Everything true right now, a line each: what to do, what it means for sensitive people, and how far the air is past the last limit. */
+export function nowLines(
+  aqi: number,
+  nowHour: number,
+  d: Say<DayKey>,
+  t: Say<PlanKey>,
+): StretchText[] {
+  const now = nowText(aqi, nowHour, d);
+  const zone = zoneOf(aqi);
+  const lines = [
+    { title: `*${now.title}*`, advice: now.advice },
+    { title: `*${t('sensitive')}*`, advice: `*${t(`sens${zone}`)}*` },
+  ];
+  if (zone >= 2) {
+    const limit = zone === 3 ? CAUTION_UP_TO : OK_UP_TO;
+    lines.push({
+      // The distance is the news here, so it is the large part.
+      title: `*${t(zone === 3 ? 'zone2' : 'zone1')}* ${t('upTo', { n: limit })}`,
+      advice: `*${t(zone === 3 ? 'overWalk' : 'overRun', { n: Math.round(aqi) - limit })}*`,
+    });
+  }
+  return lines;
 }
 
 /** "1 h 30 min", to the nearest five minutes. */

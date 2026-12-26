@@ -1,6 +1,6 @@
 /**
  * The opening picture of Routes: a pale street map, seen flat from above, with the ways from here to there turning along its blocks. One takes the
- * wide road with its traffic, one cuts through small streets, one goes round the park. Idle, they are drawn one after another and the clean one
+ * wide road with its traffic, one cuts through small streets, one follows the edge of a park. Idle, they are drawn one after another and the clean one
  * stays lit; while real roads are being compared they light up in turn. It is a picture of the idea, never of a real place or trip.
  */
 import { useEffect, useRef } from 'react';
@@ -21,11 +21,11 @@ const TURN = -0.2;
 
 const START: P = [2, 7];
 const END: P = [7, 2];
-/** Turn by turn, along street crossings. The last one goes round the park. */
+/** Turn by turn, along street crossings. The last one follows the edge of the park. */
 const WAYS: readonly (readonly P[])[] = [
   [START, [2, 6], [7, 6], END],
-  [START, [3, 7], [3, 5], [5, 5], [5, 4], [6, 4], [6, 2], END],
-  [START, [2, 4], [3, 4], [3, 1], [5, 1], [5, 2], END],
+  [START, [3, 7], [3, 5], [6, 5], [6, 2], END],
+  [START, [2, 4], [5, 4], [5, 2], END],
 ];
 const GREEN = 2;
 const PARK = new Set([
@@ -293,7 +293,7 @@ export function StreetCity({
 
       const [sx, sy] = at(START[0], START[1]);
       const [ex, ey] = at(END[0], END[1]);
-      // The air clears along the way round the park.
+      // The air clears along the park.
       const clean = ctx.createLinearGradient(sx, sy, ex, ey);
       clean.addColorStop(0, LINE_HUE.yellow);
       clean.addColorStop(0.45, LINE_HUE.green);
@@ -384,8 +384,15 @@ export function StreetCity({
     const ro = new ResizeObserver(size);
     ro.observe(el);
     size();
-    if (!reduce) raf = requestAnimationFrame(tick);
+    // Nothing is drawn while another tab covers it.
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (e.isIntersecting && !reduce) raf = requestAnimationFrame(tick);
+    });
+    io.observe(el);
     return () => {
+      io.disconnect();
       ro.disconnect();
       cancelAnimationFrame(raf);
     };

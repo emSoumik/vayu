@@ -74,22 +74,17 @@ export function LanguageSection({ i }: { i: number }) {
     isPackOutdated(p, effectiveCatalogVersion),
   );
 
-  const caption = !activeLang
-    ? ''
-    : syncError
-      ? `${activeLang.english} · ${t('langDownloadFailed')}`
-      : syncing
-        ? `${activeLang.english} · ${t('langBgDetails', { pct: activeSync.pct })}`
-        : activeLang.code === 'en'
-          ? `${activeLang.english} · ${t('defaultTag')}`
-          : activeLang.builtIn
-            ? `${activeLang.english} · ${t('langBuiltIn')}`
-            : activePack && activePack.stage === 'core'
-              ? `${activeLang.english} · ${t('langFinishDetails')}`
-              : activePack &&
-                  isPackOutdated(activePack, effectiveCatalogVersion)
-                ? `${activeLang.english} · ${t('langUpdateReady')}`
-                : `${activeLang.english} · ${t('langOfflineReady')}`;
+  // The chosen chip already names the language; a line appears only when its pack needs something.
+  const status = syncError
+    ? t('langDownloadFailed')
+    : syncing
+      ? t('langBgDetails', { pct: activeSync.pct })
+      : activePack?.stage === 'core'
+        ? t('langFinishDetails')
+        : activePack && isPackOutdated(activePack, effectiveCatalogVersion)
+          ? t('langUpdateReady')
+          : '';
+  const caption = status && `${activeLang?.english} · ${status}`;
 
   const go = (n: number) => {
     const item = ordered[n];
@@ -243,22 +238,24 @@ export function LanguageSection({ i }: { i: number }) {
             <span>{t('langAdd')}</span>
           </motion.button>
         </div>
-        <p
-          role={syncError ? 'alert' : undefined}
-          style={{
-            margin: `${SP.sm}px 0 0`,
-            minHeight: 22,
-            ...bodyStyle(lang, 15),
-            color: syncError
-              ? '#B3261E'
-              : syncing || hasUpdate
-                ? ACCENT_TEXT
-                : COLORS.ink2,
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {caption}
-        </p>
+        {caption && (
+          <p
+            role={syncError ? 'alert' : undefined}
+            style={{
+              margin: `${SP.sm}px 0 0`,
+              minHeight: 22,
+              ...bodyStyle(lang, 15),
+              color: syncError
+                ? '#B3261E'
+                : syncing || hasUpdate
+                  ? ACCENT_TEXT
+                  : COLORS.ink2,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {caption}
+          </p>
+        )}
         <div
           aria-hidden="true"
           style={{

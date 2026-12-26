@@ -101,9 +101,9 @@ src/app/
   data/                 navigation presets and profile metadata
   mobile/               PhoneStage, AppShell, theme.ts, pigments.ts, helpers
     chrome/             Dock, EdgeChrome, Sky, skyPalette, Tray, Ui, Glass, Toast, Safe
-    today/              Today screen, PlacePill, HourDial, Freshness, day/ (paragraph, lines of the day), sections/
+    today/              Today screen, PlacePill, HourDial, Freshness, day/ (the day told as a story, plan sheet), sections/
     routes/             Routes screen, AirMap/AirMapGL, StreetCity (opening), RouteSheet, RoutePicks, StreetScene, Along, colors
-    trends/             Trends screen, WeekCard (the week hour by hour), heroKey
+    trends/             Trends screen, Week (each day's high and low), heroKey
     you/                You/Settings screen, Profile, Language, Places, HomeTheme, Legal
     onboarding/         First run: one screen (sky, AirThreads ribbon, use my location or choose a place)
     search/             PlaceChooser, PlaceSearch, SearchCard, SearchRows

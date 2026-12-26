@@ -1,4 +1,4 @@
-/** Variant A, part 3: "In the air now". A two-up grid of metric cards, one per pollutant: its code and plain name, the reading, a track from 0 to twice the guide value, and a status word. The main driver is marked by weight, not a dot or chip. */
+/** Variant A, part 3: "In the air now". A two-up grid of readings, one per pollutant: its code and plain name, the reading, a track from 0 to twice the guide value, and a status word. The main driver is marked by weight, not a dot or chip. */
 import type { CSSProperties } from 'react';
 import type { AirPollutant } from '../../../components/now/airReading';
 import type { Lang } from '../../../i18n/useI18n';
@@ -17,7 +17,7 @@ const GRID: CSSProperties = {
   padding: 0,
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: 10,
+  gap: '32px 24px',
 };
 
 /** heading: false when the caller titles the section itself (Trends). failed: the reading could not load, so say so instead of a skeleton that never ends. */
@@ -105,7 +105,7 @@ function Reading({ p, isDriver }: { p: AirPollutant; isDriver: boolean }) {
   );
 }
 
-/** Four placeholder cards at the real cards' height. */
+/** Four placeholders at the real readings' height. */
 function Skeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={label} style={GRID}>

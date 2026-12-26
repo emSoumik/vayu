@@ -43,17 +43,17 @@ import { STATION_COPY } from './stationText';
 import { useCopy } from '../copy';
 import { isBuiltInLang } from '../../i18n/catalog';
 import { DAY_COPY, PARA } from './day/copy';
-import { DayAhead } from './day/DayAhead';
-import { DayParagraph } from './day/DayParagraph';
+import { DayStory } from './day/DayStory';
 import { dayPlan } from './day/plan';
 import { useMinute } from './day/useMinute';
 import { useSettled } from './day/useSettled';
+import { story } from './day/story';
+import { storySay } from './day/storyCopy';
 import { paragraph, usefulLine } from './day/words';
 import { airOutAt, bestTimeOf } from './sections/bestWindow';
 import {
   DUR,
   EASE,
-  INNER_FILL,
   PAGE_X,
   PRESS,
   PRESS_T,
@@ -77,6 +77,8 @@ import {
   useSkyHour,
 } from '../chrome/skyClock';
 
+/** While another hour is looked at, the paragraph says only that. */
+const NO_MORE: readonly string[] = [];
 const PlaceChooser = lazy(() =>
   import('../search/PlaceChooser').then((m) => ({ default: m.PlaceChooser })),
 );
@@ -107,29 +109,6 @@ function Block({
     </motion.div>
   );
 }
-
-const Skel = ({
-  h,
-  w = '100%',
-  r = 12,
-  style,
-}: {
-  h: number;
-  w?: number | string;
-  r?: number;
-  style?: CSSProperties;
-}) => (
-  <div
-    aria-hidden="true"
-    style={{
-      height: h,
-      width: w,
-      borderRadius: r,
-      background: INNER_FILL,
-      ...style,
-    }}
-  />
-);
 
 export function Today({
   onAqi,
@@ -436,6 +415,36 @@ export function Today({
     para,
     dayCopy,
   ]);
+  const more = useMemo(
+    () =>
+      scrub != null || shown == null || !isBuiltInLang(lang)
+        ? []
+        : story({
+            plan: quiet ? null : plan,
+            series: activeSeries,
+            quiet,
+            aqi: shown,
+            modelled: stationNow.aqi == null,
+            nowMs,
+            timeZone: day.timeZone,
+            say: storySay(lang, place),
+            d: dayCopy,
+            label: (h) => hourLabel(h, lang),
+          }),
+    [
+      scrub,
+      shown,
+      lang,
+      quiet,
+      plan,
+      activeSeries,
+      stationNow.aqi,
+      nowMs,
+      day.timeZone,
+      dayCopy,
+      place,
+    ],
+  );
   // While a finger moves through the hours the words wait for it to rest.
   const calmText = useSettled(text, scrub != null ? 160 : 0);
   const useful =
@@ -654,59 +663,47 @@ export function Today({
           </Block>
         </div>
 
-        <Block i={3} style={{ marginTop: SP.lg }}>
-          <DayParagraph
+        <Block i={3} style={{ marginTop: SP.xl }}>
+          <DayStory
             text={calmText}
-            lang={lang}
-            loadingLabel={s('loading')}
-            scope={id}
-          />
-        </Block>
-
-        <Block i={4} style={{ marginTop: SP.xl }}>
-          <DayAhead
-            loading={seriesState.status === 'loading'}
+            more={calmText === text ? more : NO_MORE}
+            aside={useful}
             plan={plan}
             quiet={quiet}
             aqi={nowAqi}
             nowHour={nowHour}
-            onLook={setLook}
             scrub={scrub}
+            place={place}
             playKey={`${id}:${plan?.hours[0].t ?? 0}`}
             active={active && live}
             airOut={airOut}
+            onLook={setLook}
           />
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-            }}
-          >
-            {reading ? (
+          {/* When the data came, said quietly; it opens where every number comes from. */}
+          {reading && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                // Both rows carry room for a finger, so what shows is about 20 px: close to the step from the paragraph to its line.
+                marginTop: -SP.xs,
+              }}
+            >
               <FreshnessLine
                 fresh={fresh}
                 onOpen={() => setFreshOpen(true)}
                 refreshing={air.loading}
-                scrubHour={scrub}
-                nowHour={nowHour}
                 active={active}
-                useful={useful}
+                plain
               />
-            ) : (
-              <div
-                aria-hidden="true"
-                style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}
-              >
-                <Skel h={12} w={164} r={6} />
-              </div>
-            )}
-          </div>
+            </div>
+          )}
           {station && stationNow.aqi == null && (
             <StationCard station={station} />
           )}
         </Block>
 
-        <Block i={5} style={{ marginTop: SP.xl, padding: 0 }}>
+        <Block i={4} style={{ marginTop: SP.xxxl, padding: 0 }}>
           <TodayBottom
             lang={lang}
             s={s}

@@ -17,19 +17,15 @@ import {
   bandInk,
   clamp,
   curveBoxes,
+  intersects,
   linePath,
   placeBest,
+  roundTicks,
   textWidth,
   type Box,
 } from './geometry';
 import { constantZoneOffsetMs, zoneParts } from '../../../lib/air/time';
-import {
-  dayColumns,
-  dayTicks,
-  rangeText,
-  weekdayShort,
-  hourText,
-} from './format';
+import { dayColumns, dayTicks, rangeText, weekdayShort } from './format';
 import { localDateKey } from '../../../lib/air/time';
 
 export interface PlotLabels {
@@ -74,10 +70,13 @@ const REVEAL = { line: 0.5, bestGrow: 0.42, labels: 0.56 } as const;
 /** After the plot is held and let go, the labels come back this long after the release. */
 const LABELS_BACK = 0.4;
 
+/** The best time's label, and the gap to the column hanging from it. */
+const PILL_H = 24;
+
 /** Line weight, and the fill's strength at the line and at the baseline (flat: the area is a tint, never a glow). */
 const LINE_W = 3;
-const FILL_PAST = 0.34;
-const FILL_FORECAST = 0.18;
+const FILL_PAST = 0.3;
+const FILL_FORECAST = 0.16;
 const FADE_END = 0;
 
 function PlotImpl({
@@ -129,8 +128,6 @@ function PlotImpl({
   );
 
   const is3d = view.range === '3d';
-  const whenOf = (t: number) =>
-    (is3d ? weekdayShort(t, tz, lang) + ' ' : '') + hourText(t, tz, lang);
 
   // ---- labels. Placement order is priority: Now is fixed, then Best (the one thing to plan around), Peak, Forecast, Lowest. Peak, Best and Lowest have a
   // shorter variant (no time / no "Best") that is tried before a label would have to cross the now hairline.
@@ -143,37 +140,20 @@ function PlotImpl({
     const rightRoom = L.x1 - L.nowX;
     // Labels keep off the line itself; the Now label is the other hard obstacle.
     const hard: Box[] = [...curveBoxes(L.segs)];
-    let now: { x: number; anchor: 'start' | 'end' } | null = null;
-    if (L.nowX - L.x0 >= nowW + 10) {
-      now = { x: L.nowX - 6, anchor: 'end' };
-      hard.push({ x: L.nowX - 6 - nowW, y: 3, w: nowW + 12, h: 14 });
-    } else if (rightRoom >= nowW + 14) {
-      now = { x: L.nowX + 6, anchor: 'start' };
-      hard.push({ x: L.nowX - 2, y: 3, w: nowW + 14, h: 14 });
-    }
-    // The now hairline starts below the top row.
+    // On one day Now is written on the ground with the hours; on 3 days, where the ground holds day names, it sits in the top row when that is free.
+    const nowX = clamp(L.nowX, L.x0 + nowW / 2, L.x1 - nowW / 2);
+    // The now hairline and the best column: labels stay off both when they can.
     const soft: Box[] = [
-      { x: L.nowX - 1, y: TOP - 10, w: 2, h: L.baseY - (TOP - 10) },
+      { x: L.nowX - 1, y: TOP - 4, w: 2, h: L.baseY - (TOP - 4) },
     ];
 
-    const peakTexts =
-      L.peak && view.peak
-        ? [
-            labels.peak +
-              ' ' +
-              show(view.peak.aqi) +
-              ' · ' +
-              whenOf(view.peak.t),
-            labels.peak + ' ' + show(view.peak.aqi),
-          ]
-        : [];
-    const lowTexts =
+    // The times are under the plot, in the day's range.
+    const peakText =
+      L.peak && view.peak ? labels.peak + ' ' + show(view.peak.aqi) : null;
+    const lowText =
       L.low && view.low && !lowOnNow
-        ? [
-            labels.low + ' ' + show(view.low.aqi) + ' · ' + whenOf(view.low.t),
-            labels.low + ' ' + show(view.low.aqi),
-          ]
-        : [];
+        ? labels.low + ' ' + show(view.low.aqi)
+        : null;
     const bw = view.bestWindow && L.best ? view.bestWindow : null;
     // On 3 days the window can be tomorrow: then it names the day.
     const otherDay =
@@ -188,9 +168,24 @@ function PlotImpl({
     const bestTexts: string[] = bestWhen
       ? [labels.best(bestWhen), bestWhen]
       : [];
-    // The lowest hour inside the window is already said by the window's label.
-    const lowInBest =
-      !!bw && !!view.low && view.low.t >= bw.from && view.low.t < bw.to;
+    let pill: { x: number; w: number; text: string } | null = null;
+    if (L.best && bestTexts.length) {
+      const wOf = (v: string) => textWidth(v, 12, 600) + 22;
+      const text = bestTexts.find((v) => wOf(v) <= L.w) ?? bestTexts[1];
+      const w = wOf(text);
+      const cx = (L.best.a + L.best.b) / 2;
+      pill = { x: clamp(cx - w / 2, L.x0, L.x1 - w), w, text };
+      hard.push({ x: pill.x, y: 0, w, h: PILL_H });
+      soft.push({
+        x: L.best.a,
+        y: PILL_H,
+        w: L.best.b - L.best.a,
+        h: L.baseY - PILL_H,
+      });
+    }
+    const nowTop: Box = { x: nowX - nowW / 2, y: 6, w: nowW, h: 14 };
+    const showNow = !is3d || !hard.some((b) => intersects(nowTop, b, 4));
+    if (is3d && showNow) hard.push(nowTop);
     const forecastOk = rightRoom >= fcW + 22 && L.nowIdx < pts.length - 1;
 
     const around =
@@ -208,34 +203,13 @@ function PlotImpl({
           candidates: aroundDot(dot.x, dot.y, w, 15, gap, side, both),
         };
       };
-    const bestOption = (title: string) => {
-      const w = textWidth(title, 12, 600) + 2;
-      const cx = L.best ? (L.best.a + L.best.b) / 2 : L.nowX;
-      // Centred on its column, as near as the plot's edges allow; the top row first, then just under it.
-      const x = clamp(cx - w / 2, L.x0, L.x1 - w);
-      return {
-        w,
-        h: 15,
-        candidates: [
-          { x, y: 2 },
-          { x, y: 22 },
-        ],
-      };
-    };
     const specs: Parameters<typeof placeBest>[0] = [];
-    if (bestTexts.length)
-      specs.push({
-        id: 'best',
-        ignoreSoft: true,
-        options: bestTexts.map(bestOption),
-      });
-    if (L.peak && peakTexts.length)
+    if (L.peak && peakText)
       specs.push({
         id: 'peak',
         crossSoft: true,
-        options: peakTexts.map(around(L.peak, 'above')),
+        options: [around(L.peak, 'above')(peakText)],
       });
-    // The chip stays with its own column and ignores the Now hairline: a label away from what it names matters more than a clear line behind the text.
     // Top right when there is room; otherwise down on the ground, still at the right edge.
     if (forecastOk)
       specs.push({
@@ -252,23 +226,39 @@ function PlotImpl({
         ],
       });
     // Below the dot, in the fill, when there is room; above it when the low sits on the ground.
-    if (L.low && lowTexts.length && !lowInBest)
+    // The lowest hour inside the best window is already said by the window's label.
+    const inBest =
+      !!bw && !!view.low && view.low.t >= bw.from && view.low.t < bw.to;
+    if (L.low && lowText && !inBest)
       specs.push({
         id: 'low',
         crossSoft: true,
-        options: lowTexts.map(around(L.low, 'below', 7, true)),
+        options: [around(L.low, 'below', 7, true)(lowText)],
       });
-    let out = placeBest(specs, bounds, hard, soft, 3);
-    // A wide best label may not crowd out the peak: if it did, the peak goes first and the label takes a shorter form or the next spot.
-    if (specs[0]?.id === 'best' && specs[1]?.id === 'peak' && !out.peak)
-      out = placeBest(
-        [specs[1], specs[0], ...specs.slice(2)],
-        bounds,
-        hard,
-        soft,
-        3,
-      );
-    return { out, now, peakTexts, lowTexts, bestTexts };
+    // The scale's numbers stand on their own hairlines, inside the plot, wherever the line leaves room.
+    const grid = roundTicks(L.yMin * scale, L.yMax * scale).map((n, k) => {
+      const y = L.yOf(n / scale);
+      const w = textWidth(String(n), 11, 500);
+      const right = L.x1 - w;
+      specs.push({
+        id: 'g' + k,
+        options: [
+          {
+            w,
+            h: 12,
+            candidates: [
+              { x: L.x0, y: y - 14 },
+              { x: L.x0, y: y + 3 },
+              { x: right, y: y - 14 },
+              { x: right, y: y + 3 },
+            ],
+          },
+        ],
+      });
+      return { id: 'g' + k, n, y };
+    });
+    const out = placeBest(specs, bounds, hard, soft, 3);
+    return { out, grid, pill, showNow, nowX, nowW, peakText, lowText };
   }, [L, labels, view, lang, tz, is3d, lowOnNow, scale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns = useMemo(
@@ -348,7 +338,7 @@ function PlotImpl({
     const at = ((L.best.a + L.best.b) / 2 - L.x0) / Math.max(1, L.w);
     return { d: linePath(segs), x, w, at };
   }, [view.bestWindow, pts, L]);
-  const hairTop = TOP - 10;
+  const hairTop = TOP - 6;
 
   return (
     <svg
@@ -389,11 +379,11 @@ function PlotImpl({
           gradientUnits="userSpaceOnUse"
           x1="0"
           x2="0"
-          y1={TOP - 8}
+          y1={PILL_H}
           y2={L.baseY}
         >
-          <stop offset="0" stopColor={bestColour} stopOpacity={0.07} />
-          <stop offset="1" stopColor={bestColour} stopOpacity={0.2} />
+          <stop offset="0" stopColor={bestColour} stopOpacity={0.16} />
+          <stop offset="1" stopColor={bestColour} stopOpacity={0.62} />
         </linearGradient>
         <linearGradient
           id={gFade}
@@ -427,58 +417,37 @@ function PlotImpl({
         </clipPath>
       </defs>
 
-      {/* the scale: the level edges across the plot, and the levels themselves as a slim strip beside it */}
-      <g>
-        {[0, 50, 100, 150, 200, 300, 500].map((from, i, all) => {
-          const to = Math.min(L.yMax, all[i + 1] ?? L.yMax);
-          if (to <= from) return null;
-          const y0 = L.yOf(from);
-          const y1 = L.yOf(to);
-          return (
-            <rect
-              key={from}
-              x={L.x0 - 9}
-              y={y1 + 1}
-              width={3}
-              height={Math.max(1, y0 - y1 - 2)}
-              rx={1.5}
-              fill={bandInk(from + 1)}
+      {/* the scale: round numbers standing on their hairlines */}
+      {placed.grid.map((g) => {
+        const at = placed.out[g.id];
+        return (
+          <g key={g.id}>
+            <line
+              x1={L.x0}
+              x2={L.x1}
+              y1={Math.round(g.y) + 0.5}
+              y2={Math.round(g.y) + 0.5}
+              stroke={COLORS.ink}
+              strokeOpacity={at ? 0.09 : 0}
+              shapeRendering="crispEdges"
             />
-          );
-        })}
-        {[50, 100, 150, 200, 300].map((v) =>
-          v > L.yMax ? null : (
-            <g key={v}>
-              <line
-                x1={L.x0}
-                x2={L.x1}
-                y1={Math.round(L.yOf(v)) + 0.5}
-                y2={Math.round(L.yOf(v)) + 0.5}
-                stroke={COLORS.ink}
-                strokeOpacity={0.12}
-                strokeDasharray="2 4"
-              />
-              <text
-                x={L.x0 - 14}
-                y={L.yOf(v) + 4}
-                textAnchor="end"
-                style={label(11, 500, COLORS.ink2)}
-              >
-                {show(v)}
+            {at && (
+              <text x={at.x} y={at.y + 10} style={label(11, 500, COLORS.ink2)}>
+                {g.n}
               </text>
-            </g>
-          ),
-        )}
-      </g>
+            )}
+          </g>
+        );
+      })}
 
-      {/* best window: a quiet column, top to ground, rising as the line reaches it */}
+      {/* best window: a filled column hanging from its label, rising as the line reaches it */}
       {best && (
         <motion.rect
           x={best.x}
-          y={TOP - 3}
+          y={PILL_H - 10}
           width={best.w}
-          height={L.baseY - (TOP - 3)}
-          rx={Math.min(6, best.w / 2)}
+          height={L.baseY - PILL_H + 10}
+          rx={Math.min(10, best.w / 2)}
           fill={`url(#${gBest})`}
           style={{ transformBox: 'fill-box', originY: 1 }}
           initial={false}
@@ -549,7 +518,7 @@ function PlotImpl({
             d={best.d}
             fill="none"
             stroke={bestColour}
-            strokeWidth={LINE_W}
+            strokeWidth={LINE_W + 2}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -594,6 +563,21 @@ function PlotImpl({
         shapeRendering="crispEdges"
       />
 
+      {/* the best hours, underlined on the ground */}
+      {best && (
+        <motion.rect
+          x={best.x}
+          y={L.baseY - 1}
+          width={best.w}
+          height={4}
+          rx={2}
+          fill={COLORS.ink}
+          initial={false}
+          animate={{ opacity: drawn ? 1 : 0 }}
+          transition={reduce ? { duration: 0 } : { duration: 0.25, ease: EASE }}
+        />
+      )}
+
       {/* now marker: drawn with the line, as it passes */}
       {
         <line
@@ -618,11 +602,11 @@ function PlotImpl({
           }
         >
           <motion.g {...labelMotion}>
-            {placed.now && (
+            {is3d && placed.showNow && (
               <text
-                x={placed.now.x}
-                y={14}
-                textAnchor={placed.now.anchor}
+                x={placed.nowX}
+                y={17}
+                textAnchor="middle"
                 style={label(11, 600, COLORS.ink)}
               >
                 {labels.now}
@@ -671,9 +655,6 @@ function PlotImpl({
                 <tspan style={label(12, 600, COLORS.ink)}>
                   {show(view.peak.aqi)}
                 </tspan>
-                {placed.out.peak.option === 0
-                  ? ' · ' + whenOf(view.peak.t)
-                  : ''}
               </text>
             )}
             {placed.out.low && view.low && (
@@ -686,17 +667,27 @@ function PlotImpl({
                 <tspan style={label(12, 600, COLORS.ink)}>
                   {show(view.low.aqi)}
                 </tspan>
-                {placed.out.low.option === 0 ? ' · ' + whenOf(view.low.t) : ''}
               </text>
             )}
-            {placed.out.best && (
-              <text
-                x={placed.out.best.x}
-                y={placed.out.best.y + 12}
-                style={{ ...label(12, 600, COLORS.ink), ...halo }}
-              >
-                {placed.bestTexts[placed.out.best.option]}
-              </text>
+            {placed.pill && (
+              <g>
+                <rect
+                  x={placed.pill.x}
+                  y={0}
+                  width={placed.pill.w}
+                  height={PILL_H}
+                  rx={PILL_H / 2}
+                  fill={COLORS.ink}
+                />
+                <text
+                  x={placed.pill.x + placed.pill.w / 2}
+                  y={16.5}
+                  textAnchor="middle"
+                  style={label(12, 600, '#fff')}
+                >
+                  {placed.pill.text}
+                </text>
+              </g>
             )}
           </motion.g>
         </motion.g>
@@ -750,6 +741,18 @@ function PlotImpl({
                   : x + w / 2 > L.x1 + 2
                     ? 'end'
                     : 'middle';
+              const left =
+                anchor === 'start'
+                  ? Math.max(x, L.x0)
+                  : anchor === 'end'
+                    ? x - w
+                    : x - w / 2;
+              // Now takes the place of an hour it would touch.
+              if (
+                left < placed.nowX + placed.nowW / 2 + 8 &&
+                left + w > placed.nowX - placed.nowW / 2 - 8
+              )
+                return null;
               return (
                 <text
                   key={k}
@@ -762,6 +765,16 @@ function PlotImpl({
                 </text>
               );
             })}
+        {!is3d && (
+          <text
+            x={placed.nowX}
+            y={L.axisY + 12}
+            textAnchor="middle"
+            style={label(12, 600, COLORS.ink)}
+          >
+            {labels.now}
+          </text>
+        )}
       </g>
     </svg>
   );

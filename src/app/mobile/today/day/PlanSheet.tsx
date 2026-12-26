@@ -1,6 +1,6 @@
 /** Behind a line of the day: one large AQI scale. The air stands on it where it is now, the zone asked about is open with its advice for everyone, and the others say when the day gets there. */
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { useI18n } from '../../../i18n/useI18n';
 import { Overlay, Tray } from '../../chrome/Tray';
 import { useCopy } from '../../copy';
@@ -8,7 +8,7 @@ import { hourLabel } from '../../helpers';
 import {
   AQI_STRIP,
   COLORS,
-  EASE,
+  DUR,
   SP,
   TYPE,
   bodyStyle,
@@ -17,7 +17,9 @@ import {
 import { DAY_COPY } from './copy';
 import type { DayPlan } from './plan';
 import { PLAN_COPY, type PlanKey } from './planCopy';
+import { LINE_SIZE, type LineBox } from './lineBox';
 import { spanText } from './words';
+import { elementScale } from '../../measure';
 import {
   ZONE_TOPS,
   heightIn,
@@ -30,10 +32,14 @@ import {
 } from './zones';
 
 const CALM = 'cubic-bezier(0.4,0,0.1,1)';
+const SETTLE = 'cubic-bezier(0.32,0.72,0,1)';
+/** Every part of the scale moves for this long, on one curve, so it reads as one thing. */
+const MOVE_MS = 440;
+const HEAD = 26;
 const SCALE_W = 76;
 const SHUT_H = 66;
-const OPEN_H = 206;
-const SHEET_H = 612;
+const OPEN_H = 214;
+const SHEET_H = 620;
 /** Colours where two zones meet, so the scale runs on without a seam. */
 const SEAMS = ['#A9D070', '#F0BB50', '#EF8450'] as const;
 const FILL: Record<Zone, string> = {
@@ -44,7 +50,23 @@ const FILL: Record<Zone, string> = {
 };
 /** Lies over the zones that are not open. */
 const VEIL = 'rgba(248,249,252,0.62)';
+const fadeTo = (side: 'top' | 'bottom') =>
+  `linear-gradient(to ${side}, rgba(248,249,252,0), ${VEIL} 60%)`;
+const TOTAL = OPEN_H + 3 * SHUT_H;
+const MARKER_H = 44;
 const ORDER: Zone[] = [3, 2, 1, 0];
+const heightOf = (z: Zone, open: Zone) => (z === open ? OPEN_H : SHUT_H);
+/** Where a zone starts, from the top of the scale. */
+const topOf = (z: Zone, open: Zone) =>
+  (3 - z) * SHUT_H + (open > z ? OPEN_H - SHUT_H : 0);
+
+/** The marker stands at its own height in its zone, kept clear of the numbers where zones meet. */
+function markerTop(aqi: number, open: Zone) {
+  const z = zoneOf(aqi);
+  const h = heightOf(z, open);
+  const room = Math.max(0, h - MARKER_H - 28);
+  return topOf(z, open) + h - 14 - MARKER_H - heightIn(aqi) * room;
+}
 
 export interface PlanSheetProps {
   open: boolean;
@@ -59,6 +81,8 @@ export interface PlanSheetProps {
   startHour: number | null;
   /** Label of the cleanest hour worth airing the room in, or null. */
   airOut: string | null;
+  /** The line that was tapped: the sheet and its heading start there. */
+  from?: LineBox | null;
 }
 
 export function PlanSheet(props: PlanSheetProps) {
@@ -98,7 +122,13 @@ export function PlanSheet(props: PlanSheetProps) {
 
   return (
     <Overlay>
-      <Tray open={open} onClose={onClose} title={title()} height={SHEET_H}>
+      <Tray
+        open={open}
+        onClose={onClose}
+        title={title()}
+        height={SHEET_H}
+        origin={props.from?.line}
+      >
         <Zones {...props} start={start} zone={zone} />
       </Tray>
     </Overlay>
@@ -112,6 +142,7 @@ function Zones({
   aqi,
   startHour,
   airOut,
+  from,
   start,
   zone,
 }: PlanSheetProps & { start: number; zone: Zone }) {
@@ -157,181 +188,297 @@ function Zones({
     return [most + air, t(z === 2 && ozone ? 'sens2Ozone' : `sens${z}`)];
   };
   const body = { ...bodyStyle(lang, 16), margin: 0, lineHeight: 1.35 };
-  const move = reduce ? undefined : `height 620ms ${CALM}`;
+  const move = (...props: string[]) =>
+    reduce
+      ? undefined
+      : props.map((p) => `${p} ${MOVE_MS}ms ${CALM}`).join(', ');
+
+  // The tapped words travel to the heading, the colour grows out of that zone, and the rest follows by distance from it.
+  const root = useRef<HTMLDivElement>(null);
+  const arrival = useRef({ from, open });
+  useLayoutEffect(() => {
+    const el = root.current;
+    const { from, open } = arrival.current;
+    if (reduce || !el || typeof el.animate !== 'function') return;
+    const head = el.querySelector<HTMLElement>(
+      '[aria-expanded="true"] [data-head]',
+    );
+    if (from && head) {
+      const k = elementScale(el);
+      const range = document.createRange();
+      range.selectNodeContents(head);
+      const to = range.getBoundingClientRect();
+      const box = head.getBoundingClientRect();
+      const scale = LINE_SIZE / HEAD;
+      const x = (from.words.left - to.left) / k;
+      const y = (from.words.top - box.top - (to.top - box.top) * scale) / k;
+      head.animate(
+        [
+          {
+            transform: `translate(${x}px, ${y}px) scale(${scale})`,
+            transformOrigin: 'left top',
+          },
+          { transform: 'none', transformOrigin: 'left top' },
+        ],
+        { duration: DUR.morphIn * 1000, easing: SETTLE },
+      );
+    }
+    const top = topOf(open, open);
+    el.querySelector('[data-bar]')?.animate(
+      [
+        {
+          clipPath: `inset(${top}px 0px ${TOTAL - top - OPEN_H}px 0px round 30px)`,
+        },
+        { clipPath: 'inset(0px 0px 0px 0px round 30px)' },
+      ],
+      { duration: DUR.morphIn * 1000, easing: SETTLE },
+    );
+    el.querySelectorAll<HTMLElement>('[data-in]').forEach((part) => {
+      const away = Number(part.dataset.in) - open;
+      const still = part.dataset.still != null;
+      part.animate(
+        [
+          {
+            opacity: 0,
+            translate: still ? '0 0' : `0 ${away > 0 ? 10 : -10}px`,
+          },
+          { opacity: 1, translate: '0 0' },
+        ],
+        {
+          duration: 260,
+          delay: 100 + 45 * Math.abs(away),
+          easing: SETTLE,
+          fill: 'backwards',
+        },
+      );
+    });
+    el.querySelector('[data-marker]')?.animate(
+      [
+        { opacity: 0, scale: 0.9 },
+        { opacity: 1, scale: 1 },
+      ],
+      { duration: 280, delay: 170, easing: SETTLE, fill: 'backwards' },
+    );
+  }, [reduce]);
 
   return (
-    <div>
+    <div ref={root}>
       <div
         role="group"
         aria-label={t('aria')}
-        style={{ position: 'relative', marginTop: SP.xs }}
+        style={{ position: 'relative', height: TOTAL, marginTop: SP.xs }}
       >
-        {ORDER.map((z) => {
-          const on = z === open;
-          const [most, sensitive] = advice(z);
-          const absent = !!spans && !spans[z].length;
-          return (
+        <div
+          aria-hidden="true"
+          data-bar=""
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: SCALE_W,
+            height: TOTAL,
+            borderRadius: 30,
+            overflow: 'hidden',
+          }}
+        >
+          {ORDER.map((z) => (
             <div
               key={z}
               style={{
-                display: 'grid',
-                gridTemplateColumns: `${SCALE_W}px minmax(0, 1fr)`,
-                columnGap: SP.lg + 2,
-                height: on ? OPEN_H : SHUT_H,
-                transition: move,
+                position: 'absolute',
+                inset: '0 0 auto',
+                height: OPEN_H,
+                background: FILL[z],
+                transformOrigin: 'top',
+                // A pixel over the next zone, so no line shows between them.
+                transform: `translateY(${topOf(z, open)}px) scaleY(${(heightOf(z, open) + 1) / OPEN_H})`,
+                transition: move('transform'),
               }}
             >
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'relative',
-                  background: FILL[z],
-                  borderRadius:
-                    z === 3 ? '30px 30px 0 0' : z === 0 ? '0 0 30px 30px' : 0,
-                }}
-              >
-                {/* The other zones step back, and the open one fades into them. */}
+              {/* The other zones step back, and the open one fades into them. */}
+              {(
+                [
+                  [VEIL, Math.abs(z - open) > 1],
+                  [fadeTo('top'), z - open === 1],
+                  [fadeTo('bottom'), z - open === -1],
+                ] as const
+              ).map(([background, shown]) => (
                 <span
+                  key={background}
                   style={{
                     position: 'absolute',
                     inset: 0,
-                    borderRadius: 'inherit',
-                    background:
-                      Math.abs(z - open) > 1
-                        ? VEIL
-                        : `linear-gradient(to ${z > open ? 'top' : 'bottom'}, rgba(248,249,252,0), ${VEIL} 60%)`,
-                    opacity: on ? 0 : 1,
-                    transition: reduce ? undefined : `opacity 500ms ${CALM}`,
+                    background,
+                    opacity: shown ? 1 : 0,
+                    transition: move('opacity'),
                   }}
                 />
-                {z > 0 && (
-                  <span
-                    style={{
-                      ...bodyStyle(lang, 14),
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: -10,
-                      zIndex: 1,
-                      lineHeight: '20px',
-                      textAlign: 'center',
-                      fontWeight: 600,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {ZONE_TOPS[z - 1]}
-                  </span>
-                )}
-                {here != null && zoneOf(here) === z && (
-                  <motion.span
-                    initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.4, delay: 0.2, ease: EASE }}
-                    style={{
-                      ...displayStyle(lang, 24),
-                      position: 'absolute',
-                      zIndex: 2,
-                      left: -6,
-                      right: -6,
-                      // Kept clear of the numbers where zones meet.
-                      bottom: `calc(14px + ${heightIn(here)} * (100% - 72px))`,
-                      height: 44,
-                      display: 'grid',
-                      placeItems: 'center',
-                      borderRadius: 22,
-                      background: '#fff',
-                      boxShadow: '0 6px 18px -6px rgba(16,22,43,0.34)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {Math.round(here)}
-                  </motion.span>
-                )}
-              </div>
-              <button
-                type="button"
-                className="app-focus"
-                aria-expanded={on}
-                aria-label={`${t(`zone${z}`)}, ${when(z)}.${here != null && zoneOf(here) === z ? ` ${t('nowAt', { n: Math.round(here) })}.` : ''}`}
-                onClick={() => setOpen(z)}
+              ))}
+            </div>
+          ))}
+        </div>
+        {ORDER.filter((z) => z > 0).map((z) => (
+          <span
+            key={z}
+            aria-hidden="true"
+            style={{
+              ...bodyStyle(lang, 14),
+              position: 'absolute',
+              top: -10,
+              left: 0,
+              width: SCALE_W,
+              lineHeight: '20px',
+              textAlign: 'center',
+              fontWeight: 600,
+              fontVariantNumeric: 'tabular-nums',
+              transform: `translateY(${topOf(z, open) + heightOf(z, open)}px)`,
+              transition: move('transform'),
+            }}
+          >
+            <span
+              data-in={z > open ? z : z - 1}
+              data-still=""
+              style={{ display: 'block' }}
+            >
+              {ZONE_TOPS[z - 1]}
+            </span>
+          </span>
+        ))}
+        {here != null && (
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              zIndex: 2,
+              top: 0,
+              left: -6,
+              width: SCALE_W + 12,
+              transform: `translateY(${markerTop(here, open)}px)`,
+              transition: move('transform'),
+            }}
+          >
+            <span
+              data-marker=""
+              style={{
+                ...displayStyle(lang, 24),
+                height: MARKER_H,
+                display: 'grid',
+                placeItems: 'center',
+                borderRadius: 22,
+                background: '#fff',
+                boxShadow: '0 6px 18px -6px rgba(16,22,43,0.34)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {Math.round(here)}
+            </span>
+          </span>
+        )}
+        {ORDER.map((z) => {
+          const on = z === open;
+          const [most, sensitive] = advice(z);
+          return (
+            <button
+              key={z}
+              type="button"
+              className="app-focus"
+              aria-expanded={on}
+              aria-label={`${t(`zone${z}`)}, ${when(z)}.${here != null && zoneOf(here) === z ? ` ${t('nowAt', { n: Math.round(here) })}.` : ''}`}
+              onClick={() => setOpen(z)}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: SCALE_W + SP.lg + 2,
+                right: 0,
+                height: heightOf(z, open),
+                transform: `translateY(${topOf(z, open)}px)`,
+                transition: move('transform'),
+                // A button centres what it holds; the heading stays at the top.
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-start',
+                padding: 0,
+                border: 'none',
+                borderRadius: 12,
+                background: 'transparent',
+                color: COLORS.ink,
+                textAlign: 'left',
+                cursor: 'pointer',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+            >
+              <span
+                {...(on ? null : { 'data-in': z })}
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  minWidth: 0,
-                  padding: 0,
-                  overflow: 'hidden',
-                  border: 'none',
-                  borderRadius: 12,
-                  background: 'transparent',
-                  color: COLORS.ink,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
+                  display: 'grid',
+                  alignContent: 'center',
+                  flex: 'none',
+                  boxSizing: 'border-box',
+                  minHeight: SHUT_H,
+                  padding: '6px 0',
                 }}
               >
-                <span
+                <Heading
+                  name={t(`zone${z}`)}
+                  when={when(z)}
+                  on={on}
+                  still={!!reduce}
                   style={{
-                    ...displayStyle(lang, 26),
-                    display: 'block',
-                    lineHeight: 1.2,
-                    transformOrigin: 'left center',
-                    transform: on ? undefined : 'scale(0.74)',
-                    width: on ? '100%' : '135%',
-                    color: on ? COLORS.ink : absent ? COLORS.ink3 : COLORS.ink2,
-                    transition: reduce
-                      ? undefined
-                      : `transform 620ms ${CALM}, width 620ms ${CALM}, color 400ms ${CALM}`,
+                    ...displayStyle(lang, HEAD),
+                    color: on
+                      ? COLORS.ink
+                      : spans && !spans[z].length
+                        ? COLORS.ink3
+                        : COLORS.ink2,
+                    transition: move('transform', 'color'),
                   }}
-                >
-                  {t(`zone${z}`)}{' '}
+                />
+              </span>
+              <span
+                style={{
+                  display: 'block',
+                  opacity: on ? 1 : 0,
+                  transform: on || reduce ? 'none' : 'translateY(-8px)',
+                  visibility: on ? 'visible' : 'hidden',
+                  transition: reduce
+                    ? undefined
+                    : on
+                      ? `opacity 260ms ${SETTLE} 140ms, transform 320ms ${SETTLE} 120ms`
+                      : `opacity 120ms ${SETTLE}, transform 0ms 120ms, visibility 0ms 120ms`,
+                }}
+              >
+                {(
+                  [
+                    ['most', most],
+                    ['sensitive', sensitive],
+                  ] as const
+                ).map(([who, text], i) => (
                   <span
-                    style={{ color: COLORS.ink3, fontWeight: on ? 600 : 500 }}
+                    key={who}
+                    {...(on ? { 'data-in': z } : null)}
+                    style={{
+                      ...body,
+                      display: 'block',
+                      paddingTop: i ? SP.md : 0,
+                    }}
                   >
-                    {when(z)}
+                    <span style={{ display: 'block', color: COLORS.ink3 }}>
+                      {t(who)}
+                    </span>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontWeight: 500,
+                        textWrap: 'pretty',
+                      }}
+                    >
+                      {text}
+                    </span>
                   </span>
-                </span>
-                <span
-                  style={{
-                    display: 'grid',
-                    gridTemplateRows: on ? '1fr' : '0fr',
-                    opacity: on ? 1 : 0,
-                    visibility: on ? 'visible' : 'hidden',
-                    transition: reduce
-                      ? undefined
-                      : `grid-template-rows 620ms ${CALM}, opacity 420ms ${CALM} ${on ? '120ms' : '0ms'}, visibility 420ms`,
-                  }}
-                >
-                  <span style={{ minHeight: 0, overflow: 'hidden' }}>
-                    {(
-                      [
-                        ['most', most],
-                        ['sensitive', sensitive],
-                      ] as const
-                    ).map(([who, text]) => (
-                      <span
-                        key={who}
-                        style={{ ...body, display: 'block', paddingTop: SP.md }}
-                      >
-                        <span style={{ display: 'block', color: COLORS.ink3 }}>
-                          {t(who)}
-                        </span>
-                        <span
-                          style={{
-                            display: 'block',
-                            fontWeight: 500,
-                            textWrap: 'pretty',
-                          }}
-                        >
-                          {text}
-                        </span>
-                      </span>
-                    ))}
-                  </span>
-                </span>
-              </button>
-            </div>
+                ))}
+              </span>
+            </button>
           );
         })}
       </div>
@@ -345,5 +492,63 @@ function Zones({
         {t('who')} {t(quiet ? 'noTimes' : 'times')}
       </p>
     </div>
+  );
+}
+
+/** A zone's name and when. Only its scale changes; if the larger size takes a second line, the words that moved travel there instead of jumping. */
+function Heading({
+  name,
+  when,
+  on,
+  still,
+  style,
+}: {
+  name: string;
+  when: string;
+  on: boolean;
+  still: boolean;
+  style: CSSProperties;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const was = useRef<[number, number][]>([]);
+  useLayoutEffect(() => {
+    const parts = Array.from(ref.current?.children ?? []) as HTMLElement[];
+    const now = parts.map((p): [number, number] => [p.offsetLeft, p.offsetTop]);
+    parts.forEach((p, i) => {
+      const old = was.current[i];
+      if (!old || still || typeof p.animate !== 'function') return;
+      const [x, y] = [old[0] - now[i][0], old[1] - now[i][1]];
+      if (x || y)
+        p.animate(
+          [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }],
+          { duration: MOVE_MS, easing: CALM },
+        );
+    });
+    was.current = now;
+  }, [on, still, name, when]);
+  return (
+    <span
+      ref={ref}
+      data-head=""
+      style={{
+        ...style,
+        display: 'block',
+        lineHeight: 1.2,
+        transformOrigin: 'left center',
+        transform: on ? 'none' : 'scale(0.74)',
+        width: on ? '100%' : '135%',
+      }}
+    >
+      <span style={{ display: 'inline-block' }}>{name}</span>{' '}
+      <span
+        style={{
+          display: 'inline-block',
+          color: COLORS.ink3,
+          fontWeight: on ? 600 : 500,
+        }}
+      >
+        {when}
+      </span>
+    </span>
   );
 }

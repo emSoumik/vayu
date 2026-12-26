@@ -78,7 +78,7 @@ function tell(
     stretches:
       plan?.stretches.map((_, i) => {
         const t = stretchText(plan, i, d, label);
-        return [plain(t.title), t.advice];
+        return [plain(t.title), t.advice.replace(/\*/g, '')];
       }) ?? [],
     line: plan && usefulLine(plan, nowMs, d),
   };

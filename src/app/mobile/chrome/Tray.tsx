@@ -36,6 +36,7 @@ import { OverlayCtx } from './overlayContext';
 import { readUnder } from './under';
 import {
   DUR,
+  EASE,
   EASE_DRAWER,
   PRESS,
   PRESS_T,
@@ -51,6 +52,28 @@ export function Overlay({ children }: { children: ReactNode }) {
   return root ? createPortal(children, root) : <>{children}</>;
 }
 
+const UNCLIPPED = 'inset(0px 0px 0px 0px round 32px 32px 0px 0px)';
+
+/** The tapped box as a clip of the sheet, or null when the sheet does not cover it. */
+function clipTo(
+  origin: DOMRect | null | undefined,
+  root: HTMLElement | null,
+  height: number,
+  under: number,
+): string | null {
+  if (!origin || !root) return null;
+  const k = elementScale(root);
+  const box = root.getBoundingClientRect();
+  const w = Math.min(560, root.clientWidth);
+  const h = height + under;
+  const left = box.left / k + (root.clientWidth - w) / 2;
+  const top = box.top / k + root.clientHeight - h;
+  const t = origin.top / k - top;
+  if (t < 0) return null;
+  const px = (n: number) => `${Math.round(Math.max(0, n))}px`;
+  return `inset(${px(t)} ${px(left + w - origin.right / k)} ${px(h - t - origin.height / k)} ${px(origin.left / k - left)} round 22px 22px 22px 22px)`;
+}
+
 export function Tray({
   open,
   onClose,
@@ -60,6 +83,7 @@ export function Tray({
   depth = 0,
   z = 60,
   footer,
+  origin,
   children,
 }: {
   open: boolean;
@@ -75,6 +99,8 @@ export function Tray({
   /** deprecated: every sheet shares one neutral paper surface */
   tint?: string;
   footer?: ReactNode;
+  /** The box (client px) of what was tapped: the sheet grows out of it and folds back into it. Without one, or when it lies above the sheet, the sheet slides up. */
+  origin?: DOMRect | null;
   children: ReactNode;
 }) {
   const { s, lang } = useI18n();
@@ -208,12 +234,27 @@ export function Tray({
     };
   }, [open, covered, reduce, dragY, effectiveH, onClose]);
 
-  const out = reduce
-    ? { opacity: 0 }
-    : {
-        y: effectiveH + under,
-        transition: { duration: DUR.sheetOut, ease: EASE_DRAWER },
-      };
+  const slide = {
+    y: effectiveH + under,
+    transition: { duration: DUR.sheetOut, ease: EASE_DRAWER },
+  };
+  const seed = reduce ? null : clipTo(origin, root, effectiveH, under);
+  // Read when it leaves: a sheet dragged down goes on down, any other folds back into its line.
+  const leave = () =>
+    reduce
+      ? { opacity: 0 }
+      : seed && dragY.get() < 2
+        ? {
+            clipPath: seed,
+            opacity: 0,
+            transition: {
+              duration: DUR.morphOut,
+              ease: EASE_DRAWER,
+              opacity: { duration: 0.16, delay: 0.08, ease: EASE },
+            },
+          }
+        : slide;
+  const inS = seed ? DUR.morphIn : DUR.sheetIn;
   return (
     <AnimatePresence>
       {open && (
@@ -234,7 +275,7 @@ export function Tray({
               initial={{ opacity: 0 }}
               animate={{
                 opacity: 1,
-                transition: { duration: DUR.sheetIn, ease: EASE_DRAWER },
+                transition: { duration: inS, ease: EASE_DRAWER },
               }}
               exit={{
                 opacity: 0,
@@ -271,7 +312,14 @@ export function Tray({
               )
                 onClose();
             }}
-            initial={reduce ? { opacity: 0 } : { y: effectiveH + under }}
+            variants={{ leave }}
+            initial={
+              reduce
+                ? { opacity: 0 }
+                : seed
+                  ? { clipPath: seed, opacity: 0 }
+                  : { y: effectiveH + under }
+            }
             animate={
               reduce
                 ? { opacity: 1 }
@@ -279,10 +327,17 @@ export function Tray({
                     y: 0,
                     scale: 1 - 0.04 * depth,
                     opacity: covered ? 0.6 : 1,
-                    transition: { duration: DUR.sheetIn, ease: EASE_DRAWER },
+                    ...(seed ? { clipPath: UNCLIPPED } : null),
+                    transition: {
+                      duration: inS,
+                      ease: EASE_DRAWER,
+                      ...(seed
+                        ? { opacity: { duration: 0.12, ease: EASE } }
+                        : null),
+                    },
                   }
             }
-            exit={out}
+            exit="leave"
             style={{
               position: 'absolute',
               left: 0,

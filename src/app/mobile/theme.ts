@@ -42,6 +42,9 @@ export const DUR = {
   roll: 0.6,
   sheetIn: 0.28,
   sheetOut: 0.2,
+  /** A sheet growing out of the line that opens it, and folding back. */
+  morphIn: 0.46,
+  morphOut: 0.26,
   sky: 0.6,
 } as const;
 /** Press feedback scale for every pressable (Emil rule: always 0.96, including wide rows — decided; no PRESS_WIDE). */

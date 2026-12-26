@@ -190,6 +190,7 @@ export function FreshnessLine({
   nowHour = null,
   active = true,
   useful = null,
+  plain = false,
 }: {
   fresh: Fresh;
   onOpen: () => void;
@@ -200,6 +201,8 @@ export function FreshnessLine({
   active?: boolean;
   /** What the air does next. Used only for live data: cached, offline and demo readings always say what they are. */
   useful?: string | null;
+  /** Words only, no arrow: it says when the data came, and steps back. */
+  plain?: boolean;
 }) {
   const { s, lang } = useI18n();
   const reduce = useReducedMotion();
@@ -262,7 +265,10 @@ export function FreshnessLine({
         touchAction: 'manipulation',
         WebkitTapHighlightColor: 'transparent',
         pointerEvents: hidden ? 'none' : undefined,
-        ...bodyStyle(lang, TYPE.caption),
+        ...bodyStyle(
+          lang,
+          plain && fresh.kind === 'modelled' ? 12 : TYPE.caption,
+        ),
         color: COLORS.ink2,
       }}
     >
@@ -295,13 +301,21 @@ export function FreshnessLine({
         />
       )}
       {/* The words and the chevron change together, so the chevron fades with them instead of jumping to the new end of the line. */}
-      <span style={{ textAlign: 'left' }}>
+      <span
+        style={{
+          textAlign: 'left',
+          // Data that is not live is never played down.
+          opacity: plain && fresh.kind === 'modelled' ? 0.78 : 1,
+        }}
+      >
         <SwapText id={text}>
           <span
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             {text}
-            <ChevronRight size={14} color={COLORS.ink3} aria-hidden="true" />
+            {!plain && (
+              <ChevronRight size={14} color={COLORS.ink3} aria-hidden="true" />
+            )}
           </span>
         </SwapText>
       </span>

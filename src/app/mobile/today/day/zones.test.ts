@@ -1,3 +1,4 @@
+import { nowLines } from './words';
 import { describe, expect, it } from 'vitest';
 import { heightIn, hourZone, zoneCause, zoneOf, zoneSpans } from './zones';
 import type { Cause, DayPlan, Stretch } from './plan';
@@ -70,5 +71,17 @@ describe('zoneSpans', () => {
     ]);
     expect(hourZone(clean, 0)).toBe(0);
     expect(hourZone(clean, 6)).toBe(1);
+  });
+});
+
+describe('what is true right now', () => {
+  const say = (k: string, v?: Record<string, unknown>) =>
+    v ? `${k} ${Object.values(v).join(' ')}` : k;
+  const titles = (aqi: number) =>
+    nowLines(aqi, 14, say, say).map((l) => l.advice);
+  it('adds how far the air is past a limit only once it is past one', () => {
+    expect(titles(42)).toHaveLength(2);
+    expect(titles(120)[2]).toBe('*overRun 20*');
+    expect(titles(265)[2]).toBe('*overWalk 115*');
   });
 });

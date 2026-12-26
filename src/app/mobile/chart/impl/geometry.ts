@@ -184,12 +184,31 @@ export function niceMax(peak: number | null | undefined): number {
 }
 
 /**
- * Top of the plot's value scale (zero stays the floor). 100 at least, and 20% above the peak so the highest hour always sits well
- * below the top row, where its label goes. No axis is drawn, so the number need not be round.
+ * The values the plot spans: the day itself with room for its labels, so its shape fills the height. A quiet day still gets at least
+ * 40 points, so a wobble of two never looks like a storm. The scale's numbers are always drawn, since the floor is rarely zero.
  */
-export function axisMax(peak: number | null | undefined): number {
-  if (peak == null || !Number.isFinite(peak)) return 100;
-  return Math.max(100, peak * 1.2);
+export function valueRange(
+  low: number | null | undefined,
+  peak: number | null | undefined,
+): { min: number; max: number } {
+  if (peak == null || !Number.isFinite(peak)) return { min: 0, max: 100 };
+  const lo = low == null || !Number.isFinite(low) ? peak : Math.min(low, peak);
+  const span = Math.max(40, peak - lo);
+  const mid = (lo + peak) / 2;
+  const min = Math.max(0, mid - span * 0.85);
+  return { min, max: Math.max(mid + span * 0.75, min + span) };
+}
+
+/** Two to four round numbers inside a range, for the scale. */
+export function roundTicks(min: number, max: number): number[] {
+  const rough = (max - min) / 3;
+  if (!(rough > 0)) return [];
+  const unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * unit).find((v) => v >= rough)!;
+  const out: number[] = [];
+  for (let k = Math.ceil(min / step); k * step <= max; k += 1)
+    if (k > 0) out.push(k * step);
+  return out;
 }
 
 /** AQI band edges that get a hairline. */

@@ -1,4 +1,4 @@
-/** A metric card. A label and a caption over a big value, a quiet AQI-coloured track with a marker at the value, and a footer with the band's face and a status word. Cards are white on the tinted paper with a hairline. */
+/** One reading. A label and a caption over a big value, a quiet AQI-coloured track with a marker at the value, and the band's face with a status word. It sits straight on the page, with no card around it. */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '../../i18n/useI18n';
@@ -6,7 +6,6 @@ import { BandFace } from './BandFace';
 import {
   AQI_STRIP,
   EASE_INOUT,
-  RADIUS,
   SP,
   SPRING,
   TYPE,
@@ -15,7 +14,7 @@ import {
   displayStyle,
 } from '../theme';
 import { SwapText } from './Ui';
-import { CARD_FILL, type Segment } from './metricSegments';
+import type { Segment } from './metricSegments';
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const TRACK_H = 8;
@@ -79,16 +78,12 @@ export function MetricCard({
       role="group"
       aria-label={label}
       style={{
-        background: CARD_FILL,
-        border: `1px solid ${COLORS.hairline}`,
-        borderRadius: RADIUS.tile,
-        overflow: 'hidden',
         display: 'grid',
         gridTemplateRows: 'auto 1fr auto',
         minWidth: 0,
       }}
     >
-      <div style={{ padding: SP.lg, minWidth: 0 }}>
+      <div style={{ minWidth: 0 }}>
         <div
           style={{
             ...bodyStyle(lang, TYPE.body),
@@ -213,9 +208,7 @@ export function MetricCard({
           display: 'flex',
           alignItems: 'center',
           gap: SP.sm,
-          minHeight: 44,
-          padding: `${SP.sm}px ${SP.lg}px`,
-          background: FOOT_FILL,
+          paddingTop: SP.xs,
         }}
       >
         <BandFace band={band} size={18} />
@@ -236,8 +229,8 @@ export function MetricCard({
   );
 }
 
-/** Same footprint as a card, for the moment before a reading lands. */
-export function MetricCardSkeleton({ height = 198 }: { height?: number }) {
+/** Same footprint as a reading, for the moment before a reading lands. */
+export function MetricCardSkeleton({ height = 162 }: { height?: number }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
@@ -246,10 +239,21 @@ export function MetricCardSkeleton({ height = 198 }: { height?: number }) {
       transition={{ duration: 1.8, repeat: Infinity, ease: EASE_INOUT }}
       style={{
         height,
-        borderRadius: RADIUS.tile,
-        background: CARD_FILL,
-        border: `1px solid ${COLORS.hairline}`,
+        display: 'grid',
+        alignContent: 'space-between',
       }}
-    />
+    >
+      {[
+        ['60%', 16],
+        ['45%', 34],
+        ['100%', TRACK_H],
+        ['50%', 16],
+      ].map(([width, h], i) => (
+        <div
+          key={i}
+          style={{ width, height: h, borderRadius: 8, background: FOOT_FILL }}
+        />
+      ))}
+    </motion.div>
   );
 }
