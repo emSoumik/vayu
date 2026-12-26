@@ -333,6 +333,10 @@ function optionsKey(options: Intl.DateTimeFormatOptions): string {
   return `${options.year ?? ''}|${options.month ?? ''}|${options.day ?? ''}|${options.weekday ?? ''}|${options.hour ?? ''}|${options.minute ?? ''}|${options.second ?? ''}|${options.dayPeriod ?? ''}|${options.timeZoneName ?? ''}|${options.dateStyle ?? ''}|${options.timeStyle ?? ''}|${options.hour12 ?? ''}|${options.hourCycle ?? ''}`;
 }
 
+/** "4 PM" to "4 pm". Engines disagree on the case for Indian English, and the app's sentences are written in lowercase. */
+export const lowerPeriod = (text: string): string =>
+  text.replace(/\b[AP]M\b/g, (period) => period.toLowerCase());
+
 /** Formats an instant in the place's zone, in the app language's locale. */
 export function formatInZone(
   epoch: number,
@@ -352,5 +356,5 @@ export function formatInZone(
     }
     displayFormatters.set(key, formatter);
   }
-  return formatter.format(new Date(epoch));
+  return lowerPeriod(formatter.format(new Date(epoch)));
 }

@@ -2,6 +2,7 @@
 import { aqiTone, type Hue } from './pigments';
 import type { Lang, StringKey } from '../i18n/useI18n';
 import { localeFor } from '../i18n/catalog';
+import { lowerPeriod } from '../lib/air/time';
 import type { ProvenanceKind } from './lib/summary';
 import type { SavedPlace } from '../data/profile';
 import {
@@ -74,9 +75,11 @@ export function hourLabel(hour: number, lang: Lang): string {
   if (lang !== 'en') return `${String(hour).padStart(2, '0')}:00`;
   const hit = hourLabelCache.get(hour);
   if (hit !== undefined) return hit;
-  const value = new Date(2000, 0, 1, hour).toLocaleTimeString(localeFor(lang), {
-    hour: 'numeric',
-  });
+  const value = lowerPeriod(
+    new Date(2000, 0, 1, hour).toLocaleTimeString(localeFor(lang), {
+      hour: 'numeric',
+    }),
+  );
   hourLabelCache.set(hour, value);
   return value;
 }

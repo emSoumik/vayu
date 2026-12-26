@@ -3,6 +3,7 @@ import {
   HOUR_MS,
   constantZoneOffsetMs,
   formatInZone,
+  lowerPeriod,
   hourStartOf,
   isSameLocalDay,
   isValidTimeZone,
@@ -178,5 +179,17 @@ describe('local calendar helpers', () => {
     expect(
       formatInZone(e, 'Asia/Kolkata', { weekday: 'long' }, 'hi'),
     ).toBeTruthy();
+  });
+});
+
+describe('lowerPeriod', () => {
+  it('writes am and pm in lowercase, whatever the engine gives', () => {
+    expect(lowerPeriod('4 PM')).toBe('4 pm');
+    expect(lowerPeriod('10\u202fPM–12\u202fAM')).toBe('10\u202fpm–12\u202fam');
+    expect(lowerPeriod('4 pm')).toBe('4 pm');
+  });
+
+  it('leaves other words alone', () => {
+    expect(lowerPeriod('PM2.5 in AMBER')).toBe('PM2.5 in AMBER');
   });
 });

@@ -1,6 +1,7 @@
 /** A date and time in the UI language. */
 import type { Lang } from '../i18n/strings';
 import { localeFor } from '../i18n/catalog';
+import { lowerPeriod } from '../lib/air/time';
 const DATETIME_FMT = new Map<Lang, Intl.DateTimeFormat>();
 
 export function dateTimeName(lang: Lang, iso: string): string | null {
@@ -16,5 +17,5 @@ export function dateTimeName(lang: Lang, iso: string): string | null {
     });
     DATETIME_FMT.set(lang, fmt);
   }
-  return fmt.format(d);
+  return lowerPeriod(fmt.format(d));
 }

@@ -3,6 +3,7 @@ import {
   constantZoneOffsetMs,
   formatInZone,
   localDateKey,
+  lowerPeriod,
   zoneParts,
 } from '../../../lib/air/time';
 import type { Lang, StringKey } from '../../../i18n/useI18n';
@@ -84,7 +85,9 @@ export function rangeText(
   }
   if (f && typeof f.formatRange === 'function') {
     try {
-      return noBreak(f.formatRange(from, to).replace(/\s*–\s*/, '–'));
+      return noBreak(
+        lowerPeriod(f.formatRange(from, to)).replace(/\s*–\s*/, '–'),
+      );
     } catch {
       /* fall through */
     }
