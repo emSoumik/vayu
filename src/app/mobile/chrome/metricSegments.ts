@@ -1,5 +1,3 @@
-import { COLORS } from '../theme';
-
 /** [band, end as a share of the track]: each band blends into the next. */
 export type Segment = readonly [band: number, end: number];
 
@@ -19,5 +17,3 @@ export const SHARE_SEGMENTS: readonly Segment[] = [
   [2, 0.75],
   [3, 1],
 ];
-
-export const CARD_FILL = COLORS.white;

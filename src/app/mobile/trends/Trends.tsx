@@ -30,12 +30,11 @@ import {
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
 import { WeekCard } from './WeekCard';
-import { PANEL_X, Panel } from '../chrome/Panel';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
 import { hourText, rangeText, weekdayLong } from '../chart/impl/format';
 import { ScreenScroll, SectionLabel } from '../chrome/Ui';
-import { EDGE_INNER, EDGE_SCROLL, FLAT } from '../you/surface';
+import { EDGE_INNER, EDGE_SCROLL } from '../you/surface';
 import { ActionButton } from '../you/YouParts';
 import {
   DUR,
@@ -43,7 +42,6 @@ import {
   PAGE_X,
   PRESS,
   PRESS_T,
-  RADIUS,
   SPRING,
   SP,
   TYPE,
@@ -129,7 +127,7 @@ const skelBar = (w: number | string, h: number, r = 8) => (
   />
 );
 
-/** Designed empty / error state: a small kolam, one line, one action, on one flat white panel. Sized like the filled week. */
+/** Designed empty / error state: a small kolam, one line, one action, straight on the page. Sized like the filled week. */
 function Notice({
   role,
   title,
@@ -146,9 +144,6 @@ function Notice({
     <div
       role={role}
       style={{
-        ...FLAT,
-        borderRadius: RADIUS.card,
-        padding: SP.lg,
         minHeight: 320,
         display: 'grid',
         alignContent: 'center',
@@ -443,161 +438,155 @@ function BestTime({
   );
   if (best.kind === 'loading')
     return (
-      <Panel>
-        <Section title={c('bestTitle')}>
-          <div
-            role="status"
-            aria-busy="true"
-            aria-label={s('loading')}
-            style={{ height: NUM_H, display: 'flex', alignItems: 'center' }}
-          >
-            {skelBar(160, 28)}
-          </div>
-        </Section>
-      </Panel>
+      <Section title={c('bestTitle')}>
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={s('loading')}
+          style={{ height: NUM_H, display: 'flex', alignItems: 'center' }}
+        >
+          {skelBar(160, 28)}
+        </div>
+      </Section>
     );
   if (best.kind !== 'window')
     return (
-      <Panel>
-        <Section
-          title={c('bestTitle')}
-          line={best.kind === 'error' ? s('trNoData') : a('bestEmpty')}
-        >
-          {null}
-        </Section>
-      </Panel>
+      <Section
+        title={c('bestTitle')}
+        line={best.kind === 'error' ? s('trNoData') : a('bestEmpty')}
+      >
+        {null}
+      </Section>
     );
   const when = best.fromNow
     ? s('now') + '–' + hourText(best.to, best.timeZone, lang)
     : rangeText(best.from, best.to, best.timeZone, lang);
   return (
-    <Panel>
-      <Section
-        title={c('bestTitle')}
-        line={a('bestLine', { n: Math.round(best.meanAqi) })}
+    <Section
+      title={c('bestTitle')}
+      line={a('bestLine', { n: Math.round(best.meanAqi) })}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          flexWrap: 'wrap',
+          columnGap: SP.md,
+          minHeight: NUM_H,
+        }}
       >
+        <span
+          style={{
+            ...displayStyle(lang, 34, 600),
+            lineHeight: 1.2,
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {when}
+        </span>
+        <span
+          style={{
+            ...bodyStyle(lang, TYPE.body),
+            fontWeight: 500,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: SP.sm,
+          }}
+        >
+          <BandFace band={bandIndex(best.meanAqi)} size={18} />
+          {s(bandOf(best.meanAqi).label)}
+        </span>
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          columnGap: SP.md,
+          marginTop: SP.md,
+        }}
+      >
+        {[
+          { k: 'avg', v: String(Math.round(best.meanAqi)), c: f('avg') },
+          {
+            k: 'len',
+            v: f('hours', {
+              n: Math.max(1, Math.round((best.to - best.from) / 3600000)),
+            }),
+            c: f('length'),
+          },
+          ...(dayPeak != null && dayPeak > best.meanAqi
+            ? [
+                {
+                  k: 'edge',
+                  v: f('edgeN', { n: Math.round(dayPeak - best.meanAqi) }),
+                  c: f('edge'),
+                },
+              ]
+            : []),
+        ].map((it) => (
+          <div key={it.k} style={{ minWidth: 0 }}>
+            <div
+              style={{
+                ...displayStyle(lang, 22, 600),
+                lineHeight: 1.15,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {it.v}
+            </div>
+            <div
+              style={{
+                ...bodyStyle(lang, TYPE.caption),
+                color: COLORS.ink2,
+                marginTop: 2,
+              }}
+            >
+              {it.c}
+            </div>
+          </div>
+        ))}
+      </div>
+      {next && (
         <div
           style={{
             display: 'flex',
-            alignItems: 'baseline',
-            flexWrap: 'wrap',
-            columnGap: SP.md,
-            minHeight: NUM_H,
+            alignItems: 'center',
+            gap: SP.sm,
+            marginTop: SP.lg,
+            paddingTop: SP.md,
+            borderTop: `1px solid ${COLORS.hairline}`,
+            ...bodyStyle(lang, TYPE.body),
           }}
         >
+          <span style={{ color: COLORS.ink2, minWidth: 0 }}>
+            {f('tomorrow')}
+          </span>
           <span
             style={{
-              ...displayStyle(lang, 34, 600),
-              lineHeight: 1.2,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap',
             }}
           >
-            {when}
+            {rangeText(next.from, next.to, next.timeZone, lang)}
           </span>
           <span
             style={{
-              ...bodyStyle(lang, TYPE.body),
-              fontWeight: 500,
+              marginLeft: 'auto',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: SP.sm,
+              gap: SP.xs,
+              whiteSpace: 'nowrap',
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
-            <BandFace band={bandIndex(best.meanAqi)} size={18} />
-            {s(bandOf(best.meanAqi).label)}
+            <BandFace band={bandIndex(next.meanAqi)} size={16} />
+            AQI {Math.round(next.meanAqi)}
           </span>
         </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-            columnGap: SP.md,
-            marginTop: SP.md,
-          }}
-        >
-          {[
-            { k: 'avg', v: String(Math.round(best.meanAqi)), c: f('avg') },
-            {
-              k: 'len',
-              v: f('hours', {
-                n: Math.max(1, Math.round((best.to - best.from) / 3600000)),
-              }),
-              c: f('length'),
-            },
-            ...(dayPeak != null && dayPeak > best.meanAqi
-              ? [
-                  {
-                    k: 'edge',
-                    v: f('edgeN', { n: Math.round(dayPeak - best.meanAqi) }),
-                    c: f('edge'),
-                  },
-                ]
-              : []),
-          ].map((it) => (
-            <div key={it.k} style={{ minWidth: 0 }}>
-              <div
-                style={{
-                  ...displayStyle(lang, 22, 600),
-                  lineHeight: 1.15,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {it.v}
-              </div>
-              <div
-                style={{
-                  ...bodyStyle(lang, TYPE.caption),
-                  color: COLORS.ink2,
-                  marginTop: 2,
-                }}
-              >
-                {it.c}
-              </div>
-            </div>
-          ))}
-        </div>
-        {next && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: SP.sm,
-              marginTop: SP.lg,
-              paddingTop: SP.md,
-              borderTop: `1px solid ${COLORS.hairline}`,
-              ...bodyStyle(lang, TYPE.body),
-            }}
-          >
-            <span style={{ color: COLORS.ink2, minWidth: 0 }}>
-              {f('tomorrow')}
-            </span>
-            <span
-              style={{
-                fontWeight: 600,
-                fontVariantNumeric: 'tabular-nums',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {rangeText(next.from, next.to, next.timeZone, lang)}
-            </span>
-            <span
-              style={{
-                marginLeft: 'auto',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: SP.xs,
-                whiteSpace: 'nowrap',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              <BandFace band={bandIndex(next.meanAqi)} size={16} />
-              AQI {Math.round(next.meanAqi)}
-            </span>
-          </div>
-        )}
-      </Section>
-    </Panel>
+      )}
+    </Section>
   );
 }
 
@@ -681,7 +670,7 @@ function TrendsBody({
           style={{
             padding: `0 var(--vw-page-x, ${PAGE_X}px)`,
             display: 'grid',
-            rowGap: SP.xl,
+            rowGap: SP.xxl + SP.lg,
             marginTop: SP.xxl,
             marginBottom: SP.xxl,
           }}
@@ -712,8 +701,19 @@ function TrendsBody({
               role="status"
               aria-busy="true"
               aria-label={s('trLoading')}
-              style={{ height: 560, borderRadius: 28, background: SKEL }}
-            />
+              style={{
+                height: 560,
+                display: 'grid',
+                alignContent: 'space-evenly',
+              }}
+            >
+              {Array.from({ length: 7 }, (_, i) => (
+                <div
+                  key={i}
+                  style={{ height: 12, borderRadius: 6, background: SKEL }}
+                />
+              ))}
+            </div>
           )}
           <BestTime series={series} view={view} />
           <Air location={location} />
@@ -733,7 +733,7 @@ function Measured({ series }: { series: AirSeries }) {
   const saved = dateTimeName(lang, series.fetchedAt);
   const small = { ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 };
   return (
-    <div style={{ padding: `0 ${PANEL_X}px` }}>
+    <div>
       <motion.button
         type="button"
         className="app-focus"

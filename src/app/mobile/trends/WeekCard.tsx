@@ -13,7 +13,6 @@ import {
   monotoneSegments,
   textWidth,
 } from '../chart/impl/geometry';
-import { Panel } from '../chrome/Panel';
 import { SwapText } from '../chrome/Ui';
 import { useCopy, type CopyTable } from '../copy';
 import { hourLabel } from '../helpers';
@@ -229,7 +228,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
   const hours = time.reduce((n, l) => n + l.hours, 0);
 
   return (
-    <Panel>
+    <div>
       <div
         style={{
           display: 'flex',
@@ -546,7 +545,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
       {rows[last].cells.some((c) => c && c.t > now) && (
         <p style={{ ...small, margin: `${SP.md}px 0 0` }}>{t('later')}</p>
       )}
-    </Panel>
+    </div>
   );
 }
 
