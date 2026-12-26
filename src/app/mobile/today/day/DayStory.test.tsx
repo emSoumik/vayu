@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FreshnessLine, type Fresh } from '../Freshness';
 import { DayStory } from './DayStory';
-import { plainOf, wordsOf } from './marked';
+import { arcsOf, keyedWords, plainOf, wordsOf } from './marked';
 import type { DayPlan, Stretch } from './plan';
 
 const stretch = (over: Partial<Stretch>): Stretch => ({
@@ -45,6 +45,7 @@ const setup = (over: Partial<Parameters<typeof DayStory>[0]> = {}) => {
     aqi: 140,
     nowHour: 9,
     scrub: null,
+    place: 'Mumbai',
     playKey: 'a',
     active: true,
     airOut: null,
@@ -98,6 +99,25 @@ describe('DayStory', () => {
         screen.getByRole('button', { name: 'Next part of the story' }),
       );
     expect(onLook.mock.calls.every(([x]) => x === null)).toBe(true);
+  });
+});
+
+describe('words that travel', () => {
+  const keys = (x: string) => keyedWords(x).map((w) => w.key);
+  it('are the same word whatever its capitals and punctuation; joining words never travel', () => {
+    const a = keys('*Heavy air* in Mumbai now.');
+    const b = keys('Now, Mumbai: the *air* in it.');
+    expect(a.filter((k) => b.includes(k))).toEqual([
+      'air|0',
+      'mumbai|0',
+      'now|0',
+    ]);
+  });
+  it('go around each other when they swap', () => {
+    const arcs = arcsOf(['air', 'mumbai', 'now'], ['mumbai', 'air', 'now']);
+    expect(Math.sign(arcs.get('mumbai') ?? 0)).toBe(1);
+    expect(Math.sign(arcs.get('air') ?? 0)).toBe(-1);
+    expect(arcs.has('now')).toBe(false);
   });
 });
 

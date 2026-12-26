@@ -427,7 +427,7 @@ export function Today({
             modelled: stationNow.aqi == null,
             nowMs,
             timeZone: day.timeZone,
-            say: storySay(lang, nowMs),
+            say: storySay(lang, nowMs, place),
             d: dayCopy,
             label: (h) => hourLabel(h, lang),
           }),
@@ -442,6 +442,7 @@ export function Today({
       nowMs,
       day.timeZone,
       dayCopy,
+      place,
     ],
   );
   // While a finger moves through the hours the words wait for it to rest.
@@ -566,16 +567,6 @@ export function Today({
     </div>
   );
 
-  const source = (
-    <FreshnessLine
-      fresh={fresh}
-      onOpen={() => setFreshOpen(true)}
-      refreshing={air.loading}
-      active={active}
-      useful={fresh.station?.leading ? null : dayCopy('aboutReading')}
-    />
-  );
-
   return (
     <ScreenScroll onScroll={trackTodayScroll}>
       <h1 style={srOnly}>{s('tabToday')}</h1>
@@ -682,15 +673,28 @@ export function Today({
             aqi={nowAqi}
             nowHour={nowHour}
             scrub={scrub}
+            place={place}
             playKey={`${id}:${plan?.hours[0].t ?? 0}`}
             active={active && live}
             airOut={airOut}
             onLook={setLook}
           />
-          {/* Data that is not live says so right here; live data keeps its source at the foot of the page. */}
-          {reading && kind !== 'modelled' && (
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              {source}
+          {/* When the data came, said quietly; it opens where every number comes from. */}
+          {reading && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginTop: SP.xxl,
+              }}
+            >
+              <FreshnessLine
+                fresh={fresh}
+                onOpen={() => setFreshOpen(true)}
+                refreshing={air.loading}
+                active={active}
+                plain
+              />
             </div>
           )}
           {station && stationNow.aqi == null && (
@@ -698,7 +702,7 @@ export function Today({
           )}
         </Block>
 
-        <Block i={4} style={{ marginTop: 48, padding: 0 }}>
+        <Block i={4} style={{ marginTop: SP.xxl, padding: 0 }}>
           <TodayBottom
             lang={lang}
             s={s}
@@ -718,17 +722,6 @@ export function Today({
             onScrubPoint={onScrubPoint}
             onMore={onOpenTrends}
           />
-          {reading && kind === 'modelled' && (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                marginTop: SP.lg,
-              }}
-            >
-              {source}
-            </div>
-          )}
         </Block>
       </PullRefresh>
 

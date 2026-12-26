@@ -1,6 +1,9 @@
 /** The beats the paragraph goes on to tell. *Key words* are set dark. Two ways of saying each, taking turns by day. Light and a little fun, except the health lines above AQI 200, which stay plain and kind. */
 import { DAY_MS } from '../../../lib/air/time';
 import type { Vars } from '../../../i18n/translate';
+import type { DayKey } from './copy';
+import { CHAIN, type ChainKey } from './storyChain';
+import { STORY_MOTION } from './storyLab';
 
 export type StoryKey =
   | 'sinceHeavier'
@@ -219,10 +222,27 @@ export const STORY: Record<StoryKey, readonly [Line, Line]> = {
   ],
 };
 
+const fill = (raw: string, vars: Vars) =>
+  raw.replace(/\{(\w+)\}/g, (m, n: string) =>
+    n in vars ? String(vars[n]) : m,
+  );
+
 export const storySay =
-  (lang: 'en' | 'hi', nowMs: number) =>
+  (lang: 'en' | 'hi', nowMs: number, place: string) =>
   (key: StoryKey, vars: Vars = {}): string =>
-    STORY[key][Math.floor(nowMs / DAY_MS) % 2][lang].replace(
-      /\{(\w+)\}/g,
-      (m, n: string) => (n in vars ? String(vars[n]) : m),
+    fill(
+      (STORY_MOTION === 'travel' ? CHAIN[key] : null)?.[lang] ??
+        STORY[key][Math.floor(nowMs / DAY_MS) % 2][lang],
+      { ...vars, place },
     );
+
+/** A part of the day in travelling words, or null to use its plain advice. */
+export const chainAdvice = (
+  key: DayKey,
+  lang: 'en' | 'hi',
+  place: string,
+): string | null => {
+  const line =
+    STORY_MOTION === 'travel' ? CHAIN[key as ChainKey]?.[lang] : null;
+  return line ? fill(line, { place }) : null;
+};

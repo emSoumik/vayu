@@ -10,6 +10,7 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import type { Vars } from '../../../i18n/translate';
+import { isBuiltInLang } from '../../../i18n/catalog';
 import { useI18n } from '../../../i18n/useI18n';
 import { COLORS, INNER_FILL, SP, bodyStyle, displayStyle } from '../../theme';
 import { srOnly } from '../../chrome/srOnly';
@@ -23,6 +24,8 @@ import { PLAN_COPY } from './planCopy';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
 import { SettleWords, StillWords } from './SettleWords';
+import { chainAdvice } from './storyCopy';
+import { STORY_MOTION } from './storyLab';
 import { useOnScreen } from './useOnScreen';
 import { useStableHeight } from './useStableHeight';
 import { nowLines, stretchText } from './words';
@@ -45,6 +48,7 @@ export function DayStory({
   aqi,
   nowHour,
   scrub,
+  place,
   playKey,
   active,
   airOut,
@@ -63,6 +67,7 @@ export function DayStory({
   aqi: number | null;
   nowHour: number;
   scrub: number | null;
+  place: string;
   /** The place and day being told. */
   playKey: string;
   active: boolean;
@@ -85,11 +90,12 @@ export function DayStory({
     if (!plan || quiet) return [];
     // Marks what to do, so it can be set darker than when.
     const marked = (key: DayKey, vars?: Vars) =>
+      (isBuiltInLang(lang) ? chainAdvice(key, lang, place) : null) ??
       d(key, vars?.what ? { ...vars, what: `*${vars.what}*` } : vars);
     return plan.stretches.map((_, i) =>
       stretchText(plan, i, marked, (h) => hourLabel(h, lang)),
     );
-  }, [plan, quiet, d, lang]);
+  }, [plan, quiet, d, lang, place]);
   const only = useMemo(
     () => (quiet && aqi != null ? nowLines(aqi, nowHour, d, t) : null),
     [quiet, aqi, nowHour, d, t],
@@ -243,7 +249,7 @@ export function DayStory({
                 data-story={i}
                 style={{ ...type, gridArea: '1 / 1', position: 'relative' }}
               >
-                <SettleWords text={beat.text} />
+                <SettleWords text={beat.text} how={STORY_MOTION} />
               </span>
             </button>
             {beat.line && (
@@ -276,8 +282,12 @@ export function DayStory({
                   data-story-line=""
                   style={{ ...small, gridArea: '1 / 1', position: 'relative' }}
                 >
-                  <SettleWords text={beat.line} first={false} />
-                  {plan && chevron}
+                  <SettleWords
+                    text={beat.line}
+                    first={false}
+                    how={STORY_MOTION}
+                    tail={plan ? chevron : undefined}
+                  />
                 </span>
                 {lines.map((x, k) => (
                   <span

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AirSeries } from '../../../lib/air/airSeries';
 import { dayPlan } from './plan';
 import { story } from './story';
+import { CHAIN } from './storyChain';
 import { STORY, storySay, type StoryKey } from './storyCopy';
 
 const H = 3_600_000;
@@ -101,11 +102,24 @@ describe('its words', () => {
           ).toEqual(VARS[key as StoryKey] ?? []);
         }
   });
+  it('do the same when written to travel', () => {
+    for (const [key, line] of Object.entries(CHAIN))
+      for (const text of [line.en, line.hi]) {
+        expect(text.split('*').length % 2, text).toBe(1);
+        expect(
+          [...text.matchAll(/\{(\w+)\}/g)]
+            .map((m) => m[1])
+            .filter((x) => x !== 'place')
+            .sort(),
+          text,
+        ).toEqual(VARS[key as StoryKey] ?? []);
+      }
+  });
   it('never offers a mask against ozone', () => {
     for (const line of STORY.whyOzone)
       expect(line.en + line.hi).not.toMatch(/N95|mask|मास्क/i);
   });
   it('fills in the facts', () => {
-    expect(storySay('en', 0)('yHeavier', { n: 20 })).toMatch(/20/);
+    expect(storySay('en', 0, 'Mumbai')('yHeavier', { n: 20 })).toMatch(/20/);
   });
 });

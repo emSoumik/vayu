@@ -99,7 +99,6 @@ const DAY = {
   storyNext: { en: 'Next part of the story', hi: 'आगे बताएँ' },
   forecastAt: { en: 'Forecast for {time}', hi: '{time} का पूर्वानुमान' },
   earlierAt: { en: 'Earlier today at {time}', hi: 'आज पहले {time} पर' },
-  aboutReading: { en: 'About this reading', hi: 'इस रीडिंग के बारे में' },
   hoursMinutes: { en: '{h} h {m} min', hi: '{h} घंटे {m} मिनट' },
   hours: { en: '{h} h', hi: '{h} घंटे' },
   minutes: { en: '{m} min', hi: '{m} मिनट' },
