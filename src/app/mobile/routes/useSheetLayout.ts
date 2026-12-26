@@ -23,8 +23,8 @@ export function useSize<T extends HTMLElement>() {
   return [ref, h] as const;
 }
 
-export /** Hidden below the current detent: out of the tab order and the accessibility tree. */
-function useInert(on: boolean) {
+/** Hidden below the current detent: out of the tab order and the accessibility tree. */
+export function useInert(on: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.inert = on;

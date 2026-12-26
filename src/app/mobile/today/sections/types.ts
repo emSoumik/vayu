@@ -23,6 +23,6 @@ export interface BottomProps {
   view: SeriesView | null;
   /** Pass to the chart: fires while the user holds the chart; Today syncs the hero when the point is today. */
   onScrubPoint: (p: SeriesPoint | null) => void;
-  /** Open the Trends tab (variant U's "3 days" and "Trends and details" links). */
+  /** Open the Trends tab (the "Trends and details" link). */
   onMore?: () => void;
 }

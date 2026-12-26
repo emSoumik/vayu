@@ -1,4 +1,4 @@
-/** The quiet line under the day: what the air does next ("Air eases in 2 h"), or how fresh the reading is when there is nothing to say or the data is not live. It opens "About this reading", which says where every number comes from. */
+/** The quiet line under the day: how fresh the reading is, and what kind it is when the data is not live. It opens "About this reading", which says where every number comes from. */
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronRight, RefreshCw } from 'lucide-react';
@@ -31,7 +31,7 @@ import {
   displayStyle,
 } from '../theme';
 
-export type FreshKind = 'modelled' | 'cached' | 'offline' | 'demo';
+type FreshKind = 'modelled' | 'cached' | 'offline' | 'demo';
 export interface Fresh {
   kind: FreshKind;
   /** ISO time the data was fetched (or cached at). */
@@ -161,17 +161,13 @@ function useTick(ms = 30_000, active = true) {
   useEffect(() => {
     if (!active) return;
     const bump = () => {
-      if (typeof document === 'undefined' || !document.hidden)
-        set((n) => n + 1);
-    };
-    const id = window.setInterval(bump, ms);
-    const onVis = () => {
       if (!document.hidden) set((n) => n + 1);
     };
-    document.addEventListener('visibilitychange', onVis);
+    const id = window.setInterval(bump, ms);
+    document.addEventListener('visibilitychange', bump);
     return () => {
       window.clearInterval(id);
-      document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('visibilitychange', bump);
     };
   }, [ms, active]);
 }

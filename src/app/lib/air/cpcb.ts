@@ -1,6 +1,6 @@
 /** CPCB scale maths. data.gov.in's `avg_value` is a sub-index (0 to 500), not µg/m³: this works the PM sub-indices back to concentrations and on to US AQI. Pure, shared by the server and the app. */
 
-export type CpcbPollutant =
+type CpcbPollutant =
   'PM2.5' | 'PM10' | 'NO2' | 'SO2' | 'CO' | 'O3' | 'NH3' | 'Pb';
 
 const ALIASES: Record<string, CpcbPollutant> = {
@@ -108,7 +108,7 @@ export interface SubIndexInput {
   subIndex: number;
 }
 
-export interface StationScale {
+interface StationScale {
   indiaAqi: number;
   dominant: CpcbPollutant;
   usAqi: number | null;

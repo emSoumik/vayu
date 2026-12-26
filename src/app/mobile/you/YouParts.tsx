@@ -1,8 +1,7 @@
-/** You-tab primitives. iOS inset-grouped lists in the Sky language: Group (label, flat white panel, footer), Cell (52px row, press = full-bleed highlight + content scale), switch, check, chevron, pill action. */
+/** You-tab primitives. iOS inset-grouped lists in the Sky language: Group (label, flat white panel), Cell (52px row, press = full-bleed highlight + content scale), switch, check, chevron, pill action. */
 import {
   memo,
   type CSSProperties,
-  type KeyboardEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -26,13 +25,13 @@ import {
   bodyStyle,
 } from '../theme';
 
-export const DANGER = '#C2362F';
+const DANGER = '#C2362F';
 /** Accent for small text (the plain accent is 4.4:1 on the ground; this clears 4.5 everywhere). */
 export const ACCENT_TEXT = '#1F55B8';
 const PLAIN_FILL = 'rgba(16,22,43,0.05)';
 const DANGER_FILL = 'rgba(194,54,47,0.09)';
 /** Row label size (iOS list text). */
-export const ROW = TYPE.bodyL;
+const ROW = TYPE.bodyL;
 
 /** Scoped rules the inline styles cannot express: inset hairlines between rows, retina hairline weight, rounded inset focus ring (so it is never clipped by the card corners), desktop hover. Render once per screen. */
 export const YouStyles = memo(function YouStyles() {
@@ -59,22 +58,14 @@ export const YouStyles = memo(function YouStyles() {
 
 let groupsRevealed = false;
 
-/** One iOS-style group: small label (13/600 ink2) with an optional trailing control, a flat white panel of hairline rows, and a 13px footer. */
+/** One iOS-style group: small label (13/600 ink2) over a flat white panel of hairline rows. */
 export function Group({
   i = 0,
   label,
-  trailing,
-  above,
-  footer,
-  layoutCard,
   children,
 }: {
   i?: number;
   label?: ReactNode;
-  trailing?: ReactNode;
-  above?: ReactNode;
-  footer?: ReactNode;
-  layoutCard?: boolean;
   children: ReactNode;
 }) {
   const { lang } = useI18n();
@@ -100,7 +91,7 @@ export function Group({
       }}
       style={{ flexShrink: 0 }}
     >
-      {(label || trailing) && (
+      {label && (
         <div
           style={{
             position: 'relative',
@@ -114,49 +105,26 @@ export function Group({
             marginBottom: SP.xs,
           }}
         >
-          {label ? (
-            <h2
-              id={id}
-              style={{
-                margin: 0,
-                ...bodyStyle(lang, TYPE.caption),
-                fontWeight: 600,
-                color: COLORS.ink2,
-              }}
-            >
-              {label}
-            </h2>
-          ) : (
-            <span />
-          )}
-          {trailing}
+          <h2
+            id={id}
+            style={{
+              margin: 0,
+              ...bodyStyle(lang, TYPE.caption),
+              fontWeight: 600,
+              color: COLORS.ink2,
+            }}
+          >
+            {label}
+          </h2>
         </div>
       )}
-      {above && <div style={{ marginBottom: SP.sm }}>{above}</div>}
       <Card
         className="you-card"
-        layout={layoutCard}
         transition={{ layout: SPRING }}
         style={{ padding: 0, ...FLAT }}
       >
         {children}
       </Card>
-      {footer && (
-        <motion.p
-          layout="position"
-          transition={{ layout: SPRING }}
-          style={{
-            margin: 0,
-            padding: `${SP.sm}px ${SP.lg}px 0`,
-            ...bodyStyle(lang, TYPE.caption),
-            lineHeight: lang === 'en' ? 1.4 : 1.6,
-            color: COLORS.ink2,
-            textWrap: 'pretty',
-          }}
-        >
-          {footer}
-        </motion.p>
-      )}
     </motion.section>
   );
 }
@@ -164,42 +132,25 @@ export function Group({
 const GLOW = { rest: { opacity: 0 }, press: { opacity: 1 } };
 const SCALE = { rest: { scale: 1 }, press: { scale: PRESS } };
 
-export interface CellProps {
+interface CellProps {
   children: ReactNode;
   /** Makes the row a pressable button. */
   onClick?: () => void;
-  /** Makes the row a link (wins over onClick). */
-  href?: string;
   role?: string;
   checked?: boolean;
-  label?: string;
-  tabIndex?: number;
-  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
-  innerRef?: (el: HTMLElement | null) => void;
   direction?: 'row' | 'column';
   gap?: number;
-  align?: CSSProperties['alignItems'];
-  justify?: CSSProperties['justifyContent'];
-  minHeight?: number;
   padding?: string;
 }
 
-/** A list row, min 52px. Static (div) unless onClick/href is given. Pressable rows highlight edge to edge (like an iOS cell) while their content scales to PRESS. */
+/** A list row, min 52px. Static (div) unless onClick is given. Pressable rows highlight edge to edge (like an iOS cell) while their content scales to PRESS. */
 export function Cell({
   children,
   onClick,
-  href,
   role,
   checked,
-  label,
-  tabIndex,
-  onKeyDown,
-  innerRef,
   direction = 'row',
   gap = SP.md,
-  align,
-  justify,
-  minHeight = 52,
   padding = `${SP.sm}px ${SP.lg}px`,
 }: CellProps) {
   const { lang } = useI18n();
@@ -221,14 +172,13 @@ export function Cell({
     position: 'relative',
     display: 'flex',
     flexDirection: direction,
-    alignItems: align ?? (direction === 'row' ? 'center' : 'stretch'),
-    justifyContent: justify,
+    alignItems: direction === 'row' ? 'center' : 'stretch',
     gap,
-    minHeight,
+    minHeight: 52,
     padding,
     boxSizing: 'border-box',
   };
-  if (!onClick && !href) {
+  if (!onClick) {
     return (
       <div className="you-cell" style={root}>
         <div style={body}>{children}</div>
@@ -240,10 +190,6 @@ export function Cell({
     'data-press': '',
     role,
     'aria-checked': checked,
-    'aria-label': label,
-    tabIndex,
-    onKeyDown,
-    ref: innerRef,
     initial: 'rest',
     animate: 'rest',
     whileTap: 'press',
@@ -272,11 +218,7 @@ export function Cell({
       </motion.span>
     </>
   );
-  return href ? (
-    <motion.a href={href} {...shared}>
-      {inner}
-    </motion.a>
-  ) : (
+  return (
     <motion.button type="button" onClick={onClick} {...shared}>
       {inner}
     </motion.button>
@@ -287,37 +229,24 @@ export function Cell({
 export function RowText({
   title,
   caption,
-  tone = 'ink',
-  center,
 }: {
   title: ReactNode;
   caption?: ReactNode;
-  tone?: 'ink' | 'dim' | 'accent' | 'danger';
-  center?: boolean;
 }) {
   const { lang } = useI18n();
-  const color =
-    tone === 'accent'
-      ? ACCENT_TEXT
-      : tone === 'danger'
-        ? DANGER
-        : tone === 'dim'
-          ? COLORS.ink3
-          : COLORS.ink;
   return (
     <span
       style={{
         flex: 1,
         minWidth: 0,
         display: 'block',
-        textAlign: center ? 'center' : undefined,
       }}
     >
       <span
         style={{
           display: 'block',
           fontWeight: 500,
-          color,
+          color: COLORS.ink,
           transition: 'color 200ms cubic-bezier(0.23,1,0.32,1)',
         }}
       >

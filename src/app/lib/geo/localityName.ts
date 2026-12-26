@@ -15,6 +15,7 @@
  * cannot steal a well-mapped area, because nearness falls off with distance and mentions are capped.
  */
 import { knownIndianCity } from './aliases';
+import { distanceKm } from './distance';
 import type { Locality } from './photon';
 
 interface Props {
@@ -39,7 +40,7 @@ interface Feature {
   lat?: number;
 }
 
-export interface LatLon {
+interface LatLon {
   lat: number;
   lon: number;
 }
@@ -181,15 +182,11 @@ function features(payload: unknown): Feature[] {
   return out;
 }
 
-const km = (a: LatLon, lat: number, lon: number) => {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((lat - a.lat) * rad) / 2) ** 2 +
-    Math.cos(a.lat * rad) *
-      Math.cos(lat * rad) *
-      Math.sin(((lon - a.lon) * rad) / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-};
+const km = (a: LatLon, lat: number, lon: number) =>
+  distanceKm(
+    { latitude: a.lat, longitude: a.lon },
+    { latitude: lat, longitude: lon },
+  );
 
 /** Km from the point to a feature: 0 inside its extent, else to the extent's edge, else to its centre. */
 function kmTo(at: LatLon, f: Feature): number | undefined {
@@ -244,12 +241,8 @@ function metroOf(county: string | undefined): string | undefined {
     : undefined;
 }
 
-/** Scored candidates, best first: exported for tests and tuning. */
-export function scoreCandidates(
-  payload: unknown,
-  context?: unknown,
-  at?: LatLon,
-) {
+/** Scored candidates, best first. */
+function scoreCandidates(payload: unknown, context?: unknown, at?: LatLon) {
   const near = features(payload);
   const list = near.map((f) => f.p);
   // Photon sorts by distance: nearer features count a little more.

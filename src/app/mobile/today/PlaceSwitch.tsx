@@ -38,8 +38,7 @@ export function PlaceSwitch({
       toastLeftRef.current = 5000;
       return;
     }
-    if (toastHold || (typeof document !== 'undefined' && document.hidden))
-      return;
+    if (toastHold || document.hidden) return;
     const started = Date.now();
     const timer = window.setTimeout(() => setAdded(null), toastLeftRef.current);
     return () => {

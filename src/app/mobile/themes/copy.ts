@@ -31,7 +31,7 @@ export const THEME_COPY = {
   },
 } satisfies CopyTable<string>;
 
-export type ThemeCopyKey = keyof typeof THEME_COPY;
+type ThemeCopyKey = keyof typeof THEME_COPY;
 
 /** Copy keys for each theme's name and description. */
 export const THEME_KEYS: Record<

@@ -8,7 +8,7 @@ import { useReducedMotion } from 'motion/react';
 import { COLORS } from '../theme';
 import { LINE_HUE } from './colors';
 
-export type CityMood = 'idle' | 'compare';
+type CityMood = 'idle' | 'compare';
 type P = readonly [number, number];
 
 /** Streets run on the whole numbers, blocks lie between them. Half a street's width, in blocks. */

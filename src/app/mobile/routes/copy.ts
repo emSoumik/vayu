@@ -70,8 +70,7 @@ export type RouteKey =
   | 'startAria'
   | 'fieldTo'
   | 'whereFrom'
-  | 'approximateStart'
-  | 'outside';
+  | 'approximateStart';
 
 export const ROUTE_COPY: CopyTable<RouteKey> = {
   bandGood: { en: 'Good air', hi: 'हवा अच्छी' },
@@ -227,10 +226,6 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
   approximateStart: {
     en: 'Your location is approximate, so check the start before you go.',
     hi: 'आपकी लोकेशन अनुमानित है, निकलने से पहले शुरुआत जाँच लें।',
-  },
-  outside: {
-    en: 'Routes cover places in India for now. Choose a point inside India.',
-    hi: 'रास्ते अभी सिर्फ़ भारत में मिलते हैं। भारत के अंदर की जगह चुनें।',
   },
   comparing: {
     en: 'Comparing the air on each road',

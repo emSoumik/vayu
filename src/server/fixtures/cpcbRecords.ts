@@ -1,5 +1,4 @@
 /** A few real stations in the data.gov.in resource's documented shape (one record per station and pollutant). `avg_value` is a CPCB sub-index, not µg/m³. Used by tests and local dev, where there is no API key. */
-export const CPCB_FIXTURE_UPDATED = '22-12-2026 19:00:00';
 
 export const CPCB_FIXTURE: Record<string, string>[] = [
   {

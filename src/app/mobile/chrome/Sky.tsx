@@ -65,7 +65,8 @@ const STARS = Array.from({ length: 46 }, (_, i) => {
   };
 });
 
-function HorizonSky({ band, hour }: { band: number; hour: number }) {
+function HorizonSky({ band }: { band: number }) {
+  const hour = useSkyHour();
   return (
     <>
       <div style={{ ...FILL_ABS, background: horizonBg(band, hour) }} />
@@ -93,11 +94,6 @@ function HorizonSky({ band, hour }: { band: number; hour: number }) {
   );
 }
 
-function LiveHorizonBackdrop({ band }: { band: number }) {
-  return <HorizonSky band={band} hour={useSkyHour()} />;
-}
-
-/** One backdrop for one band (-1: no reading yet). The full-screen Sky keeps warmed looks mounted; thumbnails draw the same code smaller (`still` keeps Bloom from breathing). */
 /** How long the sky crossfades to a new theme and to a new band. EdgeChrome tweens Safari's top strip on the same curve and duration, so
  * the status bar moves with the page frame by frame instead of jumping ahead of it (Safari then eases its bar for about four frames, which
  * showed as a band of the old colour above the new sky). */
@@ -150,28 +146,21 @@ function BandFade({
   );
 }
 
+/** One backdrop for one band (-1: no reading yet). The full-screen Sky keeps warmed looks mounted; thumbnails draw the same code smaller (`still` keeps Bloom from breathing). */
 export const SkyBackdrop = memo(function SkyBackdrop({
   theme,
   band,
   still = false,
-  hour,
   active = true,
 }: {
   theme: HomeTheme;
   band: number;
   still?: boolean;
-  hour?: number;
   active?: boolean;
 }) {
   // Fixed at mount: recomputing it on a re-render would shift the running breath.
   const [phase] = useState(bloomPhase);
-  if (theme === 'horizon') {
-    return hour == null ? (
-      <LiveHorizonBackdrop band={band} />
-    ) : (
-      <HorizonSky band={band} hour={hour} />
-    );
-  }
+  if (theme === 'horizon') return <HorizonSky band={band} />;
   if (theme === 'bloom') {
     const play = {
       animationPlayState:

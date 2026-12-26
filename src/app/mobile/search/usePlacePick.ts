@@ -118,9 +118,8 @@ export function usePlacePick(
     };
     setRecents(
       addRecent(scope, {
-        id: item.type === 'result' ? String(p.id) : p.id,
+        id: String(p.id),
         ...meta,
-        area: p.area,
         latitude: p.latitude,
         longitude: p.longitude,
       }),

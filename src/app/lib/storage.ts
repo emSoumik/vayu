@@ -32,7 +32,7 @@ export function writeStorage<T>(key: string, value: T): boolean {
   }
 }
 
-export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 const MAX_CACHE_ENTRIES = 32;
 

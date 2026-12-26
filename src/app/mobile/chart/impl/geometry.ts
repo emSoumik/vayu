@@ -107,7 +107,6 @@ export function chains(segs: Seg[]): Seg[][] {
   return out;
 }
 
-/** SVG path data for the segments: one `M` per connected chain. Empty string when there are none. */
 /** y of the drawn curve at plot x (exact: monotoneSegments puts the control x's at thirds, so x is linear in t). Null in a hole or beyond the ends. */
 export function curveYAt(segs: Seg[], x: number): number | null {
   const n = segs.length;
@@ -132,6 +131,7 @@ export function curveYAt(segs: Seg[], x: number): number | null {
   );
 }
 
+/** SVG path data for the segments: one `M` per connected chain. Empty string when there are none. */
 export function linePath(segs: Seg[]): string {
   const groups = chains(segs);
   if (groups.length === 0) return '';
@@ -219,14 +219,12 @@ export function nearestIndex(xs: number[], x: number): number {
 export const clamp = (v: number, lo: number, hi: number) =>
   Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-/* ---------- colour along time ---------- */
-
 type Rgb = [number, number, number];
 const hexRgb = (hex: string): Rgb => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
-export const BAND_RGB: Rgb[] = AQI_STRIP.map(hexRgb);
+const BAND_RGB: Rgb[] = AQI_STRIP.map(hexRgb);
 export const bandColor = (aqi: number): string => AQI_STRIP[bandForAqi(aqi)];
 
 export interface Stop {
@@ -235,7 +233,7 @@ export interface Stop {
 }
 
 /** How much lightness a line loses against its fill colour: enough that yellow reads on near-white paper, hue and chroma kept (a mix towards ink would turn yellow to olive). */
-export const DEEP = 0.15;
+const DEEP = 0.15;
 
 const rgbToHsl = ([r, g, b]: Rgb): [number, number, number] => {
   const R = r / 255;
@@ -370,8 +368,6 @@ export function colourStops(
   return stops;
 }
 
-/* ---------- ribbon ---------- */
-
 export interface Cell {
   from: number;
   to: number;
@@ -398,8 +394,6 @@ export function ribbonCells(
   return out;
 }
 
-/* ---------- labels ---------- */
-
 export interface Box {
   x: number;
   y: number;
@@ -420,13 +414,13 @@ function hasOverlap(box: Box, list: Box[], pad: number): boolean {
   return false;
 }
 
-export interface LabelOption {
+interface LabelOption {
   w: number;
   h: number;
   candidates: { x: number; y: number }[];
 }
 
-export interface LabelChoice {
+interface LabelChoice {
   x: number;
   y: number;
   /** Index of the option (text variant) that fitted. */
@@ -434,7 +428,7 @@ export interface LabelChoice {
 }
 
 /**
- * Like placeLabels, but each label offers text variants (long first, then shorter) and obstacles come in two kinds. Every label
+ * Places labels in priority order. Each offers text variants (long first, then shorter) and obstacles come in two kinds. Every label
  * tries all its variants and spots while keeping clear of the `soft` boxes (a hairline); only a label marked `crossSoft` may then
  * fall back to a spot that crosses one, and one marked `ignoreSoft` never minds them (its spots are tied to something else, a column). Hard boxes and earlier labels are never overlapped. No fit: null.
  */
@@ -544,8 +538,6 @@ export function aroundDot(
     for (const dx of shifts) out.push({ x: cx - w / 2 + dx, y });
   return out;
 }
-
-/* ---------- text width ---------- */
 
 let ctx: CanvasRenderingContext2D | null | undefined;
 const MAX_WIDTH_CACHE = 512;

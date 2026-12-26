@@ -88,7 +88,7 @@ export function readPicks(): PlacePick[] {
   return cachedPicks;
 }
 
-export interface PickedPlace {
+interface PickedPlace {
   id: string;
   name: string;
   area: string;

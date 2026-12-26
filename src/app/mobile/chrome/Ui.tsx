@@ -238,12 +238,12 @@ export function Card({
   );
 }
 
-export type SegOption<T extends string> = {
+type SegOption<T extends string> = {
   value: T;
   label: ReactNode;
   aria?: string;
 };
-/** Segmented control (ref: Meals / Advises / Water). Track 40 tall, white thumb glides on a spring. Arrow keys move. Constant weight; colour signals state. */
+/** Segmented control. Track 44 tall, white thumb glides on a spring. Arrow keys move. Constant weight; colour signals state. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -365,8 +365,8 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Odometer number: each digit column rolls to its new value (600ms strong ease-out). Instant under reduced motion. */
-/** `fast`: while the user scrubs, the roll keeps pace with the finger (0.3s); passive updates take 0.6s. */
+/** Odometer number: each digit column rolls to its new value (strong ease-out). Instant under reduced motion.
+ * `fast`: while the user scrubs, the roll keeps pace with the finger (0.3s); passive updates take 0.6s. */
 export function RollingNumber({
   value,
   style,
@@ -443,6 +443,8 @@ export function RollingNumber({
   );
 }
 
+const SCALE_GRADIENT = `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`;
+
 /** Six-band strip with a frosted thumb. */
 export function AqiScale({
   aqi,
@@ -479,7 +481,7 @@ export function AqiScale({
               width: '100%',
               height: 6,
               borderRadius: 3,
-              background: `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`,
+              background: SCALE_GRADIENT,
             }}
           />
           {p != null && (
@@ -526,7 +528,7 @@ export function AqiScale({
             width: '100%',
             height: 8,
             borderRadius: 4,
-            background: `linear-gradient(90deg, ${AQI_STRIP.map((c, i) => `${c} ${((i + 0.5) / 6) * 100}%`).join(', ')})`,
+            background: SCALE_GRADIENT,
           }}
         />
         {p != null && (

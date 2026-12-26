@@ -6,7 +6,7 @@ import {
   type UsageMetric,
 } from '../shared/control';
 
-export interface Headline {
+interface Headline {
   tone: 'good' | 'watch' | 'off';
   title: string;
   body: string;

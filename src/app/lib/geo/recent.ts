@@ -1,8 +1,8 @@
 import { readStorage, writeStorage } from '../storage';
 
 /** Cleared with the rest of the device data: clearVayuStorage removes every key that starts with "vayu". */
-export type RecentScope = 'city' | 'any';
-export const recentKey = (scope: RecentScope) => `vayu.recent.${scope}`;
+type RecentScope = 'city' | 'any';
+const recentKey = (scope: RecentScope) => `vayu.recent.${scope}`;
 /** Before scoping, city picks and Routes searches shared one list. */
 const LEGACY_KEY = 'vayu.recentSearches';
 export const MAX_RECENT = 5;

@@ -59,7 +59,7 @@ export const HORIZON_NEUTRAL = {
   nglow: '#A9C4EE',
 } as const;
 
-export const LIGHT = [
+const LIGHT = [
   { h: 0, d: 1, i: 0.7, s: 36, p: 48 },
   { h: 4, d: 1, i: 0.7, s: 36, p: 48 },
   { h: 5.25, d: 0.85, i: 0.85, s: 36, p: 48 },
@@ -74,7 +74,7 @@ export const LIGHT = [
   { h: 24, d: 1, i: 0.7, s: 36, p: 48 },
 ] as const;
 
-export const CALM = [
+const CALM = [
   { top: '#52B497', accent: '#78C7C4', mid: '#CCEBE0', ink: false },
   { top: '#E3BF54', accent: '#F0D57A', mid: '#F8ECC7', ink: true },
   { top: '#E99B5E', accent: '#F2B980', mid: '#FAE0C8', ink: true },
@@ -83,7 +83,7 @@ export const CALM = [
   { top: '#6E334E', accent: '#8B4D67', mid: '#DBC0CA', ink: false },
 ] as const;
 
-export const NEUTRAL = {
+const NEUTRAL = {
   top: '#6F9BD8',
   accent: '#99BFE8',
   mid: '#CFE0F4',
@@ -98,16 +98,15 @@ export const BLOOM = [
   { field: '#E7DCE0', halo: '#EDBBA9', ring: '#DC7B8B', core: '#CC5A7E' },
 ] as const;
 
-export const BLOOM_NEUTRAL = {
+const BLOOM_NEUTRAL = {
   field: '#E7EEF7',
   halo: '#D8E6F8',
   ring: '#A9C6EE',
   core: '#7FA6E0',
 } as const;
 
-export const bloomOf = (i: number) => (i < 0 ? BLOOM_NEUTRAL : BLOOM[i]);
+const bloomOf = (i: number) => (i < 0 ? BLOOM_NEUTRAL : BLOOM[i]);
 
-const MAX_HORIZON_CACHE = 512;
 const horizonBgCache = new Map<string, string>();
 const skyDarkCache = new Map<string, boolean>();
 const calmBaseCache = new Map<number, string>();
@@ -116,18 +115,14 @@ const bloomBaseCache = new Map<number, string>();
 const bloomHaloCache = new Map<number, string>();
 const bloomAuraCache = new Map<number, string>();
 
-function setBounded<K, V>(map: Map<K, V>, key: K, value: V, max: number): V {
-  if (map.size >= max && !map.has(key)) {
-    const oldest = map.keys().next().value;
-    if (oldest !== undefined) map.delete(oldest);
-  }
+/** Keys are a band (or none) and at most a half hour of the day, so the caches stay small without eviction. */
+function remember<K, V>(map: Map<K, V>, key: K, value: V): V {
   map.set(key, value);
   return value;
 }
 
-export const quantizeHour = (h: number) =>
-  Math.floor((((h % 24) + 24) % 24) * 2) / 2;
-export const hexRgb = (h: string): [number, number, number] => [
+const quantizeHour = (h: number) => Math.floor((((h % 24) + 24) % 24) * 2) / 2;
+const hexRgb = (h: string): [number, number, number] => [
   parseInt(h.slice(1, 3), 16),
   parseInt(h.slice(3, 5), 16),
   parseInt(h.slice(5, 7), 16),
@@ -156,7 +151,7 @@ const toByte = (v: number) =>
     ) * 255,
   );
 
-export function oklab(hex: string): number[] {
+function oklab(hex: string): number[] {
   const [r, g, b] = hexRgb(hex).map(toLin);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -168,7 +163,7 @@ export function oklab(hex: string): number[] {
   ];
 }
 
-export function fromOklab([L, A, B]: number[]): string {
+function fromOklab([L, A, B]: number[]): string {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
@@ -190,7 +185,7 @@ export function mixOk(a: string, b: string, t: number): string {
   return fromOklab(x.map((v, k) => v + (y[k] - v) * t));
 }
 
-export function oklch(hex: string): number[] {
+function oklch(hex: string): number[] {
   const [L, A, B] = oklab(hex);
   return [
     L,
@@ -199,7 +194,7 @@ export function oklch(hex: string): number[] {
   ];
 }
 
-export const fromOklch = (L: number, C: number, h: number) =>
+const fromOklch = (L: number, C: number, h: number) =>
   fromOklab([
     L,
     C * Math.cos((h * Math.PI) / 180),
@@ -288,7 +283,7 @@ function nightPoints(
   return out;
 }
 
-export function horizonPoints(
+function horizonPoints(
   band: number,
   hour: number,
 ): Array<readonly [string, number]> {
@@ -322,13 +317,12 @@ export function skyDark(hour: number, band = -1): boolean {
   const key = `${band}@${qh}`;
   const hit = skyDarkCache.get(key);
   if (hit !== undefined) return hit;
-  if (lightAt(qh).d >= 0.78)
-    return setBounded(skyDarkCache, key, true, MAX_HORIZON_CACHE);
+  if (lightAt(qh).d >= 0.78) return remember(skyDarkCache, key, true);
   const pts = horizonPoints(band, qh);
   const ls = [lum(pts[0][0]), lum(pts[1][0])];
   const white = 1.05 / (Math.max(...ls) + 0.05);
   const ink = (Math.min(...ls) + 0.05) / (lum(COLORS.ink) + 0.05);
-  return setBounded(skyDarkCache, key, white > ink, MAX_HORIZON_CACHE);
+  return remember(skyDarkCache, key, white > ink);
 }
 
 export function horizonBg(band: number, hour: number): string {
@@ -351,11 +345,10 @@ export function horizonBg(band: number, hour: number): string {
     }
   }
   out.push(`${COLORS.ground} ${pts[pts.length - 1][1]}%`);
-  return setBounded(
+  return remember(
     horizonBgCache,
     key,
     `linear-gradient(180deg, ${out.join(', ')})`,
-    MAX_HORIZON_CACHE,
   );
 }
 
@@ -384,7 +377,7 @@ export function calmBgBase(i: number): string {
   const hit = calmBaseCache.get(i);
   if (hit !== undefined) return hit;
   const c = i < 0 ? NEUTRAL : CALM[i];
-  return setBounded(
+  return remember(
     calmBaseCache,
     i,
     [
@@ -392,7 +385,6 @@ export function calmBgBase(i: number): string {
       down(c.mid, 0, GROUND - 2),
       COLORS.ground,
     ].join(','),
-    8,
   );
 }
 
@@ -401,14 +393,13 @@ export function calmAccentBg(i: number): string {
   const hit = calmAccentCache.get(i);
   if (hit !== undefined) return hit;
   const c = i < 0 ? NEUTRAL : CALM[i];
-  return setBounded(
+  return remember(
     calmAccentCache,
     i,
     [
       light('82% 44% at 88% -4%', c.accent, 0.48, 0),
       'radial-gradient(66% 28% at 96% -2%, rgba(255,255,255,0.24), transparent 72%)',
     ].join(','),
-    8,
   );
 }
 
@@ -417,7 +408,7 @@ export function bloomFieldBaseBg(i: number): string {
   const hit = bloomBaseCache.get(i);
   if (hit !== undefined) return hit;
   const c = bloomOf(i);
-  return setBounded(
+  return remember(
     bloomBaseCache,
     i,
     [
@@ -425,7 +416,6 @@ export function bloomFieldBaseBg(i: number): string {
       `linear-gradient(${c.field}, ${c.field}) 0 0 / 100% 48% no-repeat`,
       COLORS.ground,
     ].join(','),
-    8,
   );
 }
 
@@ -433,11 +423,10 @@ export function bloomHaloBg(i: number): string {
   const hit = bloomHaloCache.get(i);
   if (hit !== undefined) return hit;
   const c = bloomOf(i);
-  return setBounded(
+  return remember(
     bloomHaloCache,
     i,
     light('84% 40% at 50% 26%', c.halo, 0.95, 0),
-    8,
   );
 }
 
@@ -448,14 +437,13 @@ export function bloomAuraBg(i: number): string {
   if (hit !== undefined) return hit;
   const c = bloomOf(i);
   const y = (v: number) => ((v / AURA_H) * 100).toFixed(1) + '%';
-  return setBounded(
+  return remember(
     bloomAuraCache,
     i,
     [
       light(`36% ${y(18)} at 46% ${y(27)}`, c.core, 1, 0),
       light(`56% ${y(27)} at 58% ${y(24)}`, c.ring, 0.85, 0),
     ].join(','),
-    8,
   );
 }
 
@@ -520,14 +508,14 @@ export function sampleSkyColorAt(
 /** The sky's film grain (Sky.tsx): white noise, mean alpha 0.5, at 5.5% opacity, over the top GROUND% of the sky and faded out over its lower 45%.
  * Safari samples one flat colour from the edge strip, so the strip carries the grain's average lift: no step where the noise begins. */
 export const GRAIN_OPACITY = 0.055;
-export function grainLift(pct: number): number {
+function grainLift(pct: number): number {
   const full = 0.55 * GROUND;
   const fade =
     pct <= full ? 1 : pct >= GROUND ? 0 : 1 - (pct - full) / (GROUND - full);
   return 0.5 * GRAIN_OPACITY * fade;
 }
 
-export interface EdgePaletteInput {
+interface EdgePaletteInput {
   theme: HomeTheme;
   aqi: number | null;
   hour: number;
@@ -548,7 +536,7 @@ export interface EdgePaletteInput {
 }
 
 /**
- * The one palette for the browser's edges: `top` goes to the top strip, html and theme-color; `bottom` to the bottom strip and body.
+ * The one palette for the browser's edges: `top` goes to the top strip and theme-color; `bottom` to html, body and the ground under Safari's toolbar.
  * `top` is the colour of the first visible row of the page right under the strip: the sky at its live lift and scroll, plus its grain and,
  * on Today once the hero has gone, the paper fade.
  */
@@ -617,8 +605,6 @@ export const skyText = (
     skyDark(hour, aqi == null ? -1 : bandIndex(aqi))
   )
     return '#FFFFFF';
-  void aqi;
-  void theme;
   return COLORS.ink;
 };
 

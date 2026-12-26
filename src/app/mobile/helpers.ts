@@ -10,7 +10,6 @@ import {
   isGpsPlace,
   isMyLocationName,
 } from '../lib/geo/gpsPlace';
-export { localeFor };
 
 const BAND_KEYS = {
   green: { label: 'aqiGood', advice: 'adviceGood' },
@@ -67,25 +66,18 @@ export function placeTitle(
   return { gps: true, title: s('myLocation'), detail, sub: gpsSubtitle(place) };
 }
 
-const MAX_HOUR_LABELS = 128;
-const hourLabelCache = new Map<string, string>();
-const MAX_RTF_CACHE = 32;
+const hourLabelCache = new Map<number, string>();
 const rtfCache = new Map<string, Intl.RelativeTimeFormat>();
 
 export function hourLabel(hour: number, lang: Lang): string {
   // Non-English locales keep a 24-hour clock to avoid mixed Latin am/pm across Indic and CJK scripts.
   if (lang !== 'en') return `${String(hour).padStart(2, '0')}:00`;
-  const key = `${lang}|${hour}`;
-  const hit = hourLabelCache.get(key);
+  const hit = hourLabelCache.get(hour);
   if (hit !== undefined) return hit;
   const value = new Date(2000, 0, 1, hour).toLocaleTimeString(localeFor(lang), {
     hour: 'numeric',
   });
-  if (hourLabelCache.size >= MAX_HOUR_LABELS) {
-    const oldest = hourLabelCache.keys().next().value;
-    if (oldest !== undefined) hourLabelCache.delete(oldest);
-  }
-  hourLabelCache.set(key, value);
+  hourLabelCache.set(hour, value);
   return value;
 }
 
@@ -93,10 +85,6 @@ function getRtf(locale: string): Intl.RelativeTimeFormat {
   let rtf = rtfCache.get(locale);
   if (!rtf) {
     rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-    if (rtfCache.size >= MAX_RTF_CACHE) {
-      const oldest = rtfCache.keys().next().value;
-      if (oldest !== undefined) rtfCache.delete(oldest);
-    }
     rtfCache.set(locale, rtf);
   }
   return rtf;

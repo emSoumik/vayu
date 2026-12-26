@@ -7,12 +7,12 @@ export const ENV_WOOD = 1;
 export const ENV_PARK = 2;
 export const ENV_WATER = 4;
 export const ENV_HIGHWAY = 8;
-export const ENV_PRIMARY = 16;
-export const ENV_TUNNEL = 32;
+const ENV_PRIMARY = 16;
+const ENV_TUNNEL = 32;
 export const ENV_INDUSTRIAL = 64;
 export const ENV_PATH = 128;
 
-export interface CorridorPark {
+interface CorridorPark {
   readonly longitude: number;
   readonly latitude: number;
   readonly area: number;
@@ -36,7 +36,7 @@ export interface CorridorTileMetrics {
   readonly sampleCoverage: number;
 }
 
-export interface TileCoord {
+interface TileCoord {
   readonly z: number;
   readonly x: number;
   readonly y: number;
@@ -81,7 +81,7 @@ export function lngLatToTileFrac(
   return [x, y];
 }
 
-export function tileFracToLngLat(
+function tileFracToLngLat(
   xFrac: number,
   yFrac: number,
   zoom: number,

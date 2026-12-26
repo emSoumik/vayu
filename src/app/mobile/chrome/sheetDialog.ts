@@ -9,8 +9,8 @@ import {
 } from 'react';
 import { readUnder } from './under';
 
-export const SHEET_DISMISS_DISTANCE = 110;
-export const SHEET_DISMISS_VELOCITY = 450;
+const SHEET_DISMISS_DISTANCE = 110;
+const SHEET_DISMISS_VELOCITY = 450;
 
 let openDialogCount = 0;
 const modalListeners = new Set<() => void>();

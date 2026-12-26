@@ -68,7 +68,7 @@ function markerTop(aqi: number, open: Zone) {
   return topOf(z, open) + h - 14 - MARKER_H - heightIn(aqi) * room;
 }
 
-export interface PlanSheetProps {
+interface PlanSheetProps {
   open: boolean;
   onClose: () => void;
   plan: DayPlan;

@@ -9,7 +9,7 @@ import type {
   RouteTravelMode,
 } from './types';
 
-export interface OrsSummaryItem {
+interface OrsSummaryItem {
   readonly value?: unknown;
   readonly distance?: unknown;
   readonly amount?: unknown;
@@ -145,7 +145,7 @@ export function parseOrsRoadProfile(
   };
 }
 
-export interface RouteEnvironmentInput {
+interface RouteEnvironmentInput {
   readonly ambientPm25: number | null;
   readonly tileMetrics: CorridorTileMetrics | null;
   readonly roadProfile: OrsRoadProfile | null;
@@ -245,14 +245,8 @@ export function computeRouteEnvironment(
   const steepRatio = round2(roadProfile?.steepRatio ?? 0);
   const ascentMeters = roadProfile?.ascentMeters ?? null;
 
-  const no2Multiplier =
-    airContext?.no2 !== null && airContext !== null && airContext.no2 > 30
-      ? 1.2
-      : 1;
-  const dustMultiplier =
-    airContext?.pm10 !== null && airContext !== null && airContext.pm10 > 50
-      ? 1.25
-      : 1;
+  const no2Multiplier = (airContext?.no2 ?? 0) > 30 ? 1.2 : 1;
+  const dustMultiplier = (airContext?.pm10 ?? 0) > 50 ? 1.25 : 1;
   const climbWeight = mode === 'cycle' ? 0.08 : 0.05;
 
   const highwayPenalty = highwayRatio * 0.16 * no2Multiplier;
@@ -408,7 +402,7 @@ function overlapRatioFromSamples(
   return close / sa.length;
 }
 
-export interface DiverseCandidate {
+interface DiverseCandidate {
   readonly geometry: readonly RouteCoordinate[];
   readonly distanceMeters: number;
   readonly durationSeconds: number;

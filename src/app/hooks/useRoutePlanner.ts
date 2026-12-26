@@ -17,7 +17,6 @@ import type { LocationPoint } from '../data/navigation';
 import type { SavedPlace } from '../data/profile';
 import {
   describeRouteError,
-  pinnedLocation,
   rankRoutes,
   routeCoverageGap,
   statusFromError,
@@ -29,14 +28,14 @@ import {
 } from '../mobile/lib/routes-view';
 
 /** 'setup': the trip still needs a start or a destination, so nothing is requested. */
-export type RoutePlannerState = 'setup' | 'loading' | 'available' | 'error';
-export type NoticeKind = 'locateFail' | 'outside';
-export type Notice = { id: number; kind: NoticeKind } | null;
+type RoutePlannerState = 'setup' | 'loading' | 'available' | 'error';
+/** A fresh `id` for each failed "use my location", so the note shows again. */
+type Notice = { id: number } | null;
 
 /** One end of a trip. `approximate`: the device only gave a rough position, so the screen says to check it. */
 export type TripPoint = LocationPoint & { approximate?: boolean };
 
-export interface RouteFailure {
+interface RouteFailure {
   title: string;
   message: string;
   retryable: boolean;
@@ -50,7 +49,7 @@ const NOWHERE = { latitude: 0, longitude: 0 };
 const IDLE_STATE: ReturnType<typeof useRoutes> = { status: 'idle' };
 
 /** "My location · Indiranagar", or just "My location" until the area has a name. */
-export const myLocationLabel = (label: string, area?: string): string =>
+const myLocationLabel = (label: string, area?: string): string =>
   area && !isMyLocationName(area) ? `${label} · ${area}` : label;
 
 /**
@@ -129,11 +128,10 @@ export function useRoutePlanner(
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0];
 
   const noticeCounter = useRef(0);
-  const showNotice = useCallback((kind: NoticeKind) => {
+  const showLocateFail = useCallback(() => {
     noticeCounter.current += 1;
-    setNotice({ id: noticeCounter.current, kind });
+    setNotice({ id: noticeCounter.current });
   }, []);
-  const clearNotice = useCallback(() => setNotice(null), []);
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -142,24 +140,6 @@ export function useRoutePlanner(
       mountedRef.current = false;
     };
   }, []);
-
-  /** Swaps a placeholder name ("My location", "Pinned location") for the nearest locality once it is known, if that end hasn't moved on. */
-  const nameWhenKnown = useCallback(
-    (target: 'start' | 'end', point: LocationPoint) => {
-      void reverseLocality(point.lat, point.lng, { lang }).then((here) => {
-        if (!here || !mountedRef.current) return;
-        const named = {
-          ...point,
-          name: here.name,
-        };
-        const same = (cur: TripPoint | null) =>
-          cur && cur.lat === point.lat && cur.lng === point.lng ? named : cur;
-        if (target === 'start') setOriginOverride(same);
-        else setDestinationOverride(same);
-      });
-    },
-    [lang],
-  );
 
   const setOrigin = useCallback((loc: TripPoint) => {
     setOriginOverride(loc);
@@ -176,22 +156,6 @@ export function useRoutePlanner(
     setSelectedId(null);
   }, []);
   const select = useCallback((id: string) => setSelectedId(id), []);
-
-  /** Applies a map tap to the target; returns false (with a notice) if refused. */
-  const pinPoint = useCallback(
-    (target: 'start' | 'end', lat: number, lng: number): boolean => {
-      const result = pinnedLocation(lat, lng);
-      if (!result.ok) {
-        showNotice('outside');
-        return false;
-      }
-      if (target === 'start') setOrigin(result.point);
-      else setDestination(result.point);
-      nameWhenKnown(target, result.point);
-      return true;
-    },
-    [setOrigin, setDestination, showNotice, nameWhenKnown],
-  );
 
   /** Reads the device's position into `device`; resolves to it, or to null when the device would not say. */
   const readDevice = useCallback(async (): Promise<TripPoint | null> => {
@@ -237,7 +201,7 @@ export function useRoutePlanner(
   /** "Use my location": may show the permission prompt. */
   const locate = useCallback(() => {
     if (isGeolocationInsecure()) {
-      showNotice('locateFail');
+      showLocateFail();
       return;
     }
     setLocating(true);
@@ -246,9 +210,9 @@ export function useRoutePlanner(
       if (!mountedRef.current) return;
       setLocating(false);
       if (here) setOriginOverride(null);
-      else showNotice('locateFail');
+      else showLocateFail();
     });
-  }, [readDevice, showNotice]);
+  }, [readDevice, showLocateFail]);
 
   const swap = useCallback(() => {
     if (!origin || !destination) return;
@@ -302,27 +266,15 @@ export function useRoutePlanner(
     state,
     routes,
     selected,
-    selectedId: selected?.id ?? null,
     select,
     failure,
     retry,
     notice,
-    clearNotice,
-    showNotice,
-    pinPoint,
     locate,
     locating,
     online,
     coverageGap,
-    fetchedAt:
-      routesState.status === 'idle' || routesState.status === 'loading'
-        ? null
-        : routesState.fetchedAt,
     attribution:
       routesState.status === 'available' ? routesState.attribution : null,
-    alternativesWarning:
-      routesState.status === 'available'
-        ? routesState.alternatives?.warning
-        : undefined,
   };
 }

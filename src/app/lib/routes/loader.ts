@@ -7,7 +7,7 @@ import type {
 } from './types';
 import { freezeRouteMapData, isRouteMapDataForRoute } from '../map-data';
 
-export interface RouteLoaderDependencies {
+interface RouteLoaderDependencies {
   endpoint?: string;
   fetch?: typeof fetch;
 }

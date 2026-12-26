@@ -24,9 +24,12 @@ import {
   textWidth,
   type Box,
 } from './geometry';
-import { constantZoneOffsetMs, zoneParts } from '../../../lib/air/time';
+import {
+  constantZoneOffsetMs,
+  localDateKey,
+  zoneParts,
+} from '../../../lib/air/time';
 import { dayColumns, dayTicks, rangeText, weekdayShort } from './format';
-import { localDateKey } from '../../../lib/air/time';
 
 export interface PlotLabels {
   now: string;
@@ -129,7 +132,7 @@ function PlotImpl({
 
   const is3d = view.range === '3d';
 
-  // ---- labels. Placement order is priority: Now is fixed, then Best (the one thing to plan around), Peak, Forecast, Lowest. Peak, Best and Lowest have a
+  // Label placement order is priority: Now is fixed, then Best (the one thing to plan around), Peak, Forecast, Lowest. Peak, Best and Lowest have a
   // shorter variant (no time / no "Best") that is tried before a label would have to cross the now hairline.
   /** The lowest hour is the one the Now dot sits on: nothing more to say about it. */
   const lowOnNow = !!L.low && Math.abs(L.low.x - L.nowX) < 7;
@@ -579,119 +582,115 @@ function PlotImpl({
       )}
 
       {/* now marker: drawn with the line, as it passes */}
-      {
-        <line
-          x1={L.nowX}
-          x2={L.nowX}
-          y1={hairTop}
-          y2={L.baseY}
-          stroke={COLORS.ink}
-          strokeOpacity={0.26}
-          shapeRendering="crispEdges"
-          clipPath={`url(#${cReveal})`}
-        />
-      }
-      {
-        <motion.g
-          initial={false}
-          animate={{ opacity: drawn ? 1 : 0 }}
-          transition={
-            reduce
-              ? { duration: 0 }
-              : { duration: 0.25, delay: REVEAL.labels, ease: EASE }
-          }
-        >
-          <motion.g {...labelMotion}>
-            {is3d && placed.showNow && (
-              <text
-                x={placed.nowX}
-                y={17}
-                textAnchor="middle"
-                style={label(11, 600, COLORS.ink)}
-              >
-                {labels.now}
-              </text>
-            )}
-            {placed.out.forecast && (
-              <text
-                x={placed.out.forecast.x}
-                y={placed.out.forecast.y + 11}
-                style={label(11, 500, COLORS.ink3)}
-              >
-                {labels.forecast}
-              </text>
-            )}
-          </motion.g>
-
-          {/* peak and low, marked on the curve itself */}
-          <motion.g {...labelMotion}>
-            {L.peak && view.peak && placed.out.peak && (
-              <circle
-                cx={L.peak.x}
-                cy={L.peak.y}
-                r={4}
-                fill={bandInk(view.peak.aqi)}
-                stroke="#fff"
-                strokeWidth={2}
-              />
-            )}
-            {L.low && view.low && placed.out.low && (
-              <circle
-                cx={L.low.x}
-                cy={L.low.y}
-                r={4}
-                fill={bandInk(view.low.aqi)}
-                stroke="#fff"
-                strokeWidth={2}
-              />
-            )}
-            {placed.out.peak && view.peak && (
-              <text
-                x={placed.out.peak.x}
-                y={placed.out.peak.y + 12}
-                style={{ ...label(12, 500, COLORS.ink2), ...halo }}
-              >
-                {labels.peak + ' '}
-                <tspan style={label(12, 600, COLORS.ink)}>
-                  {show(view.peak.aqi)}
-                </tspan>
-              </text>
-            )}
-            {placed.out.low && view.low && (
-              <text
-                x={placed.out.low.x}
-                y={placed.out.low.y + 12}
-                style={{ ...label(12, 500, COLORS.ink2), ...halo }}
-              >
-                {labels.low + ' '}
-                <tspan style={label(12, 600, COLORS.ink)}>
-                  {show(view.low.aqi)}
-                </tspan>
-              </text>
-            )}
-            {placed.pill && (
-              <g>
-                <rect
-                  x={placed.pill.x}
-                  y={0}
-                  width={placed.pill.w}
-                  height={PILL_H}
-                  rx={PILL_H / 2}
-                  fill={COLORS.ink}
-                />
-                <text
-                  x={placed.pill.x + placed.pill.w / 2}
-                  y={16.5}
-                  textAnchor="middle"
-                  style={label(12, 600, '#fff')}
-                >
-                  {placed.pill.text}
-                </text>
-              </g>
-            )}
-          </motion.g>
+      <line
+        x1={L.nowX}
+        x2={L.nowX}
+        y1={hairTop}
+        y2={L.baseY}
+        stroke={COLORS.ink}
+        strokeOpacity={0.26}
+        shapeRendering="crispEdges"
+        clipPath={`url(#${cReveal})`}
+      />
+      <motion.g
+        initial={false}
+        animate={{ opacity: drawn ? 1 : 0 }}
+        transition={
+          reduce
+            ? { duration: 0 }
+            : { duration: 0.25, delay: REVEAL.labels, ease: EASE }
+        }
+      >
+        <motion.g {...labelMotion}>
+          {is3d && placed.showNow && (
+            <text
+              x={placed.nowX}
+              y={17}
+              textAnchor="middle"
+              style={label(11, 600, COLORS.ink)}
+            >
+              {labels.now}
+            </text>
+          )}
+          {placed.out.forecast && (
+            <text
+              x={placed.out.forecast.x}
+              y={placed.out.forecast.y + 11}
+              style={label(11, 500, COLORS.ink3)}
+            >
+              {labels.forecast}
+            </text>
+          )}
         </motion.g>
-      }
+
+        {/* peak and low, marked on the curve itself */}
+        <motion.g {...labelMotion}>
+          {L.peak && view.peak && placed.out.peak && (
+            <circle
+              cx={L.peak.x}
+              cy={L.peak.y}
+              r={4}
+              fill={bandInk(view.peak.aqi)}
+              stroke="#fff"
+              strokeWidth={2}
+            />
+          )}
+          {L.low && view.low && placed.out.low && (
+            <circle
+              cx={L.low.x}
+              cy={L.low.y}
+              r={4}
+              fill={bandInk(view.low.aqi)}
+              stroke="#fff"
+              strokeWidth={2}
+            />
+          )}
+          {placed.out.peak && view.peak && (
+            <text
+              x={placed.out.peak.x}
+              y={placed.out.peak.y + 12}
+              style={{ ...label(12, 500, COLORS.ink2), ...halo }}
+            >
+              {labels.peak + ' '}
+              <tspan style={label(12, 600, COLORS.ink)}>
+                {show(view.peak.aqi)}
+              </tspan>
+            </text>
+          )}
+          {placed.out.low && view.low && (
+            <text
+              x={placed.out.low.x}
+              y={placed.out.low.y + 12}
+              style={{ ...label(12, 500, COLORS.ink2), ...halo }}
+            >
+              {labels.low + ' '}
+              <tspan style={label(12, 600, COLORS.ink)}>
+                {show(view.low.aqi)}
+              </tspan>
+            </text>
+          )}
+          {placed.pill && (
+            <g>
+              <rect
+                x={placed.pill.x}
+                y={0}
+                width={placed.pill.w}
+                height={PILL_H}
+                rx={PILL_H / 2}
+                fill={COLORS.ink}
+              />
+              <text
+                x={placed.pill.x + placed.pill.w / 2}
+                y={16.5}
+                textAnchor="middle"
+                style={label(12, 600, '#fff')}
+              >
+                {placed.pill.text}
+              </text>
+            </g>
+          )}
+        </motion.g>
+      </motion.g>
       {L.nowY != null && nowAqi != null && (
         <circle
           cx={L.nowX}

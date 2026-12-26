@@ -2,7 +2,7 @@
 import type { DayPlan } from './plan';
 import type { StretchText } from './words';
 
-export interface Beat {
+interface Beat {
   /** The large words. */
   text: string;
   /** The one line under them, moving with them. Null when there is nothing to add. */

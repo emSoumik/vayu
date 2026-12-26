@@ -2,9 +2,10 @@
  * Current US AQI for many places in ONE Open-Meteo request (latitude and longitude take comma-separated lists),
  * kept in memory so reopening the search does not ask again. Anything that fails is simply absent.
  */
-export const PLACE_AQI_URL =
-  'https://air-quality-api.open-meteo.com/v1/air-quality';
-export const PLACE_AQI_TTL_MS = 10 * 60_000;
+import { raceSignal } from '../raceSignal';
+
+const PLACE_AQI_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+const PLACE_AQI_TTL_MS = 10 * 60_000;
 const MAX_POINTS = 25;
 
 export interface AqiPoint {
@@ -30,25 +31,6 @@ function setCachedAqi(
     if (oldest !== undefined) cache.delete(oldest);
   }
   cache.set(key, value);
-}
-
-function raceSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(new Error('Cancelled.'));
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(new Error('Cancelled.'));
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
-      (value) => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
 }
 
 /** undefined = not fetched (or expired); null = fetched, the model has no value there. */
@@ -77,12 +59,6 @@ export function seedPlaceAqi(
     at: now,
     aqi: aqi == null ? null : Math.round(aqi),
   });
-}
-
-/** Test hook. */
-export function clearAqiCache(): void {
-  cache.clear();
-  inFlight.clear();
 }
 
 interface Entry {

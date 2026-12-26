@@ -1,4 +1,4 @@
-/** Variant B (Bento): local en/hi copy. Pollutant names and one-liners are not in i18n/strings.ts, so they live here (fold into strings.ts if B is chosen). */
+/** Local en/hi copy: pollutant names and one-liners are not in i18n/strings.ts, so they live here. */
 import type { CopyTable } from '../../copy';
 
 export const COPY = {

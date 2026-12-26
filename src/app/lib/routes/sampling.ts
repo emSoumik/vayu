@@ -1,6 +1,6 @@
 import type { RouteCoordinate } from './types';
 
-export interface RouteSample {
+interface RouteSample {
   coordinate: RouteCoordinate;
   /** Relative route progress, inclusive of the endpoints. */
   progress: number;

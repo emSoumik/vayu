@@ -15,5 +15,5 @@ const TABLE = {
   },
 } as const;
 
-export type UKey = keyof typeof TABLE;
+type UKey = keyof typeof TABLE;
 export const UCOPY: CopyTable<UKey> = TABLE;

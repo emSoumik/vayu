@@ -1,5 +1,5 @@
 /**
- * Variant C: "Best time today". The chart's view follows its range switch, and on the 3-day range its cleanest window can
+ * "Best time today". The chart's view follows its range switch, and on the 3-day range its cleanest window can
  * fall tomorrow, so this always derives its own 'day' view from the series. That is derivation from props, not fetching.
  */
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../../lib/air/airSeries';
 import { OK_UP_TO } from './guide';
 
-export type BestTimeState =
+type BestTimeState =
   | { kind: 'loading' }
   | { kind: 'error' }
   /** Loaded, but no clean window is left for the rest of today. */

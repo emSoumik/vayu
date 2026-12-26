@@ -6,7 +6,7 @@ import { personKey, toHex } from './person';
 import { readSettingsRow } from './settings';
 
 export const COOKIE = '__Host-vayu_admin';
-export const SESSION_SECONDS = 12 * 60 * 60;
+const SESSION_SECONDS = 12 * 60 * 60;
 const MIN_PASSWORD = 16;
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_FAILURES = 5;
@@ -38,10 +38,7 @@ const sha256 = async (text: string): Promise<Uint8Array> =>
 export const sameText = async (a: string, b: string): Promise<boolean> =>
   sameBytes(await sha256(a), await sha256(b));
 
-export async function passwordMatches(
-  env: Env,
-  attempt: unknown,
-): Promise<boolean> {
+async function passwordMatches(env: Env, attempt: unknown): Promise<boolean> {
   if (!passwordSet(env) || typeof attempt !== 'string') return false;
   return sameText(attempt, env.ADMIN_PASSWORD!);
 }
@@ -75,7 +72,7 @@ export async function makeSession(
   return `${payload}.${await sign(env, epoch, payload)}`;
 }
 
-export async function sessionValid(
+async function sessionValid(
   env: Env,
   epoch: string,
   token: string | null,
@@ -107,13 +104,13 @@ export function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-export const sessionCookie = (token: string): string =>
+const sessionCookie = (token: string): string =>
   `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`;
 export const clearedCookie = (): string =>
   `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 
 /** Whether the database and its tables are there. */
-export async function databaseReady(env: Env): Promise<boolean> {
+async function databaseReady(env: Env): Promise<boolean> {
   if (!env.DB) return false;
   try {
     await env.DB.prepare('SELECT 1 FROM settings LIMIT 1').first();
@@ -126,7 +123,7 @@ export async function databaseReady(env: Env): Promise<boolean> {
 }
 
 /** The session epoch, read fresh from the database; created on first use. Throws if the database does. */
-export async function readEpoch(env: Env, create = false): Promise<string> {
+async function readEpoch(env: Env, create = false): Promise<string> {
   const db = env.DB!;
   const row = await readSettingsRow(db);
   if (row.epoch || !create) return row.epoch;
@@ -173,7 +170,7 @@ export async function authState(
   }
 }
 
-export type LoginOutcome =
+type LoginOutcome =
   | { ok: true; cookie: string }
   | { ok: false; status: 401 | 429 | 503; retryAfter?: number };
 

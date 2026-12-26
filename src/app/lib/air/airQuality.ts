@@ -1,6 +1,7 @@
 import { wallClockToEpoch } from './time';
 import { seedPlaceAqi } from '../geo/placeAqi';
 import { createParsedStorageCache } from '../storage';
+import { raceSignal } from '../raceSignal';
 
 export const BENGALURU_LOCATION = {
   id: 'bengaluru',
@@ -18,7 +19,7 @@ export interface AirLocation {
   timeZone?: string;
 }
 
-export interface AirPollutants {
+interface AirPollutants {
   pm2_5: number | null;
   pm10: number | null;
   carbonMonoxide: number | null;
@@ -27,8 +28,8 @@ export interface AirPollutants {
   ozone: number | null;
 }
 
-export type AirDataSource = 'live' | 'cached' | 'demo';
-export type AirDataKind = 'modelled' | 'demo';
+type AirDataSource = 'live' | 'cached' | 'demo';
+type AirDataKind = 'modelled' | 'demo';
 
 export interface AirQualityReading {
   location: AirLocation;
@@ -46,7 +47,6 @@ export interface AirQualityReading {
 
 export interface AirQualityResult {
   reading: AirQualityReading;
-  /** Legacy display-safe state labels retained for existing consumers. */
   status: 'Live air data' | 'Last known air data' | 'Demo air data';
   error?: string;
 }
@@ -67,7 +67,7 @@ interface OpenMeteoResponse {
   current?: OpenMeteoCurrent;
 }
 
-export interface AirQualityDependencies {
+interface AirQualityDependencies {
   fetch?: typeof fetch;
   now?: () => Date;
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
@@ -401,6 +401,16 @@ export async function loadAirQuality(
     dependencies.storage === undefined &&
     !dependencies.bypassCache;
   const key = airCoordKey(location);
+  const fallback = (error: string): AirQualityResult => {
+    const cached = readCachedAir(location, dependencies);
+    if (cached)
+      return { reading: cached, status: 'Last known air data', error };
+    return {
+      reading: createDemoAir(location, now().toISOString()),
+      status: 'Demo air data',
+      error,
+    };
+  };
 
   if (useSharedCache) {
     const fresh = peekLiveAir(location, now().getTime());
@@ -410,20 +420,7 @@ export async function loadAirQuality(
       const shared = await raceSignal(existing, dependencies.signal).catch(
         () => null,
       );
-      if (!shared) {
-        const cached = readCachedAir(location, dependencies);
-        if (cached)
-          return {
-            reading: cached,
-            status: 'Last known air data',
-            error: 'Cancelled.',
-          };
-        return {
-          reading: createDemoAir(location, now().toISOString()),
-          status: 'Demo air data',
-          error: 'Cancelled.',
-        };
-      }
+      if (!shared) return fallback('Cancelled.');
       return {
         ...shared,
         reading: { ...shared.reading, location },
@@ -478,20 +475,7 @@ export async function loadAirQuality(
         error instanceof Error
           ? error.message
           : 'Air data could not be refreshed.';
-      const cached = readCachedAir(location, dependencies);
-      if (cached) {
-        return {
-          reading: cached,
-          status: 'Last known air data',
-          error: message,
-        };
-      }
-
-      return {
-        reading: createDemoAir(location, now().toISOString()),
-        status: 'Demo air data',
-        error: message,
-      };
+      return fallback(message);
     } finally {
       deadline.dispose();
     }
@@ -503,37 +487,7 @@ export async function loadAirQuality(
     if (inFlightAir.get(key) === pending) inFlightAir.delete(key);
   });
   inFlightAir.set(key, pending);
-  return raceSignal(pending, dependencies.signal).catch(() => {
-    const cached = readCachedAir(location, dependencies);
-    if (cached)
-      return {
-        reading: cached,
-        status: 'Last known air data',
-        error: 'Cancelled.',
-      };
-    return {
-      reading: createDemoAir(location, now().toISOString()),
-      status: 'Demo air data',
-      error: 'Cancelled.',
-    };
-  });
-}
-
-function raceSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(new Error('Cancelled.'));
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(new Error('Cancelled.'));
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
-      (value) => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
+  return raceSignal(pending, dependencies.signal).catch(() =>
+    fallback('Cancelled.'),
+  );
 }

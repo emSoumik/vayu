@@ -62,7 +62,7 @@ export function RouteIntro({
   comparing: boolean;
   /** The routes are in: move into the streets and hand over to the map. */
   leaving: boolean;
-  /** The card has turned into the search (TripSearch), which stands in its place. */
+  /** The search card is open and stands in this card's place. */
   searching: boolean;
   onLocate: () => void;
   onChooseStart: () => void;

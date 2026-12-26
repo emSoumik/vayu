@@ -1,4 +1,4 @@
-/** Lazy, boundary-wrapped chart so a half-edited implementation can never blank the screen. The implementation lives in SeriesChart.tsx (CHART worker). */
+/** Lazy, so the chart's code arrives after the screen, and boundary-wrapped, so a failure in it can't blank the screen. */
 import { Suspense, lazy } from 'react';
 import { Safe } from '../chrome/Safe';
 import type { SeriesChartProps } from './types';

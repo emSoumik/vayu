@@ -1,4 +1,4 @@
-/** Variant B (Bento): pure helpers (which pollutant drives, how it moved, how the best window reads). No React, no fetching. */
+/** Pure pollutant helpers: which one drives, its colour, trend and particle count, and the hour cells of a day. No React, no fetching. */
 import { AQI_STRIP, bandIndex } from '../../theme';
 import { pollutantHue } from '../../lib/summary';
 import type { AirPollutant } from '../../../components/now/airReading';
@@ -31,7 +31,7 @@ export function splitPollutants(pols: readonly AirPollutant[]): {
   return { driver, rest: pols.filter((p) => p !== driver) };
 }
 
-/** Bars and the gauge fill to the guide value: full means at or above it. */
+/** Bars fill to the guide value: full means at or above it. */
 export const shareOfGuide = (ratio: number | null): number =>
   ratio == null ? 0 : Math.min(1, Math.max(0, ratio));
 
@@ -46,7 +46,7 @@ export function ratioColor(ratio: number): string {
   return AQI_STRIP[STRIP_OF_HUE[pollutantHue(ratio)] ?? 3];
 }
 
-export type Trend = 'up' | 'down' | 'steady';
+type Trend = 'up' | 'down' | 'steady';
 
 /** Small wobble is "steady": under 2 units, or under 5% of the value for big numbers. */
 export function trendOf(delta: number, value: number): Trend {
@@ -54,8 +54,8 @@ export function trendOf(delta: number, value: number): Trend {
   return Math.abs(delta) < dead ? 'steady' : delta > 0 ? 'up' : 'down';
 }
 
-export type CellState = 'past' | 'now' | 'ahead';
-export interface RibbonCell {
+type CellState = 'past' | 'now' | 'ahead';
+interface RibbonCell {
   t: number;
   /** AQI band 0..5, or null for an hour without data. */
   band: number | null;

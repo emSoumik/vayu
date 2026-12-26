@@ -94,7 +94,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     return () => window.clearInterval(id);
   }, [active]);
 
-  // ---- routes: live (including instant memory-cache hits), or last saved for this trip while fresh ones load ----
+  // Routes shown: live (including instant memory-cache hits), or last saved for this trip while fresh ones load.
   const key = tripKey(
     origin ? toRoutePoint(origin) : undefined,
     destination ? toRoutePoint(destination) : undefined,
@@ -135,12 +135,12 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
   const fresh = shown
     .map((r) => (r.mapData && Date.parse(r.mapData.expiresAt) > now ? 1 : 0))
     .join('');
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `fresh` is the clock input
   const stretchesById = useMemo(
     () =>
       new Map<string, Stretch[] | null>(
         shown.map((r) => [r.id, buildStretches(r)]),
       ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fresh` is the clock input
     [shown, fresh],
   );
   const stretches = selected ? (stretchesById.get(selected.id) ?? null) : null;
@@ -153,7 +153,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     key: routeScope,
     open: false,
   });
-  const alongOpen = alongState.key === routeScope ? alongState.open : false;
+  const alongOpen = alongState.key === routeScope && alongState.open;
   const [focusState, setFocusState] = useState<{
     key: string;
     id: string | null;
@@ -168,7 +168,6 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
     [stretches, focusId],
   );
 
-  // ---- sheet geometry ----
   const [detent, setDetent] = useState<Detent>('half');
   const [settled, setSettled] = useState<Detent>('half');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -178,7 +177,6 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
   const halfRef = useInert(activeDetent === 'peek');
   const fullRef = useInert(activeDetent !== 'full');
 
-  // ---- map framing ----
   const fitDetent = settled === 'full' ? 'half' : settled;
   // The bottom pad clears the sheet and the strip riding on its edge (attribution, recenter), so no line runs under either.
   const pad: MapPad = useMemo(
@@ -511,7 +509,7 @@ export function RoutesTab({ active = true }: { active?: boolean } = {}) {
           onPickEnd={setDestination}
         />
       )}
-      <RouteNotices online={online} notice={notice} t={t} />
+      <RouteNotices online={online} notice={notice} />
 
       <PlaceChooser
         open={target !== null}

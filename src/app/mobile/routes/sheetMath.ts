@@ -2,7 +2,7 @@
 
 export type Detent = 'peek' | 'half' | 'full';
 /** Smallest to largest. */
-export const DETENT_ORDER: readonly Detent[] = ['peek', 'half', 'full'];
+const DETENT_ORDER: readonly Detent[] = ['peek', 'half', 'full'];
 
 /** UIScrollView's normal deceleration rate. */
 export const DECELERATION = 0.998;

@@ -7,13 +7,20 @@ import { COLORS, bandIndex } from '../theme';
 import { useAtSkyHour } from '../chrome/skyClock';
 import type { HomeTheme } from './store';
 
-export const THUMB_W = 56;
-export const THUMB_H = 76;
+const THUMB_W = 56;
+const THUMB_H = 76;
 /** Band drawn when there is no reading yet: unhealthy for sensitive groups, where the three themes differ most. */
 const SAMPLE_BAND = 2;
 
-function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
-  const color = useAtSkyHour((h) => skyText(aqi, 'horizon', h));
+function ThumbNumber({
+  aqi,
+  color,
+  fluid,
+}: {
+  aqi: number;
+  color: string;
+  fluid: boolean;
+}) {
   return (
     <span
       style={{
@@ -33,6 +40,11 @@ function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
       {Math.round(aqi)}
     </span>
   );
+}
+
+function HorizonThumbNumber({ aqi, fluid }: { aqi: number; fluid: boolean }) {
+  const color = useAtSkyHour((h) => skyText(aqi, 'horizon', h));
+  return <ThumbNumber aqi={aqi} color={color} fluid={fluid} />;
 }
 
 /** Default 56x76. `width`/`height` size it to a column instead (height 'auto' keeps 3:4); `radius` rounds it. */
@@ -75,23 +87,7 @@ export const ThemeThumb = memo(function ThemeThumb({
         (theme === 'horizon' ? (
           <HorizonThumbNumber aqi={aqi} fluid={fluid} />
         ) : (
-          <span
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: '27%',
-              textAlign: 'center',
-              color: skyText(aqi, theme),
-              fontWeight: 600,
-              fontSize: fluid ? 30 : 22,
-              lineHeight: 1,
-              fontVariantNumeric: 'tabular-nums',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {Math.round(aqi)}
-          </span>
+          <ThumbNumber aqi={aqi} color={skyText(aqi, theme)} fluid={fluid} />
         ))}
     </span>
   );

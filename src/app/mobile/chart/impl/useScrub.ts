@@ -10,11 +10,9 @@ import {
 import { useMotionValue } from 'motion/react';
 import { clamp, nearestIndex } from './geometry';
 
-export const HOLD_MS = 140;
+const HOLD_MS = 140;
 /** Finger travel (px) that turns a press into a scroll or swipe instead of a hold. */
-export const SLOP = 6;
-
-export type ScrubSource = 'pointer' | 'key';
+const SLOP = 6;
 
 interface Gesture {
   pid: number;
@@ -43,7 +41,6 @@ export function useScrub({
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const [idx, setIdx] = useState<number | null>(null);
-  const [source, setSource] = useState<ScrubSource | null>(null);
   const onChangeRef = useRef(onIdxChange);
   onChangeRef.current = onIdxChange;
   const activeIdx = idx != null && idx < xs.length ? idx : null;
@@ -79,7 +76,6 @@ export function useScrub({
     g.current.measured = false;
     g.current.pid = -1;
     set(null);
-    setSource(null);
   }, [set]);
 
   /** Measure rect + ancestor scale once per gesture so pointermove never forces layout. */
@@ -120,7 +116,6 @@ export function useScrub({
     } catch {
       /* capture is best effort */
     }
-    setSource('pointer');
     set(nearestIndex(g.current.xs, follow(clientX)));
   };
 
@@ -169,7 +164,7 @@ export function useScrub({
     } else if (g.current.timer) {
       const dx = e.clientX - g.current.x;
       const dy = e.clientY - g.current.y;
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy)) {
         // horizontal intent: scrub at once
         window.clearTimeout(g.current.timer);
         g.current.timer = 0;
@@ -223,7 +218,6 @@ export function useScrub({
         return;
     }
     e.preventDefault();
-    setSource((s) => s ?? 'key');
     const ni = clamp(next, 0, n - 1);
     x.set(g.current.xs[ni]);
     set(ni);
@@ -237,8 +231,6 @@ export function useScrub({
     ref,
     idx: activeIdx,
     x,
-    source,
-    release,
     handlers: {
       onPointerDown,
       onPointerMove,

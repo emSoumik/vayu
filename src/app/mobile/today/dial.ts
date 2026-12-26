@@ -22,11 +22,8 @@ export function lerp(
   return ys[ys.length - 1];
 }
 
-/** How the drum looks at `a` hours from the centre: it fades, shrinks, rises and turns a little as it leaves the middle. */
-export const RISE = 16;
-
 /** UIScrollView's normal deceleration rate. */
-export const DECELERATION = 0.998;
+const DECELERATION = 0.998;
 
 /** Where a release at velocity `v` (units per second) would have coasted to: Apple's project(). Same units as `v`, so px/s gives px and hours/s gives hours. */
 export const project = (v: number) =>

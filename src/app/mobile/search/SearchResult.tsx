@@ -79,6 +79,11 @@ export function SearchResult({
     saved && isGpsPlace(p) ? gpsSubtitle(p) : areaLine(p.name, p.area);
   const category = 'category' in p ? p.category : undefined;
 
+  const aqiLabel =
+    typeof aqi === 'number'
+      ? t('aqi', { n: aqi, band: s(bandOf(aqi).label) })
+      : '';
+
   /** Second line of a row: the area, plus a quiet "Saved" tag when a typed result is one of the visitor's places. */
   const subLine = (line: string, saved: boolean) =>
     line || saved ? (
@@ -113,10 +118,7 @@ export function SearchResult({
       );
     }
     return typeof aqi === 'number' ? (
-      <AqiBadge
-        aqi={aqi}
-        label={t('aqi', { n: aqi, band: s(bandOf(aqi).label) })}
-      />
+      <AqiBadge aqi={aqi} label={aqiLabel} />
     ) : aqi === undefined && aqiLoading ? (
       <AqiPending />
     ) : null;
@@ -130,11 +132,7 @@ export function SearchResult({
         sub={areaText}
         aqi={typeof aqi === 'number' ? aqi : null}
         pending={aqi === undefined && aqiLoading}
-        aqiLabel={
-          typeof aqi === 'number'
-            ? t('aqi', { n: aqi, band: s(bandOf(aqi).label) })
-            : ''
-        }
+        aqiLabel={aqiLabel}
         active={active}
         current={current}
         currentLabel={t('current')}

@@ -5,7 +5,7 @@ export interface LocationPoint {
 }
 
 /** Rough bounding box of India; a guardrail, not a border. */
-export const INDIA_BOUNDS = {
+const INDIA_BOUNDS = {
   minLat: 6.0,
   maxLat: 37.6,
   minLng: 68.0,

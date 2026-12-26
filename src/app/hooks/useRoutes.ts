@@ -5,8 +5,7 @@ import {
   type RouteTravelMode,
 } from '../lib/routes';
 
-export type RoutesState =
-  { status: 'idle' } | { status: 'loading' } | RouteLoadResult;
+type RoutesState = { status: 'idle' } | { status: 'loading' } | RouteLoadResult;
 
 interface Point {
   latitude: number;
@@ -59,10 +58,17 @@ function writeClientCache(key: string, result: AvailableRouteResult): void {
   });
 }
 
-/** Clear in-memory client route cache (for tests or explicit retry). */
+/** Tests only. */
 export function clearClientRouteCache(): void {
   clientRouteCache.clear();
 }
+
+const samePlaceError = (): RoutesState => ({
+  status: 'error',
+  routes: [],
+  fetchedAt: new Date().toISOString(),
+  message: 'Start and destination are the same place.',
+});
 
 /**
  * Loads road routes with air ratings from /api/routes. Aborts on input change.
@@ -106,15 +112,7 @@ export function useRoutes(
       currentKey === lastNonceRef.current.key;
     lastNonceRef.current = { key: currentKey, nonce: refreshNonce };
     if (oLat === dLat && oLng === dLng) {
-      setRecord({
-        key: requestKey,
-        state: {
-          status: 'error',
-          routes: [],
-          fetchedAt: new Date().toISOString(),
-          message: 'Start and destination are the same place.',
-        },
-      });
+      setRecord({ key: requestKey, state: samePlaceError() });
       return;
     }
     if (!isExplicitRetry) {
@@ -157,14 +155,7 @@ export function useRoutes(
 
   if (!enabled) return record.state;
   if (record.key === requestKey) return record.state;
-  if (oLat === dLat && oLng === dLng) {
-    return {
-      status: 'error',
-      routes: [],
-      fetchedAt: new Date().toISOString(),
-      message: 'Start and destination are the same place.',
-    };
-  }
+  if (oLat === dLat && oLng === dLng) return samePlaceError();
   if (!shouldBypassCache) {
     const cached = readClientCache(currentKey);
     if (cached) return cached;

@@ -5,6 +5,7 @@ import {
   publicConfig,
   type PublicConfig,
 } from '../../shared/control';
+import { readStorage, writeStorage } from './storage';
 
 const STORAGE_KEY = 'vayu.config';
 const FRESH_MS = 60_000;
@@ -18,22 +19,8 @@ function parsePublic(raw: unknown): PublicConfig {
   return publicConfig(parseSettings(raw));
 }
 
-function readStored(): PublicConfig | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? parsePublic(JSON.parse(raw)) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStored(value: PublicConfig) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-  } catch {
-    /* storage may be full or blocked */
-  }
-}
+const readStored = (): PublicConfig | null =>
+  readStorage(STORAGE_KEY, null, (raw) => parsePublic(JSON.parse(raw)));
 
 /** What is known right now without waiting: memory, then the last good copy, else null. */
 export function peekConfig(): PublicConfig | null {
@@ -48,7 +35,7 @@ async function fetchConfig(): Promise<PublicConfig> {
     if (!res.ok) throw new Error('config unavailable');
     const value = parsePublic(await res.json());
     memory = { at: Date.now(), value };
-    writeStored(value);
+    writeStorage(STORAGE_KEY, value);
     return value;
   } catch {
     // Keep what we had; do not re-ask for a minute either.

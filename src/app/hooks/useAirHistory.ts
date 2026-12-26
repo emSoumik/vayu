@@ -17,7 +17,6 @@ export type AirHistoryState =
   | { status: 'error'; message: string };
 
 interface PlaceStore {
-  key: string;
   location: AirLocation;
   state: AirHistoryState;
   listeners: Set<() => void>;
@@ -118,7 +117,6 @@ function getOrCreateStore(location: AirLocation): PlaceStore {
   const existing = stores.get(key);
   if (existing) return existing;
   const store: PlaceStore = {
-    key,
     location: {
       latitude: location.latitude,
       longitude: location.longitude,
@@ -135,7 +133,7 @@ function getOrCreateStore(location: AirLocation): PlaceStore {
   return store;
 }
 
-export function resetAirHistoryStore(): void {
+function resetAirHistoryStore(): void {
   for (const store of stores.values()) {
     clearTimers(store);
     store.controller?.abort();

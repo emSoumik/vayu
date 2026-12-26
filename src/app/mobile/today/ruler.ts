@@ -1,4 +1,4 @@
-/** The maths of the hour ruler: a quarter-hour tick ruler that slides under a fixed needle. Pure, so the feel can be tested without a browser. Positions are in hours (a float: 14.5 is half way from 2 pm to 3 pm); distances are CSS px from the needle. */
+/** The maths behind the hour dial's needle: the tick lens, the readout's rolling and a quarter-hour ruler's positions. Pure, so the feel can be tested without a browser. Positions are in hours (a float: 14.5 is half way from 2 pm to 3 pm); distances are CSS px from the needle. */
 
 import { HOURS } from './dial';
 
@@ -14,8 +14,7 @@ export function lensAt(d: number): number {
 }
 
 /** The (float) hour at screen x. */
-export const posAtX = (x: number, pos: number, cx: number) =>
-  pos + (x - cx) / PITCH;
+const posAtX = (x: number, pos: number, cx: number) => pos + (x - cx) / PITCH;
 
 /** The whole hour a tap at screen x lands on, kept on the ruler. */
 export const hourAtX = (x: number, pos: number, cx: number) =>
@@ -25,7 +24,7 @@ export const hourAtX = (x: number, pos: number, cx: number) =>
 export const rollDir = (prev: number, next: number): 1 | -1 | 0 =>
   next > prev ? 1 : next < prev ? -1 : 0;
 
-export interface Glyph {
+interface Glyph {
   /** Stable key, counted from the right so the units place keeps its slot when the label grows or shrinks ("9 am" → "10 am"). */
   key: string;
   text: string;

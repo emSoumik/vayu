@@ -31,7 +31,7 @@ function gradient(segs: readonly Segment[]): string {
   return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
 
-export interface MetricCardProps {
+interface MetricCardProps {
   label: string;
   /** A short line under the label; the slot is always reserved so cards in a row line up. */
   caption?: string;

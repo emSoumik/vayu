@@ -8,5 +8,5 @@ const TABLE = {
   },
 } as const;
 
-export type CKey = keyof typeof TABLE;
+type CKey = keyof typeof TABLE;
 export const COPY: CopyTable<CKey> = TABLE;

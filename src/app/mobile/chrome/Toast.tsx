@@ -20,7 +20,7 @@ export interface ToastSpec {
   duration?: number;
 }
 
-export const TOAST_MS = 6000;
+const TOAST_MS = 6000;
 /** Gap between the top of the dock and the bottom of the toast. */
 const GAP = 12;
 

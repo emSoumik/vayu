@@ -1,4 +1,4 @@
-/** Hours dial on the Today sky. At rest, the old dial: a row of hours, AQI numbers and day-part icons on a quiet curved rim around the white card. Swiped, the same pieces morph on one spring into the ruler: the rim bends into the analog wheel, the tick lens rises around the needle, and the card folds into the ruler's pill whose needle reaches up through the ticks. Drag 1:1, flick with momentum, settle on a whole hour with a critically damped spring; the selected hour's label and number roll like an odometer. Tap an hour to go to it. */
+/** Hours dial on the Today sky. At rest, a row of hours and AQI numbers on a gentle curve around the white card. Swiped, the same pieces morph on one spring: the rim bends into the analog wheel, the tick lens rises around the needle, day-part icons come in, and the card folds into a pill whose needle reaches up through the ticks. Drag 1:1, flick with momentum, settle on a whole hour with a critically damped spring; the selected hour's label rolls like an odometer. Tap an hour to go to it. */
 import {
   memo,
   startTransition,
@@ -65,7 +65,7 @@ const PILL_SPRING = {
 };
 
 /** First-visit lean hint: shown once, remembered in this browser. */
-export const HINT_KEY = 'vayu.dialHint';
+const HINT_KEY = 'vayu.dialHint';
 const hinted = () => {
   try {
     return window.localStorage.getItem(HINT_KEY) === '1';
@@ -430,7 +430,6 @@ export const HourDial = memo(function HourDial({
     return () => window.clearTimeout(t);
   }, [ready, reduce, pos]);
 
-  const text = (h: number) => (h === nowHour ? s('now') : hourLabel(h, lang));
   const labels = useMemo(
     () =>
       Array.from({ length: HOURS }, (_, h) =>
@@ -441,14 +440,14 @@ export const HourDial = memo(function HourDial({
   const aqiOf = (h: number) => slots?.[h]?.aqi ?? null;
   const valueOf = (h: number) =>
     aqiOf(h) != null ? String(Math.round(aqiOf(h) as number)) : '–';
-  const valueText = `${selected === nowHour ? `${s('now')}, ${hourLabel(selected, lang)}` : text(selected)}, ${aqiOf(selected) != null ? `AQI ${valueOf(selected)}, ${s(bandOf(aqiOf(selected) as number).label)}` : s('hourNoData')}`;
+  const valueText = `${selected === nowHour ? `${s('now')}, ${hourLabel(selected, lang)}` : hourLabel(selected, lang)}, ${aqiOf(selected) != null ? `AQI ${valueOf(selected)}, ${s(bandOf(aqiOf(selected) as number).label)}` : s('hourNoData')}`;
   const hours = useMemo(() => {
     const out: number[] = [];
     for (let h = center - REACH; h <= center + REACH; h++)
       if (h >= 0 && h <= LAST) out.push(h);
     return out;
   }, [center]);
-  // The pill's width springs to fit: the card fits the label or the number at rest, the held pill fits the label at its held size.
+  // The pill's width springs to fit the label: at its rest size for the card, at its held size for the held pill.
   const measureLabel = useRef<HTMLSpanElement>(null);
   const restTarget = useMotionValue<number>(FACE.pillW);
   const heldTarget = useMotionValue<number>(FACE.heldMin);
@@ -488,7 +487,7 @@ export const HourDial = memo(function HourDial({
   }, [readLabel, measureLabelWidth]);
 
   const isNow = center === nowHour;
-  // The number row's trend face looks three hours ahead
+  // The card's trend face looks three hours ahead
   const deltaOf = (h: number): number | null => {
     const later = Math.min(LAST, h + 3);
     if (h === measuredHour || later === measuredHour) return null;

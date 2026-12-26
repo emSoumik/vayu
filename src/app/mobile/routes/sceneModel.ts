@@ -8,7 +8,7 @@ export const MAX_CARS = 7;
 const ORDER = [1, 5, 10, 3, 7, 0, 8, 4, 11, 2, 6, 9];
 const WATER_FROM = 9;
 
-export interface Scene {
+interface Scene {
   lots: Lot[];
   cars: number;
 }
@@ -50,6 +50,6 @@ export function sceneOf(route: RouteOption): Scene | null {
   }
   return {
     lots,
-    cars: Math.round(busy * 12 > MAX_CARS ? MAX_CARS : busy * 12),
+    cars: Math.min(MAX_CARS, Math.round(busy * 12)),
   };
 }

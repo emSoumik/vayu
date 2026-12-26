@@ -17,6 +17,7 @@ import type { TodayAir } from './useTodayAir';
 
 /** While another hour is looked at, the paragraph says only that. */
 const NO_MORE: readonly string[] = [];
+
 export function useDayTelling({
   place,
   timeZone,
@@ -66,7 +67,7 @@ export function useDayTelling({
         slots: quiet ? null : slots,
         pollutants: quiet ? null : pols,
         nowMs,
-        timeZone: timeZone,
+        timeZone,
       }),
     // packRevision ensures the Today headline refreshes as soon as a pack or background batch finishes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -96,7 +97,7 @@ export function useDayTelling({
       dayPlan({
         series: activeSeries,
         nowMs,
-        timeZone: timeZone,
+        timeZone,
         nowAqi: modelNow,
       }),
     [activeSeries, nowMs, timeZone, modelNow],
@@ -145,7 +146,7 @@ export function useDayTelling({
             aqi: shown,
             modelled: stationNow.aqi == null,
             nowMs,
-            timeZone: timeZone,
+            timeZone,
             say: storySay(lang, place),
             d: dayCopy,
             label: (h) => hourLabel(h, lang),

@@ -1,4 +1,4 @@
-/** Locale helpers so weekday and hour labels follow the UI language. Self-contained: it imports nothing from the original mobile screens. */
+/** A date and time in the UI language. */
 import type { Lang } from '../i18n/strings';
 import { localeFor } from '../i18n/catalog';
 const DATETIME_FMT = new Map<Lang, Intl.DateTimeFormat>();

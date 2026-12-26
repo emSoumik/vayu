@@ -3,26 +3,27 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, MapPin, RefreshCw } from 'lucide-react';
 import { useAirQuality } from '../../hooks/useAirQuality';
-import type { SeriesRange } from '../../lib/air/airSeries';
 import { useAirSeries } from '../../hooks/useAirSeries';
 import {
   buildSeriesView,
   type AirSeries,
   type AirSeriesState,
+  type SeriesRange,
   type SeriesView,
 } from '../../lib/air/airSeries';
 import { usePlaces } from '../../context/PlacesContext';
 import { useI18n } from '../../i18n/useI18n';
 import { bandOf } from '../helpers';
 import { SeriesChart } from '../chart';
-import { useCopy } from '../copy';
-import type { CopyTable } from '../copy';
+import { useCopy, type CopyTable } from '../copy';
+import { srOnly } from '../chrome/srOnly';
 import { Ledger } from '../today/sections/Ledger';
-import { bandOfShare, driverId } from '../today/sections/ledgerMath';
-import { LEDGER_COPY, type LedgerKey } from '../today/sections/ledgerCopy';
+import { bandOfShare, driverId, ratioOf } from '../today/sections/ledgerMath';
+import { LEDGER_COPY } from '../today/sections/ledgerCopy';
 import { dateTimeName } from '../format';
 import { KolamMark } from '../chrome/Kolam';
 import {
+  HOUR_MS,
   localDateKey,
   shiftDateKey,
   startOfLocalDay,
@@ -64,7 +65,6 @@ const HEAD = 34;
 const HEAD_H = Math.ceil(HEAD * 1.15);
 /** Two lines of the grey sentence. */
 const SENT_H = LEDE_H * 2;
-import { srOnly } from '../chrome/srOnly';
 
 export function TrendsTab() {
   const { activePlace } = usePlaces();
@@ -127,7 +127,7 @@ const skelBar = (w: number | string, h: number, r = 8) => (
   />
 );
 
-/** Designed empty / error state: a small kolam, one line, one action, straight on the page. Sized like the filled week. */
+/** Empty / error state: a small kolam, one line, one action, straight on the page. Sized like the filled week. */
 function Notice({
   role,
   title,
@@ -197,7 +197,7 @@ function aheadOf(series: AirSeriesState): {
   };
 }
 
-/** The top of Trends: a living face, the place, one headline for the next three days, one grey sentence, then the chart. Its height is reserved so data landing moves nothing. */
+/** The top of Trends: a living face, the place, one headline about what is still to come, one grey sentence, then the chart. Its height is reserved so data landing moves nothing. */
 function Hero({
   series,
   view,
@@ -327,7 +327,7 @@ function Hero({
               textWrap: 'balance',
             }}
           >
-            {ready ? s_hero(a, ahead.avg) : s('trNoData')}
+            {ready ? a(heroKey(ahead.avg)) : s('trNoData')}
           </motion.p>
         )}
       </div>
@@ -367,9 +367,6 @@ function Hero({
   );
 }
 
-const s_hero = (a: (k: LedgerKey) => string, avg: number | null) =>
-  a(heroKey(avg));
-
 const BEST_FACTS = {
   avg: { en: 'Average AQI', hi: 'औसत AQI' },
   length: { en: 'Length', hi: 'अवधि' },
@@ -399,12 +396,12 @@ function tomorrowBest(
   for (let i = 0; i < day.length - 1; i++) {
     const a = day[i].aqi;
     const b = day[i + 1].aqi;
-    if (a == null || b == null || day[i + 1].t - day[i].t !== 3600000) continue;
+    if (a == null || b == null || day[i + 1].t - day[i].t !== HOUR_MS) continue;
     const m = (a + b) / 2;
     if (!best || m < best.meanAqi)
       best = {
         from: day[i].t,
-        to: day[i + 1].t + 3600000,
+        to: day[i + 1].t + HOUR_MS,
         meanAqi: m,
         timeZone,
       };
@@ -511,7 +508,7 @@ function BestTime({
           {
             k: 'len',
             v: f('hours', {
-              n: Math.max(1, Math.round((best.to - best.from) / 3600000)),
+              n: Math.max(1, Math.round((best.to - best.from) / HOUR_MS)),
             }),
             c: f('length'),
           },
@@ -606,9 +603,7 @@ function Air({ location }: { location: Loc }) {
   const drv = pols?.find((p) => p.id === top);
   const line = !drv
     ? null
-    : bandOfShare(
-          drv.value != null && drv.guide > 0 ? drv.value / drv.guide : 0,
-        ) === 0
+    : bandOfShare(ratioOf(drv)) === 0
       ? a('airLow')
       : a('airLine', { name: drv.label });
   return (

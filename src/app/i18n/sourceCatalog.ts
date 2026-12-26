@@ -27,7 +27,7 @@ import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from '../mobile/search/copy';
 import { THEME_COPY } from '../mobile/themes/copy';
 import { YOU_COPY } from '../mobile/you/copy';
 
-export interface SourceCatalog {
+interface SourceCatalog {
   version: string;
   stringEntries: ReadonlyArray<readonly [StringKey, string]>;
   coreTexts: readonly string[];

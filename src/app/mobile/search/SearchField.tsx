@@ -1,44 +1,31 @@
-/** The search field: a combobox over the rows below it, with a clear button and, in a sheet, Cancel. */
+/** The search field: a combobox over the rows below it, with a clear button. */
 import type { KeyboardEvent, RefObject } from 'react';
 import { motion } from 'motion/react';
 import { Search, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
-import {
-  COLORS,
-  INNER_FILL,
-  PRESS,
-  PRESS_T,
-  SHEET,
-  SP,
-  TYPE,
-  bodyStyle,
-} from '../theme';
-import { ACCENT_TEXT } from '../you/YouParts';
+import { COLORS, INNER_FILL, PRESS, PRESS_T, SP } from '../theme';
 
 export function SearchField({
   input,
-  mode,
+  card,
   hint,
   value,
   onChange,
   onKeyDown,
-  onCancel,
   listIds,
   activeId,
 }: {
   input: RefObject<HTMLInputElement>;
-  mode: 'sheet' | 'inline' | 'card';
+  card: boolean;
   hint: string;
   value: string;
   onChange: (value: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
-  onCancel?: () => void;
   /** Ids of the lists it searches, and of the row Enter would pick. */
   listIds: string;
   activeId?: string;
 }) {
-  const { s, lang } = useI18n();
-  const card = mode === 'card';
+  const { s } = useI18n();
   return (
     <form
       role="search"
@@ -49,7 +36,7 @@ export function SearchField({
         gap: SP.xs,
         padding: card
           ? `${SP.sm}px ${SP.md}px ${SP.md}px`
-          : `0 ${mode === 'sheet' ? SHEET.padX : SP.lg}px ${SP.sm}px`,
+          : `0 ${SP.lg}px ${SP.sm}px`,
         flexShrink: 0,
         margin: 0,
       }}
@@ -166,29 +153,6 @@ export function SearchField({
           )}
         </span>
       </div>
-      {mode !== 'inline' && onCancel && (
-        <motion.button
-          type="button"
-          onClick={onCancel}
-          whileTap={{ scale: PRESS }}
-          transition={PRESS_T}
-          className="app-focus"
-          style={{
-            ...bodyStyle(lang, TYPE.bodyL),
-            flexShrink: 0,
-            minHeight: 44,
-            padding: '0 4px 0 8px',
-            border: 0,
-            background: 'transparent',
-            color: ACCENT_TEXT,
-            cursor: 'pointer',
-            touchAction: 'manipulation',
-            fontWeight: 500,
-          }}
-        >
-          {s('cancel')}
-        </motion.button>
-      )}
     </form>
   );
 }

@@ -342,9 +342,9 @@ export default function AirMapGL({
   height: number;
 }) {
   const selected = routes.find((r) => r.id === selectedId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `fresh` is the clock input; Date.now() is read when it changes
   const sel = useMemo(
     () => selectedLines(selected, Date.now()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fresh` is the clock input; Date.now() is read when it changes
     [selected, fresh],
   );
   const alt = useMemo<Lines>(

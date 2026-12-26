@@ -5,9 +5,9 @@ import { PlaceSearch } from './PlaceSearch';
 import type { PlacePickMeta } from './types';
 import { SearchCard } from './SearchCard';
 
-export interface PlaceChooserProps {
+interface PlaceChooserProps {
   open: boolean;
-  /** Sheet title already translated, e.g. s('locChange'). Routes passes "Choose destination" etc., so it stays visible. */
+  /** Card title, already translated, e.g. s('locAdd'). */
   title: string;
   /** Called with the chosen point (saved place, search result or GPS). The chooser closes itself afterwards. A saved pick carries the saved place's own coordinates (fromSaved true); the meta also carries timeZone, country and countryCode of a searched place. */
   onPick: (point: LocationPoint, meta: PlacePickMeta) => void;
@@ -37,7 +37,7 @@ export function PlaceChooser({
   }, [open]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  /** One pick per open: a double tap must not fire onPick twice. The sheet closes a beat later so the pressed row is seen. */
+  /** One pick per open: a double tap must not fire onPick twice. The card closes a beat later so the pressed row is seen. */
   const finish = useCallback(
     (point: LocationPoint, meta: PlacePickMeta) => {
       if (picked.current) return;

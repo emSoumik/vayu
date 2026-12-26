@@ -23,10 +23,10 @@ export interface GeoPlace {
   category?: PlaceCategory;
 }
 
-export const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
-export const MIN_QUERY_LENGTH = 2;
+const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const MIN_QUERY_LENGTH = 2;
 /** Rows shown at most. */
-export const MAX_RESULTS = 10;
+const MAX_RESULTS = 10;
 /** Rows requested: asking for more than we show leaves room to drop duplicates and non-settlements. */
 const REQUEST_COUNT = 20;
 /** At most this many non-settlement rows (peaks, parks, heliports) trail the settlements. */
@@ -64,7 +64,7 @@ export function normaliseText(value: string): string {
 }
 
 /** Turns the raw Open-Meteo response into valid GeoPlace rows, dropping bad ones. */
-export function normaliseGeoResults(payload: unknown): GeoPlace[] {
+function normaliseGeoResults(payload: unknown): GeoPlace[] {
   const rows = (payload as { results?: unknown } | null)?.results;
   if (!Array.isArray(rows)) return [];
   const out: GeoPlace[] = [];
@@ -117,7 +117,7 @@ export function normaliseGeoResults(payload: unknown): GeoPlace[] {
 }
 
 /** Towns, cities, capitals and neighbourhoods: what a person means by "a place". */
-export const isSettlement = (place: Pick<GeoPlace, 'kind'>): boolean =>
+const isSettlement = (place: Pick<GeoPlace, 'kind'>): boolean =>
   /^PPL/.test(place.kind ?? '');
 
 type Script =
@@ -126,7 +126,7 @@ type Script =
 const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
 /** True when query contains CJK characters (where a single character can name a place or station). */
-export const hasCjk = (value: string): boolean => CJK_RE.test(value);
+const hasCjk = (value: string): boolean => CJK_RE.test(value);
 
 /** Minimum query length: 1 for CJK ideographs/kana, 2 for alphabetic/Indic scripts. */
 export const meetsMinQuery = (value: string): boolean => {
@@ -167,7 +167,7 @@ function textTier(query: string, place: GeoPlace): 0 | 1 | 2 {
 }
 
 /** Same name, same country, within ~0.1 degree: the geocoder lists one town twice (city and its admin seat). */
-export function dedupePlaces(rows: GeoPlace[]): GeoPlace[] {
+function dedupePlaces(rows: GeoPlace[]): GeoPlace[] {
   const buckets = new Map<string, GeoPlace[]>();
   const out: GeoPlace[] = [];
   for (const row of rows) {
@@ -234,7 +234,7 @@ export function rankPlaces(
   return kept.map((k) => k.place).slice(0, opts.limit ?? MAX_RESULTS);
 }
 
-export interface SearchOptions {
+interface SearchOptions {
   signal?: AbortSignal;
   fetch?: typeof fetch;
   /** Names come back in this language (Hindi has local names for most cities). Default English. */
@@ -246,10 +246,6 @@ export interface SearchOptions {
 const CACHE_MS = 5 * 60_000;
 const MAX_SEARCH_CACHE = 64;
 const cache = new Map<string, { at: number; rows: GeoPlace[] }>();
-/** Test hook. */
-export function clearSearchCache(): void {
-  cache.clear();
-}
 
 async function fetchRows(
   name: string,

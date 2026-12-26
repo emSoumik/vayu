@@ -92,7 +92,7 @@ const FOLD: Record<string, string> = {
   'ँ': 'ं', // ँ -> ं
 };
 
-export function foldIndic(value: string): string {
+function foldIndic(value: string): string {
   // Strip ZWNJ/ZWJ/nukta, then fold long vowels per code point (a regex class with combining marks trips no-misleading-character-class).
   return Array.from(
     value.normalize('NFC').replace(/\u200c|\u200d|\u093c/g, ''),

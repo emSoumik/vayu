@@ -126,7 +126,7 @@ export function Dock({
   const [pressIdx, setPressIdx] = useState<number | null>(null);
 
   const labels = ITEMS.map((it) => s(it.key));
-  const widest = useLabelWidths(labels);
+  const names = useLabelWidths(labels);
   const box = useWidth();
 
   const active = Math.max(0, TABS.indexOf(tab));
@@ -134,7 +134,7 @@ export function Dock({
   const h = dockHeight(box.w);
   // Room for the track: the screen minus page margins on both sides and the shell's own padding.
   const pageX = Math.min(24, Math.max(16, box.w * 0.05));
-  const g = dockGeom(h, widest.widest, box.w - pageX * 2 - DOCK_PAD * 2, false);
+  const g = dockGeom(h, names.widest, box.w - pageX * 2 - DOCK_PAD * 2, false);
   const tw = trackW(g);
   // A new geometry (language, font load, rotation) resizes the shell and capsule in one frame, so the slots must land in that same frame
   // rather than glide into a dock that has already changed size.
@@ -229,7 +229,7 @@ export function Dock({
   const faceX = (i: number) => {
     const group =
       DOCK_ICON +
-      (g.label > 0 ? LABEL_GAP + Math.min(widest.ws[i] ?? 0, g.label) : 0);
+      (g.label > 0 ? LABEL_GAP + Math.min(names.ws[i] ?? 0, g.label) : 0);
     return Math.max((g.s - DOCK_ICON) / 2, (g.cap - group) / 2);
   };
 
@@ -265,7 +265,7 @@ export function Dock({
       }
     >
       {/* Hidden copies of every tab name: the capsule is sized to the widest, so switching tabs never resizes the dock. */}
-      <span ref={widest.ref} aria-hidden="true" className="app-dock-measure">
+      <span ref={names.ref} aria-hidden="true" className="app-dock-measure">
         {labels.map((l, i) => (
           <span key={i}>{l}</span>
         ))}

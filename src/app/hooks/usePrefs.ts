@@ -9,7 +9,7 @@ export type AlertLevel = 100 | 150;
 /** The look of the sky behind the home screen. Chosen in You, saved on this device. */
 export type HomeTheme = 'calm' | 'bloom' | 'horizon';
 export const HOME_THEMES: readonly HomeTheme[] = ['horizon', 'calm', 'bloom'];
-export const DEFAULT_HOME_THEME: HomeTheme = 'horizon';
+const DEFAULT_HOME_THEME: HomeTheme = 'horizon';
 
 export interface Prefs {
   /** km or miles wherever Vayu shows a distance. */

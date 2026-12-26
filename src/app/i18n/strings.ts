@@ -2,7 +2,7 @@
 import type { BuiltInLang, Lang } from './catalog';
 export type { BuiltInLang, Lang };
 
-export type StringEntry = {
+type StringEntry = {
   en: string;
   hi: string;
   [code: string]: string | undefined;

@@ -25,12 +25,12 @@ export const REFUSAL_MS = 24 * 60 * 60_000;
 export const FAULT_MS = 60 * 60_000;
 /** A CARTO style that has not loaded by now counts as failed. */
 export const STYLE_TIMEOUT_MS = 5_000;
-export const TILE_FAILS = 3;
-export const TILE_WINDOW_MS = 10_000;
+const TILE_FAILS = 3;
+const TILE_WINDOW_MS = 10_000;
 
 const REFUSED = new Set([401, 402, 403, 429]);
 
-export function isCartoUrl(url: string): boolean {
+function isCartoUrl(url: string): boolean {
   try {
     const { protocol, hostname } = new URL(url);
     return (
@@ -60,7 +60,7 @@ export function withCartoKey(url: string, key: string): string {
 }
 
 /** A remembered move off CARTO: when it ends and why. */
-export interface Remembered {
+interface Remembered {
   until: number;
   reason: 'refused' | 'fault';
 }

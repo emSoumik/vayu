@@ -1,4 +1,4 @@
-/** Words under the strip. The verdict for the selected route, the focused-stretch line, the "along the way" list (tap a stretch to see it on the map) and the one quiet note on where the air numbers come from. */
+/** Words about the selected route. The verdict for the selected route, the focused-stretch line, the "along the way" list (tap a stretch to see it on the map) and the one quiet note on where the air numbers come from. */
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
@@ -189,6 +189,11 @@ export function Along({
   const dist = useDistance();
   const cue = useCue(stretches, t);
   const ext = useMemo(() => extremes(stretches), [stretches]);
+  /** A stretch's cue, mid-sentence. */
+  const where = (st: Stretch) => {
+    const text = cue(stretches.indexOf(st));
+    return lang === 'en' ? lowerFirst(text) : text;
+  };
   return (
     <div>
       <button
@@ -251,19 +256,11 @@ export function Along({
               <span style={{ fontWeight: 600, color: COLORS.ink }}>
                 {t('worst')}
               </span>
-              {': ' +
-                (lang === 'en'
-                  ? lowerFirst(cue(stretches.indexOf(ext.worst)))
-                  : cue(stretches.indexOf(ext.worst))) +
-                '. '}
+              {': ' + where(ext.worst) + '. '}
               <span style={{ fontWeight: 600, color: COLORS.ink }}>
                 {t('cleanest')}
               </span>
-              {': ' +
-                (lang === 'en'
-                  ? lowerFirst(cue(stretches.indexOf(ext.cleanest)))
-                  : cue(stretches.indexOf(ext.cleanest))) +
-                '.'}
+              {': ' + where(ext.cleanest) + '.'}
             </p>
           )}
           <div role="group" aria-label={t('along')}>

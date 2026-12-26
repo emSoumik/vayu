@@ -6,13 +6,13 @@
 import { localeFor } from '../../i18n/catalog';
 
 export const HOUR_MS = 3_600_000;
-export const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * HOUR_MS;
 /** Used only when a place has no known zone (India is the app's home market). */
 export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
 
 let cachedDeviceZone: string | null = null;
 
-/** The device's own zone, for callers that have no place zone (legacy behaviour). */
+/** The device's own zone, for callers that have no place zone. */
 export function deviceTimeZone(): string {
   if (cachedDeviceZone) return cachedDeviceZone;
   try {
@@ -62,7 +62,7 @@ export function isValidTimeZone(
   return !!timeZone && partsFormatter(timeZone) != null;
 }
 
-export interface ZoneParts {
+interface ZoneParts {
   year: number;
   month: number;
   day: number;
@@ -121,7 +121,7 @@ function digits4(s: string, i: number): number {
 }
 
 /** Parses the provider's local wall-clock string ("2026-11-18T09:00"). */
-export function parseWallClock(local: string): {
+function parseWallClock(local: string): {
   year: number;
   month: number;
   day: number;
@@ -158,7 +158,7 @@ export function parseWallClock(local: string): {
 }
 
 /** Parses a wall-clock string directly into a naive UTC timestamp, or null if malformed. */
-export function wallClockToNaiveUtc(local: string): number | null {
+function wallClockToNaiveUtc(local: string): number | null {
   const w = parseWallClock(local);
   return w ? Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute) : null;
 }
@@ -333,7 +333,7 @@ function optionsKey(options: Intl.DateTimeFormatOptions): string {
   return `${options.year ?? ''}|${options.month ?? ''}|${options.day ?? ''}|${options.weekday ?? ''}|${options.hour ?? ''}|${options.minute ?? ''}|${options.second ?? ''}|${options.dayPeriod ?? ''}|${options.timeZoneName ?? ''}|${options.dateStyle ?? ''}|${options.timeStyle ?? ''}|${options.hour12 ?? ''}|${options.hourCycle ?? ''}`;
 }
 
-/** Formats an instant in the place's zone, in the app language (en-IN / hi-IN). */
+/** Formats an instant in the place's zone, in the app language's locale. */
 export function formatInZone(
   epoch: number,
   timeZone: string,

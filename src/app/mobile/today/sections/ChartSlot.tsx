@@ -1,4 +1,4 @@
-/** Variant A: the chart, or a stand-in shaped like it. The chart draws its own loading and error states for a Card; edge to edge they would touch the screen, so those two states are drawn here, inset. */
+/** The chart, or a stand-in shaped like it. The chart draws its own loading and error states for a Card; edge to edge they would touch the screen, so those two states are drawn here, inset. */
 import { SeriesChart } from '../../chart';
 import { chartRoom, DEFAULT_PLOT_H, plotHeight } from '../../chart/room';
 import { PAGE_X, RADIUS, TYPE, COLORS, bodyStyle } from '../../theme';
@@ -10,16 +10,8 @@ export const CHART_PLOT_H = 208;
 /** Space kept clear on each side of the chart (px). 0 = edge to edge. */
 const BLEED_INSET = PAGE_X;
 
-/** `stats` false drops the Average/Peak/Lowest strip (Variant U: the chart already labels its peak and low). `height`: the plot height, when the page wants it tighter than the chart's default. */
-export function ChartSlot({
-  p,
-  stats = true,
-  height,
-}: {
-  p: BottomProps;
-  stats?: boolean;
-  height?: number;
-}) {
+/** `height`: the plot height, when the page wants it tighter than the chart's default. */
+export function ChartSlot({ p, height }: { p: BottomProps; height?: number }) {
   if (p.series.status === 'available')
     return (
       <div style={{ padding: `0 ${BLEED_INSET}px` }}>
@@ -31,7 +23,6 @@ export function ChartSlot({
           onScrub={p.onScrubPoint}
           lang={p.lang}
           showRange={false}
-          showStats={stats}
           height={height}
         />
       </div>

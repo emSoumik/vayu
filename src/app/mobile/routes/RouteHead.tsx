@@ -1,7 +1,6 @@
 /** The sheet's own line: the chosen route in one line at peek, its time big once lifted, and walk or cycle beside it. */
 import { motion, type MotionValue } from 'motion/react';
 import { Bike, Footprints } from 'lucide-react';
-import { formatDistance, usePrefs } from '../../hooks/usePrefs';
 import { useI18n } from '../../i18n/useI18n';
 import type { RouteOption, RouteTravelMode } from '../../lib/routes';
 import { Segmented } from '../chrome/Ui';
@@ -13,7 +12,7 @@ import { bandHue } from './colors';
 import { effectivePm25Of, minutesOf } from './compare';
 import { bandOf } from './stretches';
 import { HEADER_H } from './useSheetLayout';
-import { BAND_INK, BAND_LONG, clockTime } from './words';
+import { BAND_INK, BAND_LONG, clockTime, useDistanceLabel } from './words';
 
 function ModeToggle({
   value,
@@ -46,18 +45,10 @@ function ModeToggle({
   );
 }
 
-function useDist() {
-  const { prefs } = usePrefs();
-  return (km: number) => {
-    const d = formatDistance(km, prefs.units);
-    return d.value + ' ' + d.unit;
-  };
-}
-
 /** The peek line: "70 min · Moderate air · 5.8 km". */
 function PeekLine({ route, t }: { route: RouteOption; t: T }) {
   const { s, lang } = useI18n();
-  const dist = useDist();
+  const dist = useDistanceLabel();
   const band = bandOf(effectivePm25Of(route));
   return (
     <span

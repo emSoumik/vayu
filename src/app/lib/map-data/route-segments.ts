@@ -8,10 +8,10 @@ import type {
   RouteMapData,
 } from './types';
 
-export const MAP_DATA_SCHEMA_VERSION = 1 as const;
+const MAP_DATA_SCHEMA_VERSION = 1 as const;
 export const MAP_DATA_ALGORITHM_VERSION = 'route-samples-v1';
 
-export interface RouteMapDataInput {
+interface RouteMapDataInput {
   readonly routeId: string;
   readonly geometry: readonly MapDataCoordinate[];
   readonly samples: readonly MapDataSample[];

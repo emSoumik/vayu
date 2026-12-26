@@ -18,7 +18,7 @@ import {
 } from './store';
 
 /** What the You tab needs from the shell: today's AQI (so the thumbnails show the air you have now) and the way into the preview. */
-export interface ThemePicker {
+interface ThemePicker {
   aqi: number | null;
   start: (theme: HomeTheme) => void;
 }

@@ -1,5 +1,5 @@
 /**
- * Place search: a field and one list that answers it. Used full-height in a sheet (PlaceChooser) and inline on a page (onboarding).
+ * Place search: a field and one list that answers it, shown as the card of PlaceChooser.
  *
  * Empty field: Use my location, Saved places (live AQI), Recent searches. Typing: places worldwide, saved ones marked "Saved".
  * One tap picks. The field is a combobox over the rows: Up/Down move, Enter picks the highlighted row (the top result by
@@ -39,21 +39,15 @@ import { answers, offered, withGps } from './sections';
 import type { PlacePickMeta, SearchScope } from './types';
 import { usePlacePick } from './usePlacePick';
 
-export interface PlaceSearchProps {
+interface PlaceSearchProps {
   /** 'city' (default): cities worldwide with live AQI. 'any': stations, restaurants, streets, areas and cities, ranked near the active place. */
   scope?: SearchScope;
   /** Called once with the chosen place (saved, search result, or GPS). A saved pick carries the saved place's own coordinates. */
   onPick: (point: LocationPoint, meta: PlacePickMeta) => void;
-  /** 'sheet': full-height modal body (field + Cancel at the top). 'inline': embeds in a page/card (onboarding), same behaviour without Cancel. 'card': a small card over a map, with the field under the list so it stays put while the list grows. */
-  mode: 'sheet' | 'inline' | 'card';
+  /** 'card': a small card over a map, with the field under the list so it stays put while the list grows. 'inline': embeds in a page, field on top. */
+  mode: 'inline' | 'card';
   /** Offer "Use my location". Off for a destination: nobody travels to where they already are. */
   gps?: boolean;
-  /** Sheet only. */
-  onCancel?: () => void;
-  /** Default: on in a sheet, off inline. */
-  autoFocus?: boolean;
-  /** Inline only: maximum height of the results area (px). */
-  maxHeight?: number;
 }
 
 const NO_POINTS: never[] = [];
@@ -63,9 +57,6 @@ export function PlaceSearch({
   mode,
   scope = 'city',
   gps = true,
-  onCancel,
-  autoFocus,
-  maxHeight,
 }: PlaceSearchProps) {
   const { s, lang } = useI18n();
   const t = useCopy(SEARCH_COPY);
@@ -82,13 +73,10 @@ export function PlaceSearch({
     key: string;
     index: number;
   } | null>(null);
-  const sheet = mode !== 'inline';
   const card = mode === 'card';
   const listPad = card
     ? `0 ${SHEET.padX - 12}px ${SP.sm}px`
-    : sheet
-      ? `${SP.sm}px ${SHEET.padX - 12}px calc(${SP.xl}px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))`
-      : `${SP.sm}px ${SP.sm}px ${SP.md}px`;
+    : `${SP.sm}px ${SP.sm}px ${SP.md}px`;
   const query = q.trim();
   const typed = query.length > 0;
   const any = scope === 'any';
@@ -102,7 +90,7 @@ export function PlaceSearch({
     gps: mine,
   } = usePlacePick(scope, (point, meta) => {
     onPick(point, meta);
-    if (!sheet) setQ('');
+    if (!card) setQ('');
   });
   const [now] = useState(() => Date.now());
   const search = useCitySearch(q, {
@@ -118,8 +106,7 @@ export function PlaceSearch({
     const coarse =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(pointer: coarse)').matches;
-    if ((autoFocus ?? sheet) && !coarse)
-      input.current?.focus({ preventScroll: true });
+    if (card && !coarse) input.current?.focus({ preventScroll: true });
     // mount only: the focus request is for the first paint
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -191,7 +178,7 @@ export function PlaceSearch({
         e.preventDefault();
         void pick(item, query);
       }
-    } else if (e.key === 'Escape' && !sheet && q) {
+    } else if (e.key === 'Escape' && !card && q) {
       e.stopPropagation();
       setQ('');
     }
@@ -249,18 +236,17 @@ export function PlaceSearch({
         display: 'flex',
         flexDirection: card ? 'column-reverse' : 'column',
         minHeight: 0,
-        flex: sheet || maxHeight == null ? 1 : undefined,
+        flex: 1,
       }}
     >
       <style>{SEARCH_STYLE}</style>
       <SearchField
         input={input}
-        mode={mode}
+        card={card}
         hint={any ? t('placeholderAny') : s('locSearch')}
         value={q}
         onChange={setQ}
         onKeyDown={onKeyDown}
-        onCancel={onCancel}
         listIds={listIds}
         activeId={activeIndex >= 0 ? optionId(activeIndex) : undefined}
       />
@@ -317,14 +303,8 @@ export function PlaceSearch({
         }}
         style={{
           // A card holds one height while you type, so it does not twitch with every new list.
-          flex:
-            card && typed
-              ? '0 1 320px'
-              : sheet || maxHeight == null
-                ? '1 1 auto'
-                : undefined,
+          flex: card && typed ? '0 1 320px' : '1 1 auto',
           minHeight: 0,
-          maxHeight: sheet ? undefined : maxHeight,
           overflowX: 'hidden',
           overflowY: 'auto',
           overscrollBehaviorX: 'none',

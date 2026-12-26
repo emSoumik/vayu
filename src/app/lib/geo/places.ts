@@ -5,8 +5,8 @@ import type { Locality, PlaceHit } from './photon';
 
 export type { Locality, PlaceCategory, PlaceHit } from './photon';
 
-export const PLACES_URL = '/api/places';
-export const REVERSE_URL = '/api/reverse';
+const PLACES_URL = '/api/places';
+const REVERSE_URL = '/api/reverse';
 const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 const PHOTON_LANGS = new Set(['en', 'de', 'fr', 'it']);
 const directPhotonLang = (lang: Lang) =>

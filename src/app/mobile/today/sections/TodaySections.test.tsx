@@ -31,7 +31,7 @@ beforeAll(() => {
   );
 });
 
-describe('variant U', () => {
+describe('Today below the day', () => {
   it('opens Trends from the details row', () => {
     const onMore = vi.fn();
     render(<U {...props({ onMore })} />);

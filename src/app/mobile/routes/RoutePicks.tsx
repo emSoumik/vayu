@@ -1,5 +1,5 @@
-/** The route chooser: one column per route (radio semantics) with its line from the map, its time and the name it earned. One pane slides
- * between them. What the chosen one is like is the street above (StreetScene) and one line of facts below. */
+/** The route chooser: one column per route (radio semantics) with its icon, its time and the name it earned. One pane slides
+ * between them. What the chosen one is like is the street below (StreetScene) and one line of facts under it. */
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import type { RouteHighlight, RouteOption } from '../../lib/routes';
 import { useI18n } from '../../i18n/useI18n';
-import { formatDistance, usePrefs } from '../../hooks/usePrefs';
 import { useCopy } from '../copy';
 import { srOnly } from '../chrome/srOnly';
 import { COLORS, INNER_FILL, SP, SPRING, TYPE, bodyStyle } from '../theme';
@@ -35,7 +34,7 @@ import {
 import { ROUTE_COPY, type RouteKey } from './copy';
 import { bandOf } from './stretches';
 import { usePress } from './usePress';
-import { BAND_LONG, COST_INK } from './words';
+import { BAND_LONG, COST_INK, useDistanceLabel } from './words';
 
 const TITLE_KEY: Record<string, RouteKey> = {
   cleanest: 'titleCleanest',
@@ -205,14 +204,6 @@ function Pick({
   );
 }
 
-function useDistance() {
-  const { prefs } = usePrefs();
-  return (r: RouteOption) => {
-    const d = formatDistance(r.distanceKm, prefs.units);
-    return d.value + ' ' + d.unit;
-  };
-}
-
 /** The chosen route's facts in one row, which is also the way into the rest: the details never wait to be discovered under the fold. */
 export function RouteFacts({
   route,
@@ -225,7 +216,7 @@ export function RouteFacts({
 }) {
   const { lang } = useI18n();
   const t = useCopy(ROUTE_COPY);
-  const distance = useDistance();
+  const distance = useDistanceLabel();
   const press = usePress();
   const pm25 = effectivePm25Of(route);
   const all = route.environment?.highlights ?? [];
@@ -264,7 +255,7 @@ export function RouteFacts({
           whiteSpace: 'nowrap',
         }}
       >
-        {distance(route)}
+        {distance(route.distanceKm)}
         {pm25 !== null && ` · PM2.5 ${Math.round(pm25)}`}
         {say && (
           <span style={{ color: CAUTION.has(say) ? COST_INK : undefined }}>
@@ -309,7 +300,7 @@ export function RoutePicks({
 }) {
   const { s } = useI18n();
   const t = useCopy(ROUTE_COPY);
-  const distance = useDistance();
+  const distance = useDistanceLabel();
   const pane = useId();
   const group = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
@@ -411,7 +402,7 @@ export function RoutePicks({
                     `${minutesOf(r)} ${s('rtMin')}`,
                     t(BAND_LONG[bandOf(air)]) +
                       (air !== null ? `, PM2.5 ${Math.round(air)}` : ''),
-                    distance(r),
+                    distance(r.distanceKm),
                     ...more(r).map((h) => t(HIGHLIGHT_KEY[h])),
                   ].join(', ')}
                   onSelect={() => onSelect(r.id)}

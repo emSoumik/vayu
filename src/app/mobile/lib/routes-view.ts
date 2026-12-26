@@ -5,9 +5,6 @@ import { type Hue } from '../pigments';
 /** 'slate' is the neutral "no rating" tone; it is deliberately not a pollution hue. */
 export type ChipTone = Hue | 'slate';
 
-/** Neutral slate for "no rating". Never a pollution hue, so it cannot read as clean or dirty. */
-export const SLATE = { fill: '#6E7191', text: '#52556F' } as const;
-
 export interface RouteErrorView {
   kind:
     | 'not-configured'
@@ -120,7 +117,7 @@ export function describeRouteError(message: string): RouteErrorView {
   };
 }
 
-export type PickResult =
+type PickResult =
   { ok: true; point: LocationPoint } | { ok: false; message: string };
 
 export const OUT_OF_BOUNDS_MESSAGE =
@@ -139,7 +136,7 @@ export function pinnedLocation(lat: number, lng: number): PickResult {
 }
 
 /** Routes cover India only. Searching places and reading their air works worldwide. */
-export type RouteCoverageGap = 'origin' | 'destination' | 'both';
+type RouteCoverageGap = 'origin' | 'destination' | 'both';
 
 /** English text for a trip with an end outside route coverage (the screens bring translated copy of their own). */
 export const ROUTES_COVERAGE_TITLE = 'Routes cover Indian cities for now';

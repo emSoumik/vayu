@@ -1,4 +1,4 @@
-/** You-tab copy that is not in i18n/strings.ts yet. Every key carries en + hi. Fold into strings.ts once a design is chosen. */
+/** You-tab copy that is not in i18n/strings.ts. Every key carries en + hi. */
 import type { CopyTable } from '../copy';
 
 export const YOU_COPY = {

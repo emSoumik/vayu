@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { currentPosition } from './position';
 
-/** 'outside' is no longer produced (places work worldwide); it stays in the union so older callers still compile. */
-export type GeolocationStatus =
-  | 'idle'
-  | 'locating'
-  | 'denied'
-  | 'insecure'
-  | 'unavailable'
-  | 'ok'
-  | 'outside';
+type GeolocationStatus =
+  'idle' | 'locating' | 'denied' | 'insecure' | 'unavailable' | 'ok';
 
-export interface Coords {
+interface Coords {
   latitude: number;
   longitude: number;
   /** Radius in metres the device is sure about, when it says. */

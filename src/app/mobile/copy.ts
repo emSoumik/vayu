@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/useI18n';
 import { resolvePackEntry } from '../i18n/packs';
 import type { Vars } from '../i18n/translate';
 
-export type CopyEntry = {
+type CopyEntry = {
   en: string;
   hi: string;
   [lang: string]: string | undefined;

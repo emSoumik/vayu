@@ -1,17 +1,17 @@
 /** The only coordinate order accepted by this contract: GeoJSON [longitude, latitude]. */
 export type MapDataCoordinate = readonly [longitude: number, latitude: number];
 
-export interface MapDataLineString {
+interface MapDataLineString {
   readonly type: 'LineString';
   readonly coordinates: readonly MapDataCoordinate[];
 }
 
-export type MapDataSourceMix = 'modelled' | 'unrated';
+type MapDataSourceMix = 'modelled' | 'unrated';
 export type MapDataSegmentRating = 'lowest' | 'moderate' | 'higher' | 'unrated';
-export type MapDataUncertainty = 'low' | 'unrated';
+type MapDataUncertainty = 'low' | 'unrated';
 
 /** Immutable evidence from a modelled air-quality provider. */
-export interface ModelledMapDataEvidence {
+interface ModelledMapDataEvidence {
   readonly kind: 'modelled';
   readonly pm25: number;
   readonly timestamp: string;
@@ -20,7 +20,7 @@ export interface ModelledMapDataEvidence {
 }
 
 /** null means the sample has no air value and stays unrated. */
-export interface MapDataSampleEvidence {
+interface MapDataSampleEvidence {
   readonly modelled: ModelledMapDataEvidence | null;
 }
 
@@ -63,7 +63,7 @@ export interface MapDataCoverage {
   readonly ratedFraction: number;
 }
 
-export interface MapDataUncertaintySummary {
+interface MapDataUncertaintySummary {
   /** Mirrors the aggregate score's confidence without changing its semantics. */
   readonly level: MapDataUncertainty;
   /** Uncovered route-time weight (0 means every sample was rated). */

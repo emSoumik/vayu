@@ -17,7 +17,7 @@ export interface Stretch {
 }
 
 /** Stretches shorter than this are folded into a neighbour of the same kind. */
-export const MIN_STRETCH_KM = 0.2;
+const MIN_STRETCH_KM = 0.2;
 
 export const bandOf = (pm25: number | null): Band => {
   const tone = pm25Tone(pm25);

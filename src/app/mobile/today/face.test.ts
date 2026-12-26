@@ -33,20 +33,20 @@ const segs = (d: string) =>
   }));
 
 describe('the day parts along the row', () => {
-  it('wears no day-part icon at rest, as the old dial', () => {
-    for (let a = -4; a <= 4; a += 0.5) expect(glyphOpacity(a, true, 0)).toBe(0);
+  it('wears no day-part icon at rest', () => {
+    for (let a = -4; a <= 4; a += 0.5) expect(glyphOpacity(a, 0)).toBe(0);
   });
 
   it('shows the icon only on the hours near the needle while swiping, and not under the pill', () => {
-    expect(glyphOpacity(0.8, true, 1)).toBeGreaterThan(0.1);
-    expect(glyphOpacity(2, true, 1)).toBe(0);
-    expect(glyphOpacity(0, true, 1)).toBe(0);
+    expect(glyphOpacity(0.8, 1)).toBeGreaterThan(0.1);
+    expect(glyphOpacity(2, 1)).toBe(0);
+    expect(glyphOpacity(0, 1)).toBe(0);
   });
 
   it('keeps far icons fading out and never negative', () => {
-    expect(glyphOpacity(4.5, true, 0)).toBe(0);
+    expect(glyphOpacity(4.5, 0)).toBe(0);
     for (let a = -5; a <= 5; a += 0.25)
-      expect(glyphOpacity(a, true, 0.5)).toBeGreaterThanOrEqual(0);
+      expect(glyphOpacity(a, 0.5)).toBeGreaterThanOrEqual(0);
     expect(glyphOffset(1, 0)).toBeLessThan(glyphOffset(0, 0));
   });
 });

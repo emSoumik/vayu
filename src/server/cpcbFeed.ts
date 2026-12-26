@@ -4,6 +4,7 @@ import {
   scaleFromSubIndices,
   type SubIndexInput,
 } from '../app/lib/air/cpcb';
+import { distanceKm } from '../app/lib/geo/distance';
 
 /** What the shared copy keeps per station. `StationReading` minus the distance. */
 export interface CopyStation {
@@ -126,22 +127,7 @@ export function parseCpcbRecords(records: unknown): CopyStation[] {
 }
 
 /** A reading older than this is never shown. */
-export const MAX_READING_AGE_MS = 3 * 60 * 60 * 1000;
-
-export function haversineKm(
-  aLat: number,
-  aLng: number,
-  bLat: number,
-  bLng: number,
-): number {
-  const rad = Math.PI / 180;
-  const dLat = (bLat - aLat) * rad;
-  const dLng = (bLng - aLng) * rad;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
+const MAX_READING_AGE_MS = 3 * 60 * 60 * 1000;
 
 /** The nearest station with a reading at most 3 hours old inside `radiusKm`, measured from the (rounded) point. One with PM2.5 beats a nearer one without. Null when none. */
 export function nearestStation(
@@ -152,10 +138,11 @@ export function nearestStation(
   now: number,
 ): (CopyStation & { distanceKm: number }) | null {
   let best: (CopyStation & { distanceKm: number }) | null = null;
+  const point = { latitude, longitude };
   for (const s of stations) {
     const age = now - Date.parse(s.measuredAt);
     if (!(age <= MAX_READING_AGE_MS)) continue;
-    const km = haversineKm(latitude, longitude, s.latitude, s.longitude);
+    const km = distanceKm(point, s);
     if (km > radiusKm) continue;
     if (best) {
       const full = s.usAqi != null;

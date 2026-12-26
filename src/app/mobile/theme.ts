@@ -1,4 +1,4 @@
-/** "Sky" design tokens. Light-mode frosted glass over a grainy, AQI-tinted aurora. */
+/** "Sky" design tokens. Light-mode frosted glass over a grainy, AQI-tinted sky. */
 import type { CSSProperties } from 'react';
 import type { Lang } from '../i18n/useI18n';
 
@@ -47,7 +47,7 @@ export const DUR = {
   morphOut: 0.26,
   sky: 0.6,
 } as const;
-/** Press feedback scale for every pressable (Emil rule: always 0.96, including wide rows — decided; no PRESS_WIDE). */
+/** Press feedback scale for every pressable, wide rows included. */
 export const PRESS = 0.96;
 /** Spacing scale (px). Use these, nothing in between. */
 export const SP = {
@@ -143,7 +143,7 @@ export const GLASS = {
 /** Plain fill for chips and rows that sit inside a glass panel (nested backdrop-filter would not blur). */
 export const INNER_FILL = 'rgba(16,22,43,0.04)';
 
-export const DISPLAY_FAMILY =
+const DISPLAY_FAMILY =
   "'Geist','Geist Fallback','Noto Sans Devanagari',system-ui,sans-serif";
 export const BODY_FAMILY =
   "'Geist','Geist Fallback','Noto Sans Devanagari',system-ui,sans-serif";

@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import { INNER_FILL, TYPE, COLORS, bodyStyle } from '../../theme';
 import type { Lang } from '../../../i18n/useI18n';
-import { AXIS_GAP, EDGE, TOP, plotHeight } from './layout';
+import { EDGE, TOP } from './layout';
+import { AXIS_GAP, plotHeight } from '../room';
 
 /** A quiet stand-in for the plot: a soft wave on its baseline and four axis stubs. No spinner, no motion. */
 export function PlotSkeleton({ W, H }: { W: number; H: number }) {
@@ -89,7 +90,7 @@ export function PlotMessage({
           color: COLORS.ink2,
           margin: 0,
           maxWidth: 260,
-          textWrap: 'balance' as never,
+          textWrap: 'balance',
         }}
       >
         {children}

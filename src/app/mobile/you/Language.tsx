@@ -1,4 +1,4 @@
-/** You > Language: first-class chip picker matching Places (English & Hindi built-in, + Add language opens the local pack sheet). */
+/** You > Language: chip picker matching Places (English & Hindi built-in, + Add language opens the local pack sheet). */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Plus, RefreshCw } from 'lucide-react';
@@ -38,7 +38,7 @@ const CHIP: CSSProperties = {
   textAlign: 'start',
 };
 
-/** First-class You tab section (matching PlacesGroup): pill chips with sliding ink selection + "+ Add language" chip + calm status line. */
+/** You tab section (matching PlacesGroup): pill chips with sliding ink selection + "+ Add language" chip + calm status line. */
 export function LanguageSection({ i }: { i: number }) {
   const { s, lang, setLang, installedLangs, installedPacks, catalogVersion } =
     useI18n();
@@ -91,7 +91,7 @@ export function LanguageSection({ i }: { i: number }) {
   };
 
   const trailing =
-    installedPacks.length > 0 || hasUpdate ? (
+    installedPacks.length > 0 ? (
       <motion.button
         type="button"
         onClick={() => setOpen(true)}

@@ -85,7 +85,6 @@ export function Today({
           marginInline: 'auto',
         }}
       >
-        {/* Compact, balanced sky hero: header with optional Now reset, resting hours-AQI row that morphs into the analog wheel only while swiping, and optically centred AQI figure. */}
         <div
           data-app-hero=""
           style={{

@@ -1,20 +1,17 @@
-/** What floats over the map for a moment: no connection, or a position that can't be used. */
+/** What floats over the map for a moment: no connection, or a position that couldn't be found. */
 import { AnimatePresence, motion } from 'motion/react';
 import { WifiOff } from 'lucide-react';
 import type { useRoutePlanner } from '../../hooks/useRoutePlanner';
 import { useI18n } from '../../i18n/useI18n';
 import { COLORS, SP, TYPE, bodyStyle } from '../theme';
-import type { T } from './Along';
 import { CARD_SHADOW } from './colors';
 
 export function RouteNotices({
   online,
   notice,
-  t,
 }: {
   online: boolean;
   notice: ReturnType<typeof useRoutePlanner>['notice'];
-  t: T;
 }) {
   const { s, lang } = useI18n();
   return (
@@ -77,7 +74,7 @@ export function RouteNotices({
                 boxShadow: CARD_SHADOW,
               }}
             >
-              {notice.kind === 'outside' ? t('outside') : s('rtLocateFail')}
+              {s('rtLocateFail')}
             </motion.div>
           )}
         </AnimatePresence>

@@ -6,7 +6,7 @@ import { distanceKm } from './distance';
 import type { PlaceCategory } from './photon';
 import { normaliseText } from './search';
 
-export type IntentId =
+type IntentId =
   | 'metro'
   | 'train'
   | 'busStop'
@@ -457,7 +457,7 @@ export function isCategoryWord(
 }
 
 /** Cities with a metro network (approximate centre), for "the next city's metro" after your own. */
-export const METRO_CITIES: readonly {
+const METRO_CITIES: readonly {
   name: string;
   latitude: number;
   longitude: number;

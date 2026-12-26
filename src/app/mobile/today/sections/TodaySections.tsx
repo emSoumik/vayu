@@ -13,7 +13,7 @@ import {
   COLORS,
   bodyStyle,
 } from '../../theme';
-import { Card } from '../../chrome/Ui';
+import { Card, Segmented } from '../../chrome/Ui';
 import { SeriesChart } from '../../chart';
 import { Safe } from '../../chrome/Safe';
 import { useCopy } from '../../copy';
@@ -23,7 +23,6 @@ import { LEDGER_COPY } from './ledgerCopy';
 import { PullLine } from './PullLine';
 import { useBottomFixture } from './devFixture';
 import { UCOPY } from './forYouCopy';
-import { Segmented } from '../../chrome/Ui';
 import type { BottomProps } from './types';
 
 const isLab = () =>
@@ -53,7 +52,6 @@ export const TodayBottom = memo(function TodayBottom(props: BottomProps) {
     </Safe>
   );
 });
-export type { BottomProps } from './types';
 
 export default function Bottom(props: BottomProps) {
   const p = useBottomFixture(props);
