@@ -43,12 +43,32 @@ test('a first visit opens onboarding', async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { level: 1, name: /welcome to Vayu/ }),
+    page.getByRole('heading', { level: 1, name: /Know your air/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole('progressbar', { name: 'Step 1 of 5' }),
+    page.getByRole('button', { name: 'Use my location' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip setup' }).click();
+  await expect(dock(page)).toBeVisible();
+});
+
+test('an approximate location is enough to start', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({
+    latitude: 12.9166,
+    longitude: 77.6101,
+    accuracy: 5000,
+  });
+  await page.route('**/photon.komoot.io/**', (route) => route.abort('failed'));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(dock(page)).toBeVisible({ timeout: 10_000 });
+  await expect(
+    page.getByRole('button', { name: /^Change location: My location/ }),
+  ).toBeVisible();
 });
 
 test('Today shows the air for the active place and labels demo data as demo', async ({

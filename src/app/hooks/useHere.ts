@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { readLastFix, rememberFix } from '../lib/geo/lastFix';
+import { currentPosition } from '../lib/geo/position';
 
 export type HereSource = 'gps' | 'lastFix' | 'place';
 
@@ -47,24 +48,12 @@ export function useHere(
       .query({ name: 'geolocation' as PermissionName })
       .then((status) => {
         if (!alive || status.state !== 'granted') return;
-        navigator.geolocation.getCurrentPosition(
-          ({ coords }) => {
-            if (
-              !alive ||
-              !Number.isFinite(coords.latitude) ||
-              !Number.isFinite(coords.longitude)
-            )
-              return;
-            rememberFix(coords);
-            setFix({
-              latitude: coords.latitude,
-              longitude: coords.longitude,
-              source: 'gps',
-            });
-          },
-          () => undefined,
-          { timeout: 10_000, maximumAge: 5 * 60_000 },
-        );
+        return currentPosition().then((result) => {
+          if (!alive || !result.ok) return;
+          const { latitude, longitude } = result.fix;
+          rememberFix({ latitude, longitude });
+          setFix({ latitude, longitude, source: 'gps' });
+        });
       })
       .catch(() => undefined);
     return () => {

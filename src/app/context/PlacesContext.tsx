@@ -42,6 +42,7 @@ function isPlace(value: unknown): value is SavedPlace {
     Number.isFinite(p.latitude) &&
     Number.isFinite(p.longitude) &&
     (p.fromGps === undefined || typeof p.fromGps === 'boolean') &&
+    (p.approximate === undefined || typeof p.approximate === 'boolean') &&
     (p.namedV === undefined || typeof p.namedV === 'number')
   );
 }

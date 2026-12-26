@@ -53,6 +53,7 @@ export function gpsPatch(
     name: incoming.name,
     area: incoming.area,
     fromGps: true,
+    approximate: incoming.approximate,
     namedV: NAMING_V,
   };
 }

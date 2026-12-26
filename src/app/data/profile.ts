@@ -15,6 +15,8 @@ export interface SavedPlace {
   countryCode?: string;
   /** Saved from the visitor's own position: shown as "My location · <name>". */
   fromGps?: boolean;
+  /** The device only gave an approximate position: the place is named after its town, not a neighbourhood. */
+  approximate?: boolean;
   /** Naming rule version that produced the name of a GPS place (see gpsPlace NAMING_V). */
   namedV?: number;
 }

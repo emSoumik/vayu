@@ -67,6 +67,7 @@ import {
   normaliseText,
   type GeoPlace,
 } from '../../lib/geo/search';
+import { isApproximate, nameForFix } from '../../lib/geo/position';
 import { useGeolocation } from '../../lib/geo/useGeolocation';
 import { useHomeCountry } from '../../lib/geo/useHomeCountry';
 import { usePlaceAqi } from '../../lib/geo/usePlaceAqi';
@@ -104,6 +105,8 @@ export interface PlacePickMeta {
   countryCode?: string;
   /** The point is the visitor's own position (named after the nearest locality). */
   fromGps?: boolean;
+  /** The device only gave an approximate position (see lib/geo/position). */
+  approximate?: boolean;
   category?: PlaceCategory;
 }
 
@@ -481,16 +484,19 @@ export function PlaceSearch({
       });
       if (!alive.current) return;
       setNaming(false);
-      const name = here?.name ?? s('myLocation');
+      const approximate = isApproximate(c);
+      const spot = here ? nameForFix(here, approximate) : null;
+      const name = spot?.name ?? s('myLocation');
       deliver(
         { name, lat: c.latitude, lng: c.longitude },
         {
           fromSaved: false,
           isNew: !findDuplicatePlace(places, c),
           name,
-          ...(here?.area ? { area: here.area } : {}),
+          ...(spot?.area ? { area: spot.area } : {}),
           timeZone: deviceZone(),
           fromGps: true,
+          ...(approximate ? { approximate } : {}),
         },
       );
       return;

@@ -497,46 +497,6 @@ export const STRINGS = {
     en: 'Main navigation',
     hi: 'मुख्य नेविगेशन',
   },
-  welcome: {
-    en: 'Hi, welcome to Vayu',
-    hi: 'नमस्ते, वायु में आपका स्वागत है',
-  },
-  openSky: {
-    en: 'Open my sky',
-    hi: 'मेरा आसमान खोलें',
-  },
-  langTitle: {
-    en: 'Choose your language',
-    hi: 'अपनी भाषा चुनें',
-  },
-  placeTitle: {
-    en: 'Where do you breathe?',
-    hi: 'आप कहाँ साँस लेते हैं?',
-  },
-  alertsTitle: {
-    en: 'Gentle alerts',
-    hi: 'हल्के अलर्ट',
-  },
-  alertsOn: {
-    en: 'AQI alerts',
-    hi: 'AQI अलर्ट',
-  },
-  alertsHint: {
-    en: 'A nudge when the air turns heavy.',
-    hi: 'हवा भारी होने पर एक हल्की सूचना।',
-  },
-  alertAt: {
-    en: 'Alert me above',
-    hi: 'इससे ऊपर अलर्ट करें',
-  },
-  next: {
-    en: 'Next',
-    hi: 'आगे',
-  },
-  step: {
-    en: 'Step {n} of {total}',
-    hi: 'चरण {n}/{total}',
-  },
   whenAt: {
     en: 'at {time}',
     hi: '{time} पर',
@@ -572,14 +532,6 @@ export const STRINGS = {
   trPick: {
     en: 'Pick a day',
     hi: 'एक दिन चुनें',
-  },
-  hello: {
-    en: 'Hi, welcome to',
-    hi: 'नमस्ते, आपका स्वागत है',
-  },
-  brand: {
-    en: 'Vayu',
-    hi: 'वायु',
   },
   changeTo: {
     en: 'Choose another place',

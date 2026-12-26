@@ -5,6 +5,7 @@ import type { RouteOption, RouteTravelMode } from '../lib/routes';
 import { usePlaces } from '../context/PlacesContext';
 import { useI18n } from '../i18n/useI18n';
 import { reverseLocality } from '../lib/geo/places';
+import { currentPosition, isApproximate } from '../lib/geo/position';
 import { isGeolocationInsecure } from '../lib/geo/useGeolocation';
 import {
   PRESET_LOCATIONS,
@@ -193,31 +194,29 @@ export function useRoutePlanner(opts: { paused?: boolean } = {}) {
       );
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (!mountedRef.current) return;
-        const result = pinnedLocation(
-          pos.coords.latitude,
-          pos.coords.longitude,
-        );
-        if (!result.ok) {
-          showNotice(OUT_OF_BOUNDS_MESSAGE);
-          return;
-        }
-        const here = { ...result.point, name: 'My location' };
-        setOrigin(here);
-        nameWhenKnown('start', here, 'My location');
-      },
-      (err) => {
-        if (!mountedRef.current) return;
+    void currentPosition().then((found) => {
+      if (!mountedRef.current) return;
+      if (!found.ok) {
         showNotice(
-          isGeolocationInsecure(err)
+          isGeolocationInsecure(found.error)
             ? 'Location needs a secure HTTPS connection. Open Vayu over HTTPS, or pick a start point from the list.'
             : 'Could not get your location. Allow location access, or pick a start point from the list.',
         );
-      },
-      { maximumAge: 60_000, timeout: 10_000 },
-    );
+        return;
+      }
+      const result = pinnedLocation(found.fix.latitude, found.fix.longitude);
+      if (!result.ok) {
+        showNotice(OUT_OF_BOUNDS_MESSAGE);
+        return;
+      }
+      const here = { ...result.point, name: 'My location' };
+      setOrigin(here);
+      nameWhenKnown('start', here, 'My location');
+      if (isApproximate(found.fix))
+        showNotice(
+          'Your location is approximate, so check the start point before you go.',
+        );
+    });
   }, [showNotice, setOrigin, nameWhenKnown]);
 
   const swap = useCallback(() => {
