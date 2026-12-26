@@ -154,6 +154,14 @@ const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
     whiteSpace: 'nowrap',
     transition: 'color 200ms cubic-bezier(0.23,1,0.32,1)',
   } as CSSProperties;
+  const name = (
+    <>
+      {label}
+      {active && caption && (
+        <span style={{ fontWeight: 400, opacity: 0.68 }}> · {caption}</span>
+      )}
+    </>
+  );
   const mark = active && (
     <motion.span
       layoutId="place-active"
@@ -191,7 +199,7 @@ const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
             background: active ? COLORS.ink : COLORS.white,
           }}
         >
-          <span style={text}>{label}</span>
+          <span style={text}>{name}</span>
           <motion.button
             type="button"
             aria-label={s('yoRemovePlace', { name: label })}
@@ -238,7 +246,7 @@ const PlaceChip = forwardRef<HTMLDivElement, ChipProps>(function PlaceChip(
           }}
         >
           {mark}
-          <span style={{ ...text, position: 'relative' }}>{label}</span>
+          <span style={{ ...text, position: 'relative' }}>{name}</span>
         </motion.button>
       )}
     </motion.div>
@@ -265,7 +273,6 @@ export function PlacesGroup({ i }: { i: number }) {
     setActivePlaceId(p.id);
     refs.current[n]?.focus();
   };
-  const area = areaOf(activePlace, s).caption;
   return (
     <>
       <Block
@@ -326,16 +333,6 @@ export function PlacesGroup({ i }: { i: number }) {
             + {s('locAdd')}
           </motion.button>
         </div>
-        <p
-          style={{
-            margin: `${SP.sm}px 0 0`,
-            minHeight: 22,
-            ...bodyStyle(lang, 15),
-            color: COLORS.ink2,
-          }}
-        >
-          {area}
-        </p>
       </Block>
       <PlaceChooser
         open={adding}
