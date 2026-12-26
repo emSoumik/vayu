@@ -6,10 +6,12 @@ import { hourLabel } from '../../helpers';
 import { DAY_COPY } from './copy';
 import type { Vars } from '../../../i18n/translate';
 import type { DayKey } from './copy';
-import { DayLines, DayLinesSkeleton, type LineBox } from './DayLines';
+import { DayLines, DayLinesSkeleton } from './DayLines';
+import type { LineBox } from './lineBox';
+import { PLAN_COPY } from './planCopy';
 import type { DayPlan } from './plan';
 import { PlanSheet } from './PlanSheet';
-import { nowText, stretchText } from './words';
+import { nowLines, stretchText } from './words';
 
 export function DayAhead({
   loading,
@@ -40,6 +42,7 @@ export function DayAhead({
 }) {
   const { lang } = useI18n();
   const d = useCopy(DAY_COPY);
+  const t = useCopy(PLAN_COPY);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<number | null>(null);
   const [from, setFrom] = useState<LineBox | null>(null);
@@ -54,9 +57,8 @@ export function DayAhead({
   }, [plan, d, label]);
   const only = useMemo(() => {
     if (!quiet || aqi == null) return null;
-    const now = nowText(aqi, nowHour, d);
-    return { ...now, title: `*${now.title}*` };
-  }, [quiet, aqi, nowHour, d]);
+    return nowLines(aqi, nowHour, d, t);
+  }, [quiet, aqi, nowHour, d, t]);
 
   if (!plan) return loading ? <DayLinesSkeleton /> : null;
 

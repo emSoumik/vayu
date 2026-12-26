@@ -17,7 +17,7 @@ import {
 import { DAY_COPY } from './copy';
 import type { DayPlan } from './plan';
 import { PLAN_COPY, type PlanKey } from './planCopy';
-import { LINE_SIZE, type LineBox } from './DayLines';
+import { LINE_SIZE, type LineBox } from './lineBox';
 import { spanText } from './words';
 import { elementScale } from '../../measure';
 import {

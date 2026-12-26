@@ -11,8 +11,11 @@ import {
   bodyStyle,
   displayStyle,
 } from '../../theme';
+import { boxOf, LINE_SIZE, type LineBox } from './lineBox';
 import { plainOf } from './marked';
+import { NowLine } from './NowLine';
 import type { DayPlan } from './plan';
+import type { StretchText } from './words';
 import { useStableHeight } from './useStableHeight';
 
 const CALM = 'cubic-bezier(0.4,0,0.1,1)';
@@ -22,35 +25,9 @@ const DWELL_MS = 4200;
 const START_MS = 1800;
 /** A tapped stretch gives the sky back to now after this. */
 const HOLD_MS = 9000;
-/** Under the paragraph, so a step smaller than it. */
-const SIZE = 21;
 
 /** Days already played in this session: coming back to Today does not replay them. */
 const played = new Set<string>();
-
-/** Where a line stands on screen (client px), for the sheet to grow out of. */
-export interface LineBox {
-  line: DOMRect;
-  /** Its large words. */
-  words: DOMRect;
-}
-function boxOf(el: HTMLElement): LineBox {
-  const range = document.createRange();
-  range.selectNodeContents(el.firstElementChild ?? el);
-  const line = el.getBoundingClientRect();
-  return {
-    line,
-    words: range.getClientRects?.()[0] ? range.getBoundingClientRect() : line,
-  };
-}
-/** Type size of a line, which the sheet's heading starts at. */
-export const LINE_SIZE = SIZE;
-
-export interface StretchText {
-  /** *What* is marked, when is not. */
-  title: string;
-  advice: string;
-}
 
 export function DayLines({
   plan,
@@ -66,8 +43,8 @@ export function DayLines({
 }: {
   plan: DayPlan;
   texts: StretchText[];
-  /** Set when only now can be described: one line, and nothing plays. */
-  only: StretchText | null;
+  /** Set when only now can be described: these take turns on one line. */
+  only: StretchText[] | null;
   /** An hour chosen on the dial or the chart, or null. */
   lookHour: number | null;
   playKey: string;
@@ -162,27 +139,34 @@ export function DayLines({
 
   // Playing by itself it takes its time; a tap is answered at once.
   const ms = picked == null ? 900 : 380;
-  const lines = only ? [only] : texts;
-  const lineH = Math.round(SIZE * (lang === 'en' ? 1.18 : 1.36));
+  const lineH = Math.round(LINE_SIZE * (lang === 'en' ? 1.18 : 1.36));
   const { inner, minHeight } = useStableHeight(`${lang}:${playKey}`, lineH);
 
   return (
     <div ref={root} style={{ minHeight }}>
       <div ref={inner} role="group" aria-label={label}>
-        {lines.map((w, i) => {
-          const on = !!only || i === selected;
+        {only && (
+          <NowLine
+            lines={only}
+            playable={playable}
+            lang={lang}
+            onOpen={(from) => onOpen(null, from)}
+          />
+        )}
+        {(only ? [] : texts).map((w, i) => {
+          const on = i === selected;
           return (
             <button
-              key={only ? 'now' : stretches[i].from}
+              key={stretches[i].from}
               type="button"
               className="app-focus"
-              aria-pressed={only ? undefined : on}
+              aria-pressed={on}
               aria-haspopup={on ? 'dialog' : undefined}
               aria-label={`${plainOf(w.title)}. ${w.advice}`}
               onClick={(e) => {
                 played.add(playKey);
                 setStep(null);
-                if (on) onOpen(only ? null : i, boxOf(e.currentTarget));
+                if (on) onOpen(i, boxOf(e.currentTarget));
                 else setPicked(i);
               }}
               style={{
@@ -204,7 +188,7 @@ export function DayLines({
             >
               <span
                 style={{
-                  ...displayStyle(lang, SIZE),
+                  ...displayStyle(lang, LINE_SIZE),
                   display: 'block',
                   lineHeight: `${lineH}px`,
                   textWrap: 'balance',

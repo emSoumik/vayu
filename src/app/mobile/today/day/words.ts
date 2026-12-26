@@ -1,12 +1,24 @@
 /** Turns a DayPlan into words. Pure: the callers pass the translators and the clock labels. */
 import type { Vars } from '../../../i18n/translate';
 import { bandIndex } from '../../theme';
-import { guideLevel, type GuideLevel } from '../sections/guide';
+import {
+  CAUTION_UP_TO,
+  OK_UP_TO,
+  guideLevel,
+  type GuideLevel,
+} from '../sections/guide';
 import { minGain } from '../sections/window';
 import type { DayKey, ParaKey } from './copy';
+import type { PlanKey } from './planCopy';
+import { zoneOf } from './zones';
 import { END_HOUR, phaseOf, type DayPlan, type Stretch } from './plan';
 
 type Say<K extends string> = (key: K, vars?: Vars) => string;
+export interface StretchText {
+  /** *What* is marked, when is not. */
+  title: string;
+  advice: string;
+}
 export type HourLabel = (hour: number) => string;
 
 const NBSP = '\u00a0';
@@ -233,6 +245,29 @@ export function nowText(
             : 'doCaution',
     ),
   };
+}
+
+/** Everything true right now, a line each: what to do, what it means for sensitive people, and how far the air is past the last limit. */
+export function nowLines(
+  aqi: number,
+  nowHour: number,
+  d: Say<DayKey>,
+  t: Say<PlanKey>,
+): StretchText[] {
+  const now = nowText(aqi, nowHour, d);
+  const zone = zoneOf(aqi);
+  const lines = [
+    { title: `*${now.title}*`, advice: now.advice },
+    { title: `*${t('sensitive')}*`, advice: t(`sens${zone}`) },
+  ];
+  if (zone >= 2) {
+    const limit = zone === 3 ? CAUTION_UP_TO : OK_UP_TO;
+    lines.push({
+      title: `*${t(zone === 3 ? 'overWalk' : 'overRun', { n: Math.round(aqi) - limit })}*`,
+      advice: `${t(zone === 3 ? 'zone2' : 'zone1')} ${t('upTo', { n: limit })}`,
+    });
+  }
+  return lines;
 }
 
 /** "1 h 30 min", to the nearest five minutes. */

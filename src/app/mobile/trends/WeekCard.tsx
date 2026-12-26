@@ -1,9 +1,18 @@
-/** The week, hour by hour: a row per day, each one track that rises where the air got worse. Above it the numbers that sum it up, below it the hours spent at each level. Drag anywhere to read an hour; tap a day to make the numbers about that day. */
-import { useId, useMemo, useRef, useState } from 'react';
+/** The week, hour by hour: a curve per day on one shared scale, with the hours that are usually cleanest running through all of them. Above it one line that sums it up, below it the hours spent at each level. Drag anywhere to read an hour; tap a day to make the line about that day. */
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { AirSeries } from '../../lib/air/airSeries';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, type Lang } from '../../i18n/useI18n';
 import { hourText, weekdayLong, weekdayShort } from '../chart/impl/format';
+import {
+  areaPath,
+  colourStops,
+  compactStops,
+  deepenStops,
+  linePath,
+  monotoneSegments,
+  textWidth,
+} from '../chart/impl/geometry';
 import { Panel } from '../chrome/Panel';
 import { SwapText } from '../chrome/Ui';
 import { useCopy, type CopyTable } from '../copy';
@@ -24,24 +33,24 @@ import {
   hourRows,
   weekLevels,
   type HourRow,
-  type LevelRun,
 } from './hourMap';
 
 const COPY = {
   title: { en: 'Your week, hour by hour', hi: 'आपका हफ़्ता, घंटे दर घंटे' },
-  hint: {
-    en: 'Each line rises when the air gets worse.',
-    hi: 'हवा खराब होने पर रेखा ऊपर उठती है।',
-  },
   all: { en: 'All week', hi: 'पूरा हफ़्ता' },
   today: { en: 'Today', hi: 'आज' },
   hours: { en: '{n} h', hi: '{n} घंटे' },
-  average: { en: 'Average AQI', hi: 'औसत AQI' },
-  soFar: { en: 'Average so far', hi: 'अब तक औसत' },
-  cleanest: { en: 'Usually cleanest', hi: 'आम तौर पर सबसे साफ़' },
-  heaviest: { en: 'Usually heaviest', hi: 'आम तौर पर सबसे भारी' },
-  over: { en: 'Over AQI 100', hi: 'AQI 100 से ऊपर' },
-  peak: { en: 'Peak · {time}', hi: 'उच्चतम · {time}' },
+  average: { en: 'average AQI', hi: 'औसत AQI' },
+  dayAverage: { en: 'average', hi: 'औसत' },
+  soFar: { en: 'average so far', hi: 'अब तक औसत' },
+  cleanest: {
+    en: 'Usually cleanest {time}',
+    hi: 'आम तौर पर सबसे साफ़ {time}',
+  },
+  heaviest: { en: 'Heaviest {time}', hi: 'सबसे भारी {time}' },
+  over: { en: 'over AQI 100', hi: 'AQI 100 से ऊपर' },
+  levels: { en: 'Hours at each level', hi: 'हर स्तर पर घंटे' },
+  peak: { en: 'peak, {time}', hi: 'उच्चतम, {time}' },
   than: { en: 'than {day}', hi: '{day} से' },
   aria: { en: 'AQI by hour, last 7 days', hi: 'पिछले 7 दिन, हर घंटे का AQI' },
   forecast: { en: 'forecast', hi: 'पूर्वानुमान' },
@@ -60,13 +69,16 @@ const COPY = {
 type LevelKey = 'l0' | 'l1' | 'l2' | 'l3' | 'l4' | 'l5';
 
 const W = 240;
-const PAD = 7;
+const PAD = 4;
 const HOUR = (W - PAD * 2) / 24;
-/** The soft casing and the solid pieces inside it. */
-const CASE = 13;
-const CORE = 5.5;
-const DAY_W = 42;
-const AVG_W = 34;
+/** One day's curve: its height, and the room kept above and below the line. */
+const RIDGE_H = 46;
+const RIDGE_PAD = 6;
+/** A quiet week still spans this many points, so a small wobble stays small. */
+const MIN_SPAN = 40;
+const DAY_W = 46;
+const AVG_W = 36;
+const PILL_H = 26;
 const x = (h: number) => PAD + h * HOUR;
 const clampTo = (v: number, n: number) =>
   Math.max(0, Math.min(n - 1, Math.floor(v)));
@@ -89,10 +101,27 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
   // Every day shares one scale, so the rows compare.
   const [low, high] = useMemo(() => {
     const seen = rows.flatMap((r) =>
-      r.cells.flatMap((c) => (c?.aqi != null ? [bandIndex(c.aqi)] : [])),
+      r.cells.flatMap((c) => (c?.aqi != null ? [c.aqi] : [])),
     );
-    return [Math.min(...seen), Math.max(...seen)];
+    const lo = Math.min(...seen);
+    const hi = Math.max(...seen);
+    const spare = Math.max(0, MIN_SPAN - (hi - lo)) / 2;
+    return [lo - spare, hi + spare];
   }, [rows]);
+  /** The track's drawn width, for keeping the labels on it apart. */
+  const [trackW, setTrackW] = useState(236);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.offsetWidth - DAY_W - AVG_W;
+      if (w > 0) setTrackW(w);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   if (!rows.length || !week) return null;
 
   const last = rows.length - 1;
@@ -105,7 +134,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
       ? [
           {
             v: d.average == null ? '–' : String(d.average),
-            c: t(day === last ? 'soFar' : 'average'),
+            c: t(day === last ? 'soFar' : 'dayAverage'),
           },
           ...(top?.aqi != null
             ? [
@@ -121,7 +150,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
                   v:
                     (d.change < 0 ? '↓ ' : d.change > 0 ? '↑ ' : '') +
                     `${Math.abs(d.change)}%`,
-                  c: t('than', { day: weekdayLong(before.t, tz, lang) }),
+                  c: t('than', { day: weekdayShort(before.t, tz, lang) }),
                   tone:
                     d.change < 0
                       ? '#1F7F4F'
@@ -139,12 +168,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
         ]
       : [
           { v: String(week.average), c: t('average') },
-          ...(pattern
-            ? [
-                { v: hourLabel(pattern.best + 1, lang), c: t('cleanest') },
-                { v: hourLabel(pattern.worst + 1, lang), c: t('heaviest') },
-              ]
-            : [{ v: t('hours', { n: week.over }), c: t('over') }]),
+          { v: t('hours', { n: week.over }), c: t('over') },
         ];
   const time = d ? d.time : week.time;
   const read = ([r, h]: [number, number]) => {
@@ -165,6 +189,44 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
   const pos = at ? at[0] * 24 + at[1] : (day ?? last) * 24;
   const small = { ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 };
   const lit = at ? at[0] : day;
+  const pct = (h: number) => (x(h) / W) * 100;
+  /** The two usual hours as a column through every day, in the colour they usually are. */
+  const usual = (from: number) => {
+    const seen = rows.flatMap((r) =>
+      [from, from + 1].flatMap((h) => {
+        const c = r.cells[h];
+        return c?.aqi != null && c.t <= now ? [c.aqi] : [];
+      }),
+    );
+    const mean = seen.reduce((n, v) => n + v, 0) / Math.max(1, seen.length);
+    return {
+      from,
+      mid: pct(from + 1) / 100,
+      colour: AQI_STRIP[bandIndex(mean)],
+      time: hourLabel(from + 1, lang),
+    };
+  };
+  const best = pattern && usual(pattern.best);
+  const worst = pattern && usual(pattern.worst);
+  /** Left edge of a label centred on a share of the track, kept inside it. */
+  const seat = (mid: number, w: number) =>
+    Math.max(0, Math.min(trackW - w, mid * trackW - w / 2));
+  const worstText = worst ? t('heaviest', { time: worst.time }) : '';
+  const worstW = textWidth(worstText, TYPE.caption, 600);
+  const worstAt = worst ? seat(worst.mid, worstW) : 0;
+  const ticks = [0, 6, 12, 18].flatMap((h) => {
+    const text = hourLabel(h, lang);
+    const w = textWidth(text, TYPE.caption, 400);
+    const left = h === 0 ? 0 : seat(pct(h) / 100, w);
+    return worst && left < worstAt + worstW + 10 && left + w > worstAt - 10
+      ? []
+      : [{ h, text, left, w }];
+  });
+  // On a narrow phone every other hour is enough.
+  const crowded = ticks.some(
+    (k, i) => i > 0 && k.left < ticks[i - 1].left + ticks[i - 1].w + 8,
+  );
+  const hours = time.reduce((n, l) => n + l.hours, 0);
 
   return (
     <Panel>
@@ -209,41 +271,65 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
         )}
       </div>
       <div
-        aria-live="polite"
+        aria-live={at ? 'off' : 'polite'}
         style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${stats.length}, auto)`,
-          justifyContent: 'space-between',
-          gap: SP.sm,
-          margin: `${SP.lg}px 0`,
+          ...bodyStyle(lang, day == null || at ? TYPE.body : TYPE.caption),
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: day == null ? SP.md : 10,
+          minHeight: 24,
+          margin: `${SP.xs}px 0 ${SP.lg}px`,
+          color: COLORS.ink2,
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
-        {stats.map((it) => (
-          <div key={it.c} style={{ minWidth: 0 }}>
-            <div
-              style={{
-                ...displayStyle(lang, 26, 500),
-                lineHeight: 1.2,
-                color: it.tone ?? COLORS.ink,
-                fontVariantNumeric: 'tabular-nums',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {it.v}
-            </div>
-            <div style={small}>{it.c}</div>
-          </div>
-        ))}
+        {at ? (
+          <span style={{ fontWeight: 600, color: COLORS.ink }}>{read(at)}</span>
+        ) : (
+          stats.map((it) => (
+            <span key={it.c} style={{ whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 600, color: it.tone ?? COLORS.ink }}>
+                {it.v}
+              </span>{' '}
+              {it.c}
+            </span>
+          ))
+        )}
       </div>
 
-      <div
-        style={{
-          margin: '0 -8px',
-          padding: `${SP.sm}px 10px ${SP.md}px`,
-          borderRadius: 20,
-          background: '#F4F5F9',
-        }}
-      >
+      <div style={{ position: 'relative', paddingTop: best ? PILL_H + 6 : 0 }}>
+        {best && worst && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: `0 ${AVG_W}px 0 ${DAY_W}px`,
+              pointerEvents: 'none',
+              opacity: day == null && !at ? 1 : 0.35,
+              transition: 'opacity 260ms cubic-bezier(0.23,1,0.32,1)',
+            }}
+          >
+            {[worst, best].map((u) => (
+              <span
+                key={u.from}
+                style={{
+                  position: 'absolute',
+                  top: u === best ? PILL_H / 2 : PILL_H + 6,
+                  bottom: 24,
+                  left: `${pct(u.from)}%`,
+                  width: `${((HOUR * 2) / W) * 100}%`,
+                  borderRadius: 8,
+                  background: u === best ? COLORS.ink : u.colour,
+                  opacity: u === best ? 0.1 : 0.16,
+                }}
+              />
+            ))}
+            <Pill mid={best.mid} trackW={trackW} lang={lang}>
+              {t('cleanest', { time: best.time })}
+            </Pill>
+          </div>
+        )}
         <div
           ref={grid}
           role="slider"
@@ -298,6 +384,7 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
             setAt([Math.floor(n / 24), n % 24]);
           }}
           style={{
+            position: 'relative',
             borderRadius: 14,
             cursor: 'pointer',
             touchAction: 'pan-y',
@@ -313,7 +400,6 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                minHeight: 40,
                 opacity: lit == null || lit === i ? 1 : 0.38,
                 transition: 'opacity 260ms cubic-bezier(0.23,1,0.32,1)',
               }}
@@ -330,12 +416,11 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
               </span>
               <Track
                 row={r}
-                runs={days[i].runs}
                 low={low}
                 high={high}
                 now={now}
                 at={at?.[0] === i ? at[1] : null}
-                delay={i * 0.06}
+                delay={i * 0.05}
               />
               <span
                 style={{
@@ -357,92 +442,158 @@ export function WeekCard({ series, now }: { series: AirSeries; now: number }) {
             ...bodyStyle(lang, TYPE.caption),
             position: 'relative',
             height: 20,
-            marginTop: SP.xs,
+            marginTop: 4,
+            marginLeft: DAY_W,
+            color: COLORS.ink2,
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {at ? (
-            <div style={{ textAlign: 'center', fontWeight: 600 }}>
-              {read(at)}
-            </div>
-          ) : (
-            <div
+          {ticks
+            .filter((k) => !crowded || k.h % 12 === 0)
+            .map((k) => (
+              <span
+                key={k.h}
+                style={{
+                  position: 'absolute',
+                  left: k.left,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {k.text}
+              </span>
+            ))}
+          {worst && (
+            <span
               style={{
                 position: 'absolute',
-                left: DAY_W,
-                right: AVG_W,
-                color: COLORS.ink2,
+                left: worstAt,
+                whiteSpace: 'nowrap',
+                fontWeight: 600,
+                color: COLORS.ink,
               }}
             >
-              {[0, 6, 12, 18].map((h) => (
-                <span
-                  key={h}
-                  style={{
-                    position: 'absolute',
-                    left: `${(x(h) / W) * 100}%`,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {hourLabel(h, lang)}
-                </span>
-              ))}
-            </div>
+              {worstText}
+            </span>
           )}
         </div>
       </div>
 
+      <div style={{ ...small, margin: `${SP.xl}px 0 ${SP.sm}px` }}>
+        {t('levels')}
+      </div>
       <div
+        aria-hidden="true"
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
-          gap: `${SP.md}px ${SP.xl}px`,
-          marginTop: SP.lg,
+          gap: 2,
+          height: 14,
+          borderRadius: 14,
+          overflow: 'hidden',
         }}
       >
-        {time.map(({ level, hours }) => (
-          <div key={level}>
-            <div
+        {time.map((l) => (
+          <span
+            key={l.level}
+            style={{
+              flex: `${l.hours / Math.max(1, hours)} 1 0`,
+              minWidth: 5,
+              background: AQI_STRIP[l.level],
+            }}
+          />
+        ))}
+      </div>
+      <div
+        style={{
+          ...small,
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: `${SP.xs}px ${SP.lg}px`,
+          marginTop: SP.sm,
+        }}
+      >
+        {time.map((l) => (
+          <span
+            key={l.level}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span
+              aria-hidden="true"
               style={{
-                ...small,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
+                width: 8,
+                height: 8,
+                borderRadius: 8,
+                background: AQI_STRIP[l.level],
               }}
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: 9,
-                  background: AQI_STRIP[level],
-                }}
-              />
-              {t(`l${level}` as LevelKey)}
-            </div>
-            <div
+            />
+            {t(`l${l.level}` as LevelKey)}{' '}
+            <span
               style={{
-                ...displayStyle(lang, 19, 500),
+                fontWeight: 600,
+                color: COLORS.ink,
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
-              {t('hours', { n: hours })}
-            </div>
-          </div>
+              {t('hours', { n: l.hours })}
+            </span>
+          </span>
         ))}
       </div>
-      <p style={{ ...small, margin: `${SP.md}px 0 0` }}>
-        {t('hint')}
-        {rows[last].cells.some((c) => c && c.t > now) ? ` ${t('later')}` : ''}
-      </p>
+      {rows[last].cells.some((c) => c && c.t > now) && (
+        <p style={{ ...small, margin: `${SP.md}px 0 0` }}>{t('later')}</p>
+      )}
     </Panel>
   );
 }
 
-/** One day: a soft casing that steps between levels, with the solid pieces inside it. */
+/** The usual cleanest hours, named at the head of their column. */
+function Pill({
+  mid,
+  trackW,
+  lang,
+  children,
+}: {
+  mid: number;
+  trackW: number;
+  lang: Lang;
+  children: string;
+}) {
+  const w = textWidth(children, TYPE.caption, 600) + 24;
+  // It may lean over the day names and the averages, never past the panel.
+  const left = Math.max(
+    -DAY_W,
+    Math.min(trackW + AVG_W - w, mid * trackW - w / 2),
+  );
+  return (
+    <span
+      style={{
+        ...bodyStyle(lang, TYPE.caption),
+        position: 'absolute',
+        top: 0,
+        left,
+        width: w,
+        height: PILL_H,
+        display: 'grid',
+        placeItems: 'center',
+        borderRadius: PILL_H,
+        background: COLORS.ink,
+        color: '#fff',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** One day as a curve on the week's scale, coloured by level; the hours still to come are lighter. */
 function Track({
   row,
-  runs,
   low,
   high,
   now,
@@ -450,7 +601,6 @@ function Track({
   delay,
 }: {
   row: HourRow;
-  runs: readonly LevelRun[];
   low: number;
   high: number;
   now: number;
@@ -459,35 +609,62 @@ function Track({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const reduce = useReducedMotion();
-  const span = high - low;
-  const step = span ? Math.min(13, 24 / span) : 0;
-  const y = (level: number) => CASE / 2 + 3 + (high - level) * step;
-  const H = y(low) + CASE / 2 + 3;
+  const y = (v: number) =>
+    RIDGE_PAD +
+    ((high - v) / Math.max(1, high - low)) * (RIDGE_H - RIDGE_PAD * 2);
+  const { line, area, stops } = useMemo(() => {
+    const xs = row.cells.map((_, h) => x(h + 0.5));
+    const vs = row.cells.map((c) => c?.aqi ?? null);
+    const segs = monotoneSegments(
+      xs,
+      vs.map((v) => (v == null ? null : y(v))),
+    );
+    return {
+      line: linePath(segs),
+      area: areaPath(segs, RIDGE_H),
+      stops: compactStops(colourStops(xs, vs, 0, W)),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- y only depends on low and high
+  }, [row, low, high]);
   const ahead = row.cells.findIndex((c) => c && c.t > now);
   const cell = at == null ? null : row.cells[at];
+  const paint = (id: string, list: typeof stops) => (
+    <linearGradient
+      id={id + uid}
+      gradientUnits="userSpaceOnUse"
+      x1="0"
+      x2={W}
+      y1="0"
+      y2="0"
+    >
+      {list.map((k, i) => (
+        <stop key={i} offset={k.offset} stopColor={k.color} />
+      ))}
+    </linearGradient>
+  );
   return (
     <svg
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 0 ${W} ${RIDGE_H}`}
       aria-hidden="true"
-      style={{ display: 'block', flex: 1, minWidth: 0 }}
+      style={{ display: 'block', flex: 1, minWidth: 0, overflow: 'visible' }}
     >
       <defs>
-        <linearGradient
-          id={`l${uid}`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          x2="0"
-          y1={y(high)}
-          y2={y(low) + 0.01}
-        >
-          {Array.from({ length: span + 1 }, (_, i) => (
-            <stop
-              key={i}
-              offset={span ? i / span : 0}
-              stopColor={AQI_STRIP[high - i]}
-            />
-          ))}
+        {paint('l', deepenStops(stops))}
+        {paint('f', stops)}
+        <linearGradient id={`v${uid}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.04" />
         </linearGradient>
+        <mask
+          id={`a${uid}`}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={W}
+          height={RIDGE_H}
+        >
+          <rect width={W} height={RIDGE_H} fill={`url(#v${uid})`} />
+        </mask>
         {ahead > 0 && (
           <mask
             id={`m${uid}`}
@@ -495,10 +672,10 @@ function Track({
             x="0"
             y="0"
             width={W}
-            height={H}
+            height={RIDGE_H}
           >
-            <rect width={W} height={H} fill="#fff" fillOpacity="0.45" />
-            <rect width={x(ahead)} height={H} fill="#fff" />
+            <rect width={W} height={RIDGE_H} fill="#fff" fillOpacity="0.42" />
+            <rect width={x(ahead)} height={RIDGE_H} fill="#fff" />
           </mask>
         )}
       </defs>
@@ -509,36 +686,23 @@ function Track({
         transition={{ duration: 0.6, delay, ease: EASE }}
       >
         {/* Holds the group at full size, so the reveal runs across the whole day. */}
-        <rect width={W} height={H} fill="none" />
+        <rect width={W} height={RIDGE_H} fill="none" />
         <g mask={ahead > 0 ? `url(#m${uid})` : undefined}>
+          <path d={area} fill={`url(#f${uid})`} mask={`url(#a${uid})`} />
           <path
-            d={casing(runs, y)}
+            d={line}
             fill="none"
             stroke={`url(#l${uid})`}
-            strokeOpacity="0.32"
-            strokeWidth={CASE}
+            strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {runs.map((r) => (
-            <line
-              key={r.from}
-              x1={x(r.from) + HOUR / 2}
-              // A single hour is a dot; round caps need a hair of length in Safari.
-              x2={x(r.to) - HOUR / 2 + 0.01}
-              y1={y(r.level)}
-              y2={y(r.level)}
-              stroke={AQI_STRIP[r.level]}
-              strokeWidth={CORE}
-              strokeLinecap="round"
-            />
-          ))}
         </g>
       </motion.g>
       {at != null && cell?.aqi != null && (
         <circle
           cx={x(at + 0.5)}
-          cy={y(bandIndex(cell.aqi))}
+          cy={y(cell.aqi)}
           r="5"
           fill="#fff"
           stroke={COLORS.ink}
@@ -547,33 +711,4 @@ function Track({
       )}
     </svg>
   );
-}
-
-/** One line through the runs: flat along each level, down or up at the hour it changes, corners rounded. A gap in the data breaks it. */
-function casing(
-  runs: readonly { from: number; to: number; level: number }[],
-  y: (level: number) => number,
-): string {
-  let out = '';
-  runs.forEach((r, i) => {
-    const prev = runs[i - 1];
-    const next = runs[i + 1];
-    const joined = prev?.to === r.from;
-    const Y = y(r.level);
-    const half = ((r.to - r.from) * HOUR) / 2;
-    if (!joined) out += `M${x(r.from) + HOUR / 2} ${Y}`;
-    if (next?.from === r.to) {
-      const X = x(r.to);
-      const Y2 = y(next.level);
-      const k = Math.min(
-        5,
-        half,
-        Math.abs(Y2 - Y) / 2,
-        ((next.to - next.from) * HOUR) / 2,
-      );
-      const dir = Math.sign(Y2 - Y);
-      out += `L${X - k} ${Y}Q${X} ${Y} ${X} ${Y + dir * k}L${X} ${Y2 - dir * k}Q${X} ${Y2} ${X + k} ${Y2}`;
-    } else out += `L${x(r.to) - HOUR / 2 + 0.01} ${Y}`;
-  });
-  return out;
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   aroundDot,
   areaPath,
-  axisMax,
+  roundTicks,
+  valueRange,
   bandInk,
   chains,
   compactStops,
@@ -462,11 +463,21 @@ describe('label placement', () => {
 });
 
 describe('plot scale and line colours', () => {
-  it('keeps zero as the floor and leaves a fifth of headroom above the peak (100 at least)', () => {
-    expect(axisMax(null)).toBe(100);
-    expect(axisMax(60)).toBe(100);
-    expect(axisMax(100)).toBe(120);
-    expect(axisMax(475)).toBeCloseTo(570, 6);
+  it('fits the scale to the day, never tighter than 40 points and never below zero', () => {
+    expect(valueRange(null, null)).toEqual({ min: 0, max: 100 });
+    const flat = valueRange(79, 89);
+    expect(flat.min).toBeCloseTo(50);
+    expect(flat.max).toBeCloseTo(114);
+    expect(valueRange(5, 20).min).toBe(0);
+    const wide = valueRange(100, 300);
+    expect(wide.min).toBeLessThan(100);
+    expect(wide.max).toBeGreaterThan(300);
+  });
+
+  it('gives the scale two to four round numbers', () => {
+    expect(roundTicks(50, 114)).toEqual([50, 100]);
+    expect(roundTicks(30, 350)).toEqual([200]);
+    expect(roundTicks(0, 100)).toEqual([50, 100]);
   });
 
   it('darkens a line colour but never the other way, and 0 is the band colour itself', () => {

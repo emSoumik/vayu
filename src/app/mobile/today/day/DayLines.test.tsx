@@ -87,10 +87,20 @@ describe('DayLines', () => {
     rerender(<DayLines {...props} lookHour={null} playKey="b" />);
     expect(pressed()).toEqual(['Easy walks until 4 pm. Windows shut.']);
   });
-  it('offers no stretches when only now can be described', () => {
-    setup({ only: { title: '*Stay in for now*', advice: 'Windows shut.' } });
+  it('offers no stretches when only now can be described, and names every line at once', () => {
+    const { onOpen } = setup({
+      only: [
+        { title: '*Stay in for now*', advice: 'Windows shut.' },
+        { title: '*Sensitive people*', advice: 'Go out only if you must.' },
+      ],
+    });
     expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
-    expect(screen.getByText('Stay in for now')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Stay in for now. Windows shut. Sensitive people. Go out only if you must.',
+      }),
+    );
+    expect(onOpen).toHaveBeenCalledWith(null, expect.anything());
   });
 });
 

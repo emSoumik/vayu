@@ -26,11 +26,9 @@ import { POLLUTANT_LABEL } from './impl/format';
 import type { PlotLabels } from './impl/Plot';
 import { ReadyPlot } from './impl/ReadyPlot';
 import { PlotMessage, PlotSkeleton } from './impl/States';
-import { Stats, StatsSkeleton } from './impl/Stats';
+import { DayRange, DayRangeSkeleton } from './impl/DayRange';
 
 const DEFAULT_ID = 'chart-range';
-/** Room for the scale's numbers and its colour strip. */
-const GUTTER = 38;
 const FADE = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: DUR.tabIn, ease: EASE } },
@@ -228,9 +226,7 @@ function SeriesChartImpl({
   );
   const L = useMemo(
     () =>
-      view && state === 'ready' && W > 0
-        ? computeLayout(view, W, H, GUTTER)
-        : null,
+      view && state === 'ready' && W > 0 ? computeLayout(view, W, H) : null,
     [view, state, W, H],
   );
 
@@ -325,14 +321,14 @@ function SeriesChartImpl({
       )}
       {showStats &&
         (state === 'ready' && view ? (
-          <Stats
+          <DayRange
             view={view}
             lang={lang}
             compact={compact}
             scale={metricScale(metric)}
           />
         ) : state === 'error' || state === 'sparse' ? null : (
-          <StatsSkeleton compact={compact} />
+          <DayRangeSkeleton compact={compact} />
         ))}
     </div>
   );
