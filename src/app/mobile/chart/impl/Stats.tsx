@@ -20,10 +20,12 @@ function StatsImpl({
   view,
   lang,
   compact,
+  scale = 1,
 }: {
   view: SeriesView;
   lang: Lang;
   compact: boolean;
+  scale?: number;
 }) {
   const { s } = useI18n();
   const t = useCopy(CHART_COPY);
@@ -67,7 +69,7 @@ function StatsImpl({
               }}
             />
             <RollingNumber
-              value={it.value}
+              value={it.value == null ? null : it.value * scale}
               style={{
                 ...displayStyle(lang, compact ? 20 : 22),
                 lineHeight: 1.1,

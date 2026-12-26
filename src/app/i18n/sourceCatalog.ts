@@ -1,6 +1,6 @@
 /**
  * Collects the canonical English string catalog split into two priority tiers:
- *   - coreTexts (~85 strings): navigation, AQI bands, For You strip, You tab, and key controls
+ *   - coreTexts (~85 strings): navigation, AQI bands, You tab, and key controls
  *     so switching languages feels instant.
  *   - detailTexts (remaining ~620 strings): creative headline variants, pollutant notes, routes,
  *     trends, and sheets that install seamlessly in the background.
@@ -10,6 +10,8 @@ import { LEDGER_COPY } from '../mobile/today/sections/ledgerCopy';
 import { COPY as B_COPY } from '../mobile/today/sections/driverCopy';
 import { COPY as C_COPY } from '../mobile/today/sections/guideCopy';
 import { UCOPY } from '../mobile/today/sections/forYouCopy';
+import { DAY_COPY } from '../mobile/today/day/copy';
+import { PLAN_COPY } from '../mobile/today/day/planCopy';
 import { CHART_COPY } from '../mobile/chart/impl/copy';
 import {
   ADVICE_TEMPLATES,
@@ -74,27 +76,7 @@ const CORE_STRING_KEYS: readonly StringKey[] = [
   'provDemo',
 ];
 
-const CORE_UCOPY_KEYS = [
-  'walk',
-  'windows',
-  'mask',
-  'sensitive',
-  'vGood',
-  'vEasy',
-  'vAvoid',
-  'vOpen',
-  'vShut',
-  'vNone',
-  'vOptional',
-  'vN95',
-  'vFine',
-  'vCare',
-  'vStayIn',
-  'today',
-  'days3',
-  'inAir',
-  'more',
-] as const;
+const CORE_UCOPY_KEYS = ['today', 'days3', 'inAir', 'more'] as const;
 
 const CORE_YOU_KEYS = [
   'edit',
@@ -142,6 +124,8 @@ const EXTRA_TABLES: readonly EnRecord[] = [
   B_COPY,
   C_COPY,
   UCOPY,
+  DAY_COPY,
+  PLAN_COPY,
   CHART_COPY,
   ONB,
   ROUTE_COPY,

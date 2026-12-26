@@ -3,7 +3,7 @@ import { animate, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import type { Tab } from './dockConfig';
 import { useModalOpen } from './sheetDialog';
-import { useSkyHour } from './skyClock';
+import { skyFadeMs, useSkyHour } from './skyClock';
 import { getGrainUrl } from './skyGrain';
 import { blendSrgb, resolveEdgePalette } from './skyPalette';
 import { SKY_FADE_BAND_MS, SKY_FADE_EASE, SKY_FADE_THEME_MS } from './Sky';
@@ -208,7 +208,7 @@ export function EdgeChrome({ active, aqi, tab, onboarding }: EdgeChromeProps) {
   useEffect(() => {
     if (!active || bandRef.current === aqi) return;
     bandRef.current = aqi;
-    fadeRef.current(reduce ? 0 : SKY_FADE_BAND_MS);
+    fadeRef.current(reduce ? 0 : skyFadeMs(SKY_FADE_BAND_MS));
   }, [active, aqi, reduce]);
 
   if (!active || typeof document === 'undefined') return null;

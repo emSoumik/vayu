@@ -72,10 +72,12 @@ export function computeLayout(
   view: SeriesView,
   W: number,
   H: number,
+  /** Room on the left for the scale. */
+  gutter = 0,
 ): PlotLayout {
   const pts = view.points;
   const n = pts.length;
-  const x0 = EDGE;
+  const x0 = EDGE + gutter;
   const x1 = Math.max(x0 + 40, W - EDGE);
   const w = x1 - x0;
   const top = TOP;

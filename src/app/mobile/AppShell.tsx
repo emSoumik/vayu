@@ -16,6 +16,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useI18n, type StringKey } from '../i18n/useI18n';
 import { OverlayCtx } from './chrome/overlayContext';
 import { Sky, TodayTopFade } from './chrome/Sky';
+import { useSkyLook } from './chrome/skyClock';
 import { Dock } from './chrome/Dock';
 import { DOCK_H_CSS, TABS, dockBottom, type Tab } from './chrome/dockConfig';
 import { resetDockScroll } from './chrome/dockScroll';
@@ -176,6 +177,8 @@ export default function AppShell({ framed }: { framed: boolean }) {
   const [visited, setVisited] = useState<Tab[]>(() => [readTab()]);
   const [onboarding, setOnboarding] = useState(shouldOnboard);
   const [aqi, setAqi] = useState<number | null>(null);
+  // While Today tells another part of the day, the sky takes that part's air.
+  const skyAqi = useSkyLook() ?? aqi;
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const [landing, setLanding] = useState(false);
   const prev = useRef<Tab>(readTab());
@@ -388,7 +391,7 @@ export default function AppShell({ framed }: { framed: boolean }) {
             >
               <EdgeChrome
                 active={!framed}
-                aqi={aqi}
+                aqi={skyAqi}
                 tab={tab}
                 onboarding={onboarding}
               />
@@ -409,7 +412,11 @@ export default function AppShell({ framed }: { framed: boolean }) {
                   }}
                 />
               )}
-              <Sky aqi={aqi} tab={onboarding ? 0 : at} follow={followToday} />
+              <Sky
+                aqi={skyAqi}
+                tab={onboarding ? 0 : at}
+                follow={followToday}
+              />
               {!onboarding &&
                 visited.map((t) => {
                   const on = t === tab;

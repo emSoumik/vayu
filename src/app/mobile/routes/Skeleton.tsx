@@ -47,24 +47,23 @@ export function PicksSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={label}>
       <style>{CSS}</style>
-      <div style={{ aspectRatio: '350 / 132' }}>
-        <Shim w="100%" h={132} r={20} />
-      </div>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           gap: SP.md,
-          padding: '20px 0 28px',
+          padding: '12px 0 40px',
         }}
       >
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ display: 'grid', gap: 10, padding: '0 8px' }}>
-            <Shim w={28} h={5} />
             <Shim w={62} h={22} />
             <Shim w="80%" h={12} />
           </div>
         ))}
+      </div>
+      <div style={{ aspectRatio: '350 / 108' }}>
+        <Shim w="100%" h={108} r={20} />
       </div>
     </div>
   );

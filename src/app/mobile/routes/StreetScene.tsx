@@ -11,6 +11,8 @@ import { bandOf, type Stretch } from './stretches';
 
 const W = 350;
 const H = 132;
+/** Empty sky left out at the top. */
+const CROP = 24;
 /** Where everything stands. */
 const BASE = 98;
 const LOT = W / LOTS;
@@ -135,7 +137,7 @@ export function StreetScene({
   let from = 0;
   return (
     <svg
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 ${CROP} ${W} ${H - CROP}`}
       width="100%"
       aria-hidden="true"
       style={{ display: 'block', borderRadius: 20, background: '#E4EFF8' }}

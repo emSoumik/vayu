@@ -4,6 +4,7 @@ import type { CopyTable } from '../../copy';
 export type ChartKey =
   | 'range3d'
   | 'rangeLabel'
+  | 'metricLabel'
   | 'chartLabel'
   | 'forecast'
   | 'low'
@@ -24,6 +25,7 @@ export type ChartKey =
 export const CHART_COPY: CopyTable<ChartKey> = {
   range3d: { en: '3 days', hi: '3 दिन' },
   rangeLabel: { en: 'Chart range', hi: 'चार्ट की अवधि' },
+  metricLabel: { en: 'What to show', hi: 'क्या दिखाएँ' },
   chartLabel: {
     en: 'Air quality over time',
     hi: 'समय के साथ वायु गुणवत्ता',

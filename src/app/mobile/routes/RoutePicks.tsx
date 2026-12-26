@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Car,
+  ChevronUp,
   Footprints,
   Leaf,
   Mountain,
@@ -132,7 +133,7 @@ function Pick({
       style={{
         position: 'relative',
         minWidth: 0,
-        padding: '12px 12px 11px',
+        padding: '10px 10px 9px',
         borderRadius: 18,
         cursor: 'pointer',
         touchAction: 'manipulation',
@@ -159,22 +160,22 @@ function Pick({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: 36,
-          height: 36,
-          borderRadius: 12,
+          float: 'inline-end',
+          width: 26,
+          height: 26,
+          borderRadius: 9,
           background: on ? color : INNER_FILL,
           color: on ? COLORS.white : COLORS.ink2,
           transition: 'background-color 220ms, color 220ms',
         }}
       >
-        <Icon size={19} strokeWidth={2.1} />
+        <Icon size={15} strokeWidth={2.1} />
       </span>
       <span
         style={{
           ...bodyStyle(lang, 24),
           position: 'relative',
           display: 'block',
-          marginTop: 9,
           lineHeight: 1.15,
           fontWeight: 600,
           color: on ? COLORS.ink : COLORS.ink2,
@@ -191,7 +192,7 @@ function Pick({
           ...bodyStyle(lang, TYPE.caption),
           position: 'relative',
           display: 'block',
-          marginTop: 2,
+          marginTop: 3,
           lineHeight: lang === 'en' ? 1.3 : 1.5,
           color: on ? COLORS.ink : COLORS.ink2,
           fontWeight: on ? 600 : 400,
@@ -201,6 +202,97 @@ function Pick({
         {name}
       </span>
     </motion.div>
+  );
+}
+
+function useDistance() {
+  const { prefs } = usePrefs();
+  return (r: RouteOption) => {
+    const d = formatDistance(r.distanceKm, prefs.units);
+    return d.value + ' ' + d.unit;
+  };
+}
+
+/** The chosen route's facts in one row, which is also the way into the rest: the details never wait to be discovered under the fold. */
+export function RouteFacts({
+  route,
+  open,
+  onToggle,
+}: {
+  route: RouteOption;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { lang } = useI18n();
+  const t = useCopy(ROUTE_COPY);
+  const distance = useDistance();
+  const press = usePress();
+  const pm25 = effectivePm25Of(route);
+  const all = route.environment?.highlights ?? [];
+  // A warning first; otherwise the best thing about it.
+  const say = all.find((h) => CAUTION.has(h)) ?? all[0];
+  return (
+    <motion.button
+      type="button"
+      className="app-focus"
+      aria-expanded={open}
+      onClick={onToggle}
+      {...press}
+      style={{
+        ...bodyStyle(lang, TYPE.caption),
+        display: 'flex',
+        alignItems: 'center',
+        gap: SP.md,
+        width: '100%',
+        minHeight: 48,
+        padding: 0,
+        border: 'none',
+        background: 'transparent',
+        color: COLORS.ink2,
+        textAlign: 'start',
+        cursor: 'pointer',
+        touchAction: 'manipulation',
+        WebkitTapHighlightColor: 'transparent',
+      }}
+    >
+      <span
+        style={{
+          flex: 1,
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {distance(route)}
+        {pm25 !== null && ` · PM2.5 ${Math.round(pm25)}`}
+        {say && (
+          <span style={{ color: CAUTION.has(say) ? COST_INK : undefined }}>
+            {' · ' + t(HIGHLIGHT_KEY[say])}
+          </span>
+        )}
+      </span>
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+          flexShrink: 0,
+          color: COLORS.ink,
+          fontWeight: 600,
+        }}
+      >
+        {t(open ? 'factsLess' : 'factsMore')}
+        <ChevronUp
+          size={16}
+          aria-hidden="true"
+          style={{
+            transform: open ? 'rotate(180deg)' : 'none',
+            transition: 'transform 220ms cubic-bezier(0.23,1,0.32,1)',
+          }}
+        />
+      </span>
+    </motion.button>
   );
 }
 
@@ -215,9 +307,9 @@ export function RoutePicks({
   onSelect: (id: string) => void;
   comparison: Comparison;
 }) {
-  const { s, lang } = useI18n();
+  const { s } = useI18n();
   const t = useCopy(ROUTE_COPY);
-  const { prefs } = usePrefs();
+  const distance = useDistance();
   const pane = useId();
   const group = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
@@ -274,10 +366,6 @@ export function RoutePicks({
     if (by) return HIGHLIGHT_ICON[by];
     return TITLE_ICON[names.get(r.id)?.kind ?? ''] ?? Route;
   };
-  const distance = (r: RouteOption) => {
-    const d = formatDistance(r.distanceKm, prefs.units);
-    return d.value + ' ' + d.unit;
-  };
   const more = (r: RouteOption) =>
     (r.environment?.highlights ?? [])
       .filter((h) => h !== calledBy.get(r.id))
@@ -288,7 +376,6 @@ export function RoutePicks({
     onSelect(next.id);
   };
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0];
-  const pm25 = effectivePm25Of(selected);
 
   return (
     <div>
@@ -335,40 +422,6 @@ export function RoutePicks({
           </div>
         </>
       )}
-      <p
-        style={{
-          ...bodyStyle(lang, TYPE.caption),
-          display: 'flex',
-          flexWrap: 'wrap',
-          columnGap: SP.lg,
-          rowGap: 4,
-          color: COLORS.ink2,
-          margin: `${SP.md}px 0 0`,
-          paddingInline: 8,
-        }}
-      >
-        <span>
-          {distance(selected)}
-          {pm25 !== null && ` · PM2.5 ${Math.round(pm25)}`}
-        </span>
-        {more(selected).map((h) => {
-          const Mark = HIGHLIGHT_ICON[h];
-          return (
-            <span
-              key={h}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                color: CAUTION.has(h) ? COST_INK : undefined,
-              }}
-            >
-              <Mark size={15} aria-hidden="true" />
-              {t(HIGHLIGHT_KEY[h])}
-            </span>
-          );
-        })}
-      </p>
     </div>
   );
 }

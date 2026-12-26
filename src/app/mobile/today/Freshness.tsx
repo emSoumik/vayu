@@ -1,9 +1,10 @@
-/** "when was this?" A quiet line under the headline ("Updated 5 min ago · Modelled") that opens an "About this reading" sheet with the exact fetch time, model hour and source. */
+/** The quiet line under the day: what the air does next ("Air eases in 2 h"), or how fresh the reading is when there is nothing to say or the data is not live. It opens "About this reading", which says where every number comes from. */
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronRight, RefreshCw } from 'lucide-react';
 import { useI18n, type Lang } from '../../i18n/useI18n';
 import { deviceTimeZone, formatInZone, localDateKey } from '../../lib/air/time';
+import { indiaBand } from '../../lib/air/cpcb';
 import { SYS } from '../pigments';
 import { PROV_KEY, hourLabel, relativeTime } from '../helpers';
 import { useCopy, type CopyTable } from '../copy';
@@ -12,6 +13,7 @@ import { SwapText } from '../chrome/Ui';
 import { useSteady } from './useSteady';
 import {
   STATION_COPY,
+  bandText,
   distanceShort,
   distanceText,
   stationName,
@@ -50,7 +52,11 @@ export interface Fresh {
     /** ISO time the 24-hour window ended. */
     measuredAt: string;
     leading: boolean;
+    /** CPCB's own 24-hour index. */
+    indiaAqi?: number;
   } | null;
+  /** The model's PM2.5 for this hour, µg/m³. */
+  pmNow?: number | null;
 }
 
 const COPY = {
@@ -183,6 +189,7 @@ export function FreshnessLine({
   scrubHour = null,
   nowHour = null,
   active = true,
+  useful = null,
 }: {
   fresh: Fresh;
   onOpen: () => void;
@@ -191,6 +198,8 @@ export function FreshnessLine({
   scrubHour?: number | null;
   nowHour?: number | null;
   active?: boolean;
+  /** What the air does next. Used only for live data: cached, offline and demo readings always say what they are. */
+  useful?: string | null;
 }) {
   const { s, lang } = useI18n();
   const reduce = useReducedMotion();
@@ -214,6 +223,7 @@ export function FreshnessLine({
   const text = updating
     ? t('updating')
     : (scrubText ??
+      (fresh.kind === 'modelled' ? useful : null) ??
       leadText ??
       (fresh.kind === 'demo'
         ? kindLabel
@@ -256,32 +266,34 @@ export function FreshnessLine({
         color: COLORS.ink2,
       }}
     >
-      <motion.span
-        aria-hidden="true"
-        initial={false}
-        animate={
-          updating && !reduce
-            ? {
-                opacity: [1, 0.3, 1],
-                transition: {
-                  duration: 1.1,
-                  repeat: Infinity,
-                  ease: EASE_INOUT,
-                },
-              }
-            : {
-                opacity: updating ? 0.5 : 1,
-                transition: { duration: DUR.swapIn, ease: EASE },
-              }
-        }
-        style={{
-          width: 7,
-          height: 7,
-          borderRadius: 7,
-          background: DOT[fresh.kind],
-          flexShrink: 0,
-        }}
-      />
+      {fresh.kind !== 'modelled' && (
+        <motion.span
+          aria-hidden="true"
+          initial={false}
+          animate={
+            updating && !reduce
+              ? {
+                  opacity: [1, 0.3, 1],
+                  transition: {
+                    duration: 1.1,
+                    repeat: Infinity,
+                    ease: EASE_INOUT,
+                  },
+                }
+              : {
+                  opacity: updating ? 0.5 : 1,
+                  transition: { duration: DUR.swapIn, ease: EASE },
+                }
+          }
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 7,
+            background: DOT[fresh.kind],
+            flexShrink: 0,
+          }}
+        />
+      )}
       {/* The words and the chevron change together, so the chevron fades with them instead of jumping to the new end of the line. */}
       <span style={{ textAlign: 'left' }}>
         <SwapText id={text}>
@@ -434,6 +446,18 @@ export function FreshnessSheet({
               borderTop: `1px solid ${COLORS.hairline}`,
             }}
           >
+            {station?.indiaAqi != null && (
+              <Fact
+                label={st('indiaLabel')}
+                value={`${station.indiaAqi} · ${bandText(indiaBand(station.indiaAqi), st)}`}
+              />
+            )}
+            {fresh.pmNow != null && modelled && (
+              <Fact
+                label={st('pmLabel')}
+                value={`${Math.round(fresh.pmNow)} µg/m³`}
+              />
+            )}
             <Fact label={t('source')} value={source} />
             <Fact label={t('place')} value={fresh.locationLabel} />
             {fresh.kind !== 'demo' && (

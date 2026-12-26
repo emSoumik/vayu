@@ -10,12 +10,14 @@ import { useCopy } from '../../copy';
 import { CHART_COPY } from './copy';
 import {
   BAND_KEYS,
+  POLLUTANT_LABEL,
   hourText,
   isTodayInLayout,
   rangeText,
   weekdayShort,
 } from './format';
 import type { PlotLayout } from './layout';
+import { metricScale, type Metric } from './metric';
 import { Plot, type PlotLabels } from './Plot';
 import { Readout, ScrubLayer } from './Scrub';
 import { useScrub } from './useScrub';
@@ -33,7 +35,7 @@ const SR_ONLY: CSSProperties = {
 };
 
 export function ReadyPlot({
-  minimal = false,
+  metric = 'aqi',
   view,
   L,
   lang,
@@ -43,7 +45,7 @@ export function ReadyPlot({
   onFirstHold,
   onHoldChange,
 }: {
-  minimal?: boolean;
+  metric?: Metric;
   view: SeriesView;
   L: PlotLayout;
   lang: Lang;
@@ -55,6 +57,7 @@ export function ReadyPlot({
 }) {
   const { s } = useI18n();
   const t = useCopy(CHART_COPY);
+  const scale = metricScale(metric);
   const viewRef = useRef(view);
   viewRef.current = view;
   const cbRef = useRef({ onScrub, onFirstHold, onHoldChange });
@@ -87,6 +90,8 @@ export function ReadyPlot({
       ' ' +
       hourText(p.t, tz, lang);
     if (p.aqi == null) return when + ', ' + t('noData');
+    if (metric !== 'aqi')
+      return `${when}, ${POLLUTANT_LABEL[metric]} ${Math.round(p.aqi * scale)} µg/m³${p.kind === 'forecast' ? ', ' + t('forecastAria') : ''}`;
     return `${when}, AQI ${Math.round(p.aqi)}, ${s(BAND_KEYS[bandForAqi(p.aqi)])}${p.kind === 'forecast' ? ', ' + t('forecastAria') : ''}`;
   })();
 
@@ -96,10 +101,10 @@ export function ReadyPlot({
       (view.range === '3d' ? weekdayShort(pt.t, tz, lang) + ' ' : '') +
       hourText(pt.t, tz, lang);
     return t(view.bestWindow ? 'summary' : 'summaryNoBest', {
-      avg: Math.round(view.average),
-      peak: Math.round(view.peak.aqi),
+      avg: Math.round(view.average * scale),
+      peak: Math.round(view.peak.aqi * scale),
       peakAt: at(view.peak),
-      low: Math.round(view.low.aqi),
+      low: Math.round(view.low.aqi * scale),
       lowAt: at(view.low),
       best: view.bestWindow
         ? (view.range === '3d' &&
@@ -111,7 +116,7 @@ export function ReadyPlot({
           Math.round(view.bestWindow.meanAqi)
         : '',
     });
-  }, [view, tz, lang, t, L]);
+  }, [view, tz, lang, t, L, scale]);
 
   return (
     <div
@@ -142,7 +147,7 @@ export function ReadyPlot({
       }}
     >
       <Plot
-        minimal={minimal}
+        scale={scale}
         view={view}
         L={L}
         lang={lang}
@@ -151,7 +156,15 @@ export function ReadyPlot({
         holding={idx != null}
       />
       <ScrubLayer L={L} view={view} idx={idx} x={x} />
-      <Readout L={L} view={view} idx={idx} reduce={reduce} lang={lang} x={x} />
+      <Readout
+        metric={metric}
+        L={L}
+        view={view}
+        idx={idx}
+        reduce={reduce}
+        lang={lang}
+        x={x}
+      />
       {summary && (
         <span id={summaryId} style={SR_ONLY}>
           {summary}

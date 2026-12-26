@@ -13,7 +13,9 @@ import {
   COLORS,
   bandIndex,
   bodyStyle,
+  displayStyle,
 } from '../theme';
+import { BandFace } from '../chrome/BandFace';
 import { srOnly } from '../chrome/srOnly';
 
 /** Name with the part the user typed in heavier weight (weight, not colour). */
@@ -30,31 +32,30 @@ export function Highlighted({ text, query }: { text: string; query: string }) {
   );
 }
 
-/** Band dot + number. The dot is data colour; the number and the hidden label carry the meaning. */
+/** The level's face and the number on a patch of its colour. The number and the hidden label carry the meaning. */
 export function AqiBadge({ aqi, label }: { aqi: number; label: string }) {
   const { lang } = useI18n();
+  const hue = AQI_STRIP[bandIndex(aqi)];
   return (
     <span
       style={{
+        ...bodyStyle(lang, TYPE.body),
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
         flexShrink: 0,
-        ...bodyStyle(lang, TYPE.body),
-        fontWeight: 500,
-        lineHeight: 1.2,
+        minWidth: 66,
+        height: 32,
+        boxSizing: 'border-box',
+        padding: '0 12px 0 5px',
+        borderRadius: 16,
+        background: `linear-gradient(90deg, color-mix(in srgb, ${hue} 52%, #fff), color-mix(in srgb, ${hue} 18%, #fff))`,
+        fontWeight: 600,
+        lineHeight: 1,
+        fontVariantNumeric: 'tabular-nums',
       }}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 8,
-          background: AQI_STRIP[bandIndex(aqi)],
-          flexShrink: 0,
-        }}
-      />
+      <BandFace band={bandIndex(aqi)} size={22} />
       <span aria-hidden="true">{aqi}</span>
       <span style={srOnly}>{label}</span>
     </span>
@@ -269,6 +270,118 @@ export function PlaceRow({
         </span>
       )}
     </motion.div>
+  );
+}
+
+/** A saved city as a small patch of its own sky: the colour of its air, its name and its number. */
+export function PlaceTile({
+  id,
+  title,
+  sub,
+  aqi,
+  pending,
+  aqiLabel,
+  active,
+  current,
+  currentLabel,
+  onPick,
+}: {
+  id: string;
+  title: string;
+  sub: string;
+  aqi: number | null;
+  pending: boolean;
+  aqiLabel: string;
+  active: boolean;
+  current: boolean;
+  currentLabel: string;
+  onPick: () => void;
+}) {
+  const { lang } = useI18n();
+  const hue = aqi == null ? null : AQI_STRIP[bandIndex(aqi)];
+  const clip: CSSProperties = {
+    display: 'block',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  };
+  return (
+    <div
+      id={id}
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      className="place-search-row"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPick}
+      style={{
+        position: 'relative',
+        minWidth: 0,
+        height: 104,
+        boxSizing: 'border-box',
+        padding: '12px 14px',
+        borderRadius: 20,
+        overflow: 'hidden',
+        cursor: 'pointer',
+        touchAction: 'pan-y',
+        WebkitTapHighlightColor: 'transparent',
+        color: COLORS.ink,
+        // The app's own horizon: blue above, the colour of its air below.
+        background: hue
+          ? `linear-gradient(180deg, #C3D2F1 0%, color-mix(in srgb, ${hue} 26%, #F6E9E4) 48%, color-mix(in srgb, ${hue} 62%, #fff) 100%)`
+          : INNER_FILL,
+        boxShadow: active ? `inset 0 0 0 2px ${COLORS.ink}` : undefined,
+      }}
+    >
+      <span
+        className="place-search-body"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100%',
+          minWidth: 0,
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ ...clip, ...bodyStyle(lang, 16), fontWeight: 600 }}>
+            {title}
+          </span>
+          {current && (
+            <Check
+              size={15}
+              strokeWidth={2.5}
+              aria-hidden="true"
+              style={{ flexShrink: 0 }}
+            />
+          )}
+          {current && <span style={srOnly}>{currentLabel}</span>}
+        </span>
+        <span style={{ ...clip, ...bodyStyle(lang, 12), color: COLORS.ink2 }}>
+          {sub}
+        </span>
+        <span
+          style={{
+            ...displayStyle(lang, 28, 600),
+            marginTop: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            lineHeight: 1,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {aqi != null ? (
+            <>
+              <span aria-hidden="true">{aqi}</span>
+              <span style={srOnly}>{aqiLabel}</span>
+              <BandFace band={bandIndex(aqi)} size={26} />
+            </>
+          ) : pending ? (
+            <AqiPending />
+          ) : null}
+        </span>
+      </span>
+    </div>
   );
 }
 

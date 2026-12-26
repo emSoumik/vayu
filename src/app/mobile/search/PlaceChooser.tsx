@@ -1,8 +1,8 @@
-/** Place chooser. A full-height sheet holding the worldwide place search (search/PlaceSearch): one tap on a saved place, a result or "use my location" picks it. */
+/** Place chooser. A card over the screen holding the worldwide place search (search/PlaceSearch): one tap on a saved place, a result or "use my location" picks it. */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { LocationPoint } from '../../data/navigation';
 import { PlaceSearch, type PlacePickMeta } from './PlaceSearch';
-import { SearchSheet } from './SearchSheet';
+import { SearchCard } from './SearchCard';
 
 export type { PlacePickMeta } from './PlaceSearch';
 
@@ -15,16 +15,18 @@ export interface PlaceChooserProps {
   onClose: () => void;
   /** 'city' (default): cities worldwide with live AQI. 'any': stations, restaurants, streets, areas and cities, ranked near the active place (Routes). */
   scope?: 'city' | 'any';
-  /** Kept for callers; every sheet shares one neutral surface now. */
-  tint?: string;
-  /** Kept for callers; the chooser no longer shows a current-place chip. */
-  chip?: string;
+  /** Offer "Use my location" (default). Off for a destination: nobody travels to where they already are. */
+  gps?: boolean;
+  /** The dock is on screen (default): the card stands above it. */
+  dock?: boolean;
 }
 
 export function PlaceChooser({
   open,
   title,
   scope = 'city',
+  gps = true,
+  dock = true,
   onPick,
   onClose,
 }: PlaceChooserProps) {
@@ -49,14 +51,15 @@ export function PlaceChooser({
   );
 
   return (
-    <SearchSheet open={open} title={title} onClose={onClose}>
-      <PlaceSearch
-        mode="sheet"
-        scope={scope}
-        autoFocus
-        onCancel={onClose}
-        onPick={finish}
-      />
-    </SearchSheet>
+    <SearchCard
+      open={open}
+      title={title}
+      dock={dock}
+      // Over the map the streets stay readable; elsewhere the page steps back.
+      dim={scope === 'any' ? 0.08 : 0.24}
+      onClose={onClose}
+    >
+      <PlaceSearch mode="card" scope={scope} gps={gps} onPick={finish} />
+    </SearchCard>
   );
 }

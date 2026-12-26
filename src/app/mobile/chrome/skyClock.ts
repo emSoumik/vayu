@@ -46,3 +46,44 @@ export function hourIn(ms: number, timeZone?: string | null): number {
     return deviceHour();
   }
 }
+
+/** The air the sky paints while a line of the day is being told, instead of the number on screen. Null: the number's own. */
+let look: number | null = null;
+let slowUntil = 0;
+const lookSubs = new Set<() => void>();
+const SLOW_MS = 1500;
+
+export function setSkyLook(aqi: number | null) {
+  if (aqi === look) return;
+  look = aqi;
+  slowUntil = Date.now() + 200;
+  lookSubs.forEach((f) => f());
+}
+
+export const useSkyLook = (): number | null =>
+  useSyncExternalStore(
+    (f) => {
+      lookSubs.add(f);
+      return () => lookSubs.delete(f);
+    },
+    () => look,
+    () => look,
+  );
+
+/** A turn of the day is slow; any other change of level keeps its own speed. The sky and the browser's edge strips both ask here, so they move together. */
+export const skyFadeMs = (usual: number) =>
+  Date.now() < slowUntil ? SLOW_MS : usual;
+
+/** Moves the hour there gradually, for a sky lit by the hour. Returns a stop. */
+export function glideSkyHour(to: number): () => void {
+  const from = hour;
+  const t0 = performance.now();
+  let id = 0;
+  const tick = (t: number) => {
+    const k = Math.min(1, Math.max(0, (t - t0) / SLOW_MS));
+    setSkyHour(from + (to - from) * k * k * (3 - 2 * k));
+    if (k < 1) id = requestAnimationFrame(tick);
+  };
+  id = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(id);
+}

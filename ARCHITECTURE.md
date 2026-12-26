@@ -101,14 +101,14 @@ src/app/
   data/                 navigation presets and profile metadata
   mobile/               PhoneStage, AppShell, theme.ts, pigments.ts, helpers
     chrome/             Dock, EdgeChrome, Sky, skyPalette, Tray, Ui, Glass, Toast, Safe
-    today/              Today screen, PlacePill, HourDial, HeadlineBlock, Freshness, sections/
+    today/              Today screen, PlacePill, HourDial, Freshness, day/ (paragraph, lines of the day), sections/
     routes/             Routes screen, AirMap/AirMapGL, StreetCity (opening), RouteSheet, RoutePicks, StreetScene, Along, colors
-    trends/             Trends screen, TrendParts, heroKey
+    trends/             Trends screen, WeekCard (the week hour by hour), heroKey
     you/                You/Settings screen, Profile, Language, Places, HomeTheme, Legal
     onboarding/         First run: one screen (sky, AirThreads ribbon, use my location or choose a place)
-    search/             PlaceChooser, PlaceSearch, SearchSheet, SearchRows
+    search/             PlaceChooser, PlaceSearch, SearchCard, SearchRows
     themes/             Home themes (Calm, Bloom, Horizon): store, picker, preview bar
-    chart/              Shared air series chart (24-hour / 3-day scrubbable curve)
+    chart/              Shared air series chart (calm on Today, detailed on Trends; 24-hour / 3-day scrubbable curve)
     lib/                pure view helpers (summary, routes-view, fixtures, newPlace)
   watch/                Watch companion UI + useWatchData adapter
   hooks/                useAirQuality, useAirHistory, useRoutes, useProfileName, usePrefs

@@ -21,6 +21,7 @@ import { RollingNumber } from '../../chrome/Ui';
 import { useCopy } from '../../copy';
 import { CHART_COPY } from './copy';
 import { TOP, type PlotLayout } from './layout';
+import { metricScale, type Metric } from './metric';
 import { bandColor, bandInk, clamp, curveYAt } from './geometry';
 import {
   BAND_KEYS,
@@ -118,6 +119,7 @@ function whenLabel(
 const READOUT_W = 296;
 
 export function Readout({
+  metric = 'aqi',
   L,
   view,
   idx,
@@ -125,6 +127,7 @@ export function Readout({
   lang,
   x,
 }: {
+  metric?: Metric;
   L: PlotLayout;
   view: SeriesView;
   idx: number | null;
@@ -242,10 +245,10 @@ export function Readout({
                 }}
               >
                 <RollingNumber
-                  value={aqi}
+                  value={aqi * metricScale(metric)}
                   fast
                   style={{ ...displayStyle(lang, 28), lineHeight: 1 }}
-                  ariaLabel={String(Math.round(aqi))}
+                  ariaLabel={String(Math.round(aqi * metricScale(metric)))}
                 />
                 <span
                   aria-hidden="true"
@@ -265,7 +268,7 @@ export function Readout({
                     minWidth: 0,
                   }}
                 >
-                  {s(BAND_KEYS[band])}
+                  {metric === 'aqi' ? s(BAND_KEYS[band]) : t('guideUnit')}
                 </span>
               </div>
             )}
@@ -279,7 +282,13 @@ export function Readout({
                   textWrap: 'pretty' as never,
                 }}
               >
-                {driver ? (
+                {metric !== 'aqi' ? (
+                  <span style={{ color: COLORS.ink2 }}>
+                    {aqi >= 100
+                      ? t('overGuide', { x: ratioText(aqi / 100) })
+                      : t('underGuide', { x: Math.max(1, Math.round(aqi)) })}
+                  </span>
+                ) : driver ? (
                   <>
                     <span style={{ fontWeight: 600 }}>
                       {t('mainly', { pol: POLLUTANT_LABEL[driver.id] })}

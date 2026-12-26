@@ -90,6 +90,7 @@ import {
   AqiPending,
   Highlighted,
   PlaceRow,
+  PlaceTile,
   SectionHead,
   SkeletonRows,
 } from './SearchRows';
@@ -115,8 +116,10 @@ export interface PlaceSearchProps {
   scope?: 'city' | 'any';
   /** Called once with the chosen place (saved, search result, or GPS). A saved pick carries the saved place's own coordinates. */
   onPick: (point: LocationPoint, meta: PlacePickMeta) => void;
-  /** 'sheet': full-height modal body (field + Cancel at the top). 'inline': embeds in a page/card (onboarding), same behaviour without Cancel. */
-  mode: 'sheet' | 'inline';
+  /** 'sheet': full-height modal body (field + Cancel at the top). 'inline': embeds in a page/card (onboarding), same behaviour without Cancel. 'card': a small card over a map, with the field under the list so it stays put while the list grows. */
+  mode: 'sheet' | 'inline' | 'card';
+  /** Offer "Use my location". Off for a destination: nobody travels to where they already are. */
+  gps?: boolean;
   /** Sheet only. */
   onCancel?: () => void;
   /** Default: on in a sheet, off inline. */
@@ -232,6 +235,7 @@ export function PlaceSearch({
   onPick,
   mode,
   scope = 'city',
+  gps = true,
   onCancel,
   autoFocus,
   maxHeight,
@@ -256,11 +260,14 @@ export function PlaceSearch({
     key: string;
     index: number;
   } | null>(null);
-  const sheet = mode === 'sheet';
+  const sheet = mode !== 'inline';
+  const card = mode === 'card';
   const formPadX = sheet ? SHEET.padX : SP.lg;
-  const listPad = sheet
-    ? `${SP.sm}px ${SHEET.padX - 12}px calc(${SP.xl}px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))`
-    : `${SP.sm}px ${SP.sm}px ${SP.md}px`;
+  const listPad = card
+    ? `0 ${SHEET.padX - 12}px ${SP.sm}px`
+    : sheet
+      ? `${SP.sm}px ${SHEET.padX - 12}px calc(${SP.xl}px + var(--vw-edge-bottom, env(safe-area-inset-bottom, 0px)))`
+      : `${SP.sm}px ${SP.sm}px ${SP.md}px`;
   const query = q.trim();
   const typed = query.length > 0;
   const any = scope === 'any';
@@ -296,10 +303,13 @@ export function PlaceSearch({
   }, []);
 
   const sections = useMemo<Section[]>(() => {
+    const mine: Section = {
+      key: 'gps',
+      items: [{ type: 'gps', key: 'gps', stale: false }],
+    };
     if (!typed) {
-      const out: Section[] = [
-        { key: 'gps', items: [{ type: 'gps', key: 'gps', stale: false }] },
-      ];
+      // In a card the places come first: choosing one of them is what it is mostly opened for.
+      const out: Section[] = gps && !card ? [mine] : [];
       if (places.length)
         out.push({
           key: 'saved',
@@ -354,6 +364,7 @@ export function PlaceSearch({
             place,
           })),
         });
+      if (gps && card) out.push(mine);
       return out;
     }
     const nq = normaliseText(query);
@@ -418,7 +429,8 @@ export function PlaceSearch({
         place,
       });
     }
-    return [{ key: 'results', items }];
+    const found: Section = { key: 'results', items };
+    return gps && card ? [found, mine] : [found];
   }, [
     typed,
     query,
@@ -435,12 +447,16 @@ export function PlaceSearch({
     picks,
     origin,
     now,
+    gps,
+    card,
   ]);
 
   const flat = useMemo(() => sections.flatMap((sec) => sec.items), [sections]);
+  /** Everything but "use my location", which is there whatever was typed. */
+  const found = flat.filter((i) => i.type !== 'gps').length;
   const rowsKey = flat.map((i) => i.key).join('|');
   const cursor = cursorState?.key === rowsKey ? cursorState.index : null;
-  const activeIndex = cursor ?? (typed && flat[0] && !flat[0].stale ? 0 : -1);
+  const activeIndex = cursor ?? (typed && found > 0 && !flat[0].stale ? 0 : -1);
 
   const points = useMemo(
     () => flat.flatMap((i) => (i.type === 'gps' ? [] : [i.place])),
@@ -598,7 +614,7 @@ export function PlaceSearch({
     online &&
     !search.loading &&
     !search.error &&
-    flat.length === 0;
+    found === 0;
   const announce = !typed
     ? ''
     : search.loading && online
@@ -607,11 +623,11 @@ export function PlaceSearch({
         ? t('offline')
         : search.error
           ? s('searchError')
-          : flat.length === 0
+          : found === 0
             ? s('searchEmpty', { q: query })
-            : flat.length === 1
+            : found === 1
               ? t('foundOne')
-              : t('foundMany', { n: flat.length });
+              : t('foundMany', { n: found });
 
   const gpsLabel = naming
     ? t('gpsNaming')
@@ -669,7 +685,7 @@ export function PlaceSearch({
     <div
       style={{
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: card ? 'column-reverse' : 'column',
         minHeight: 0,
         flex: sheet || maxHeight == null ? 1 : undefined,
       }}
@@ -682,7 +698,9 @@ export function PlaceSearch({
           display: 'flex',
           alignItems: 'center',
           gap: SP.xs,
-          padding: `0 ${formPadX}px ${SP.sm}px`,
+          padding: card
+            ? `${SP.sm}px ${SP.md}px ${SP.md}px`
+            : `0 ${formPadX}px ${SP.sm}px`,
           flexShrink: 0,
           margin: 0,
         }}
@@ -696,10 +714,10 @@ export function PlaceSearch({
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            height: 48,
+            height: card ? 56 : 48,
             boxSizing: 'border-box',
             padding: '0 4px 0 16px',
-            borderRadius: 999,
+            borderRadius: card ? 20 : 999,
             background: INNER_FILL,
             cursor: 'text',
           }}
@@ -825,6 +843,23 @@ export function PlaceSearch({
           </motion.button>
         )}
       </form>
+      {card && gps && (
+        <div
+          role="listbox"
+          id={`${uid}-lb-gps`}
+          aria-label={s('locUseMine')}
+          style={{ flexShrink: 0, padding: `${SP.sm}px ${SP.sm}px 0` }}
+        >
+          <GpsRow
+            id={optionId(flat.length - 1)}
+            active={activeIndex === flat.length - 1}
+            label={gpsLabel}
+            note={gpsNote}
+            locating={gpsLocating}
+            onPick={() => void pick(flat[flat.length - 1])}
+          />
+        </div>
+      )}
 
       <span
         aria-hidden="true"
@@ -862,7 +897,13 @@ export function PlaceSearch({
             input.current?.blur();
         }}
         style={{
-          flex: sheet || maxHeight == null ? '1 1 auto' : undefined,
+          // A card holds one height while you type, so it does not twitch with every new list.
+          flex:
+            card && typed
+              ? '0 1 320px'
+              : sheet || maxHeight == null
+                ? '1 1 auto'
+                : undefined,
           minHeight: 0,
           maxHeight: sheet ? undefined : maxHeight,
           overflowX: 'hidden',
@@ -885,10 +926,12 @@ export function PlaceSearch({
         {sections.map((sec) => {
           const base = offset;
           offset += sec.items.length;
+          if (card && sec.key === 'gps') return null;
           const headId = `${uid}-h-${sec.key}`;
+          const tiles = card && !any && sec.key === 'saved';
           return (
             <div key={sec.key}>
-              {sec.label && (
+              {sec.label && !tiles && (
                 <SectionHead id={headId} action={sec.action}>
                   {sec.label}
                 </SectionHead>
@@ -896,13 +939,25 @@ export function PlaceSearch({
               <div
                 role="listbox"
                 id={`${uid}-lb-${sec.key}`}
-                aria-labelledby={sec.label ? headId : undefined}
+                aria-labelledby={sec.label && !tiles ? headId : undefined}
                 aria-label={
                   sec.label
-                    ? undefined
+                    ? tiles
+                      ? sec.label
+                      : undefined
                     : sec.key === 'gps'
                       ? s('locUseMine')
                       : t('results')
+                }
+                style={
+                  tiles
+                    ? {
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                        gap: SP.sm,
+                        margin: `${SP.xs}px 4px ${SP.md}px`,
+                      }
+                    : undefined
                 }
               >
                 {sec.items.map((item, i) => {
@@ -929,6 +984,28 @@ export function PlaceSearch({
                   const areaText = gpsRow
                     ? gpsSubtitle(p)
                     : areaLine(p.name, p.area);
+                  if (tiles) {
+                    const aqi = aqiFor(p);
+                    return (
+                      <PlaceTile
+                        key={item.key}
+                        id={id}
+                        title={title}
+                        sub={areaText}
+                        aqi={typeof aqi === 'number' ? aqi : null}
+                        pending={aqi === undefined && aqiLoading}
+                        aqiLabel={
+                          typeof aqi === 'number'
+                            ? t('aqi', { n: aqi, band: s(bandOf(aqi).label) })
+                            : ''
+                        }
+                        active={activeIndex === index}
+                        current={p.id === activePlace.id}
+                        currentLabel={t('current')}
+                        onPick={() => void pick(item)}
+                      />
+                    );
+                  }
                   return (
                     <PlaceRow
                       key={item.key}
@@ -981,9 +1058,7 @@ export function PlaceSearch({
           online &&
           search.loading &&
           search.previous === null &&
-          !short && (
-            <SkeletonRows count={flat.length ? 2 : 3} label={s('loading')} />
-          )}
+          !short && <SkeletonRows count={found ? 2 : 3} label={s('loading')} />}
         {typed && online && search.error && (
           <Notice action={{ label: s('retry'), onClick: search.retry }}>
             {s('searchError')}
@@ -995,7 +1070,7 @@ export function PlaceSearch({
             tip={any ? t('tipAny') : t('tip')}
           />
         )}
-        {short && flat.length === 0 && <EmptyNote title={s('searchHint')} />}
+        {short && found === 0 && <EmptyNote title={s('searchHint')} />}
         {!typed && places.length === 0 && recents.length === 0 && (
           <p
             style={{

@@ -1,4 +1,4 @@
-/** Today air chart: one continuous hourly line coloured by AQI band along time, past solid and forecast dashed, a band ribbon beneath, hold to read the why. The implementation lives in ./impl. */
+/** The air chart: one continuous hourly line coloured by level, past and forecast, hold to read the why. With a scale and the level edges; `metrics` (Trends) adds a choice of pollutant. The implementation lives in ./impl. */
 import {
   memo,
   useCallback,
@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
 } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '../../i18n/useI18n';
@@ -20,12 +21,16 @@ import { CHART_COPY } from './impl/copy';
 import { fixtureView, readFixtureParams, sparseView } from './impl/fixture';
 import { computeLayout, plotHeight, validCount } from './impl/layout';
 import { DEFAULT_PLOT_H, holdHintSeen, rememberHold } from './room';
+import { METRICS, metricScale, metricView, type Metric } from './impl/metric';
+import { POLLUTANT_LABEL } from './impl/format';
 import type { PlotLabels } from './impl/Plot';
 import { ReadyPlot } from './impl/ReadyPlot';
 import { PlotMessage, PlotSkeleton } from './impl/States';
 import { Stats, StatsSkeleton } from './impl/Stats';
 
 const DEFAULT_ID = 'chart-range';
+/** Room for the scale's numbers and its colour strip. */
+const GUTTER = 38;
 const FADE = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: DUR.tabIn, ease: EASE } },
@@ -61,6 +66,81 @@ export function RangeSwitch({
   );
 }
 
+/** AQI or one pollutant, as quiet words over the plot: the switch above it stays the only control with a body. */
+function MetricTabs({
+  value,
+  onChange,
+  hidden,
+}: {
+  value: Metric;
+  onChange: (m: Metric) => void;
+  hidden: boolean;
+}) {
+  const { lang } = useI18n();
+  const t = useCopy(CHART_COPY);
+  const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + METRICS.length) % METRICS.length;
+    onChange(METRICS[n]);
+    (e.currentTarget.parentElement?.children[n] as HTMLElement).focus();
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('metricLabel')}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        marginBottom: SP.sm,
+        opacity: hidden ? 0 : 1,
+        transition: 'opacity 120ms cubic-bezier(0.23,1,0.32,1)',
+      }}
+    >
+      {METRICS.map((m, i) => {
+        const on = m === value;
+        return (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            className="app-focus"
+            onClick={() => onChange(m)}
+            onKeyDown={(e) => move(e, i)}
+            style={{
+              ...bodyStyle(lang, TYPE.body),
+              minWidth: 48,
+              minHeight: 44,
+              padding: '0 6px',
+              border: 'none',
+              borderRadius: 12,
+              background: 'transparent',
+              color: on ? COLORS.ink : COLORS.ink2,
+              fontWeight: on ? 600 : 400,
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              WebkitTapHighlightColor: 'transparent',
+              transition: 'color 200ms cubic-bezier(0.23,1,0.32,1)',
+            }}
+          >
+            <span
+              style={{
+                paddingBottom: 4,
+                boxShadow: on ? `0 2px 0 ${COLORS.ink}` : undefined,
+              }}
+            >
+              {m === 'aqi' ? 'AQI' : POLLUTANT_LABEL[m]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 type State = 'loading' | 'error' | 'sparse' | 'ready';
 
 function SeriesChartImpl({
@@ -72,7 +152,7 @@ function SeriesChartImpl({
   height,
   showRange = true,
   showStats = true,
-  minimal = false,
+  metrics = false,
   density = 'regular',
   lang,
 }: SeriesChartProps) {
@@ -90,13 +170,18 @@ function SeriesChartImpl({
         : null,
     [],
   );
-  const view = useMemo(() => {
+  const base = useMemo(() => {
     if (!fx) return viewProp;
     if (fx.mode === 'loading' || fx.mode === 'error') return null;
     const v = fixtureView(fx, range);
     return fx.mode === 'sparse' ? sparseView(v) : v;
   }, [fx, range, viewProp]);
 
+  const [metric, setMetric] = useState<Metric>('aqi');
+  const view = useMemo(
+    () => (base ? metricView(base, metric) : null),
+    [base, metric],
+  );
   const valid = useMemo(() => (view ? validCount(view) : 0), [view]);
 
   const state: State = fx
@@ -143,7 +228,9 @@ function SeriesChartImpl({
   );
   const L = useMemo(
     () =>
-      view && state === 'ready' && W > 0 ? computeLayout(view, W, H) : null,
+      view && state === 'ready' && W > 0
+        ? computeLayout(view, W, H, GUTTER)
+        : null,
     [view, state, W, H],
   );
 
@@ -171,13 +258,16 @@ function SeriesChartImpl({
           <RangeSwitch range={range} onChange={onRangeChange} />
         </div>
       )}
+      {metrics && (
+        <MetricTabs value={metric} onChange={setMetric} hidden={holding} />
+      )}
       <div style={{ position: 'relative', minHeight: plotHeight(H) }}>
         {W > 0 && (
           <AnimatePresence initial={false} mode="popLayout">
             {state === 'ready' && L && view ? (
-              <motion.div key={'plot-' + range} {...FADE}>
+              <motion.div key={'plot-' + range + metric} {...FADE}>
                 <ReadyPlot
-                  minimal={minimal}
+                  metric={metric}
                   view={view}
                   L={L}
                   lang={lang}
@@ -209,7 +299,7 @@ function SeriesChartImpl({
         )}
       </div>
       {/* The hint fades once it has been used, then the room it took closes, so nothing is left as a gap under the chart. */}
-      {!compact && !minimal && state === 'ready' && (
+      {!compact && state === 'ready' && (
         <FitHeight>
           <AnimatePresence initial={false}>
             {!held && (
@@ -234,9 +324,13 @@ function SeriesChartImpl({
         </FitHeight>
       )}
       {showStats &&
-        !minimal &&
         (state === 'ready' && view ? (
-          <Stats view={view} lang={lang} compact={compact} />
+          <Stats
+            view={view}
+            lang={lang}
+            compact={compact}
+            scale={metricScale(metric)}
+          />
         ) : state === 'error' || state === 'sparse' ? null : (
           <StatsSkeleton compact={compact} />
         ))}
