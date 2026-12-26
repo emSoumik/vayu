@@ -16,22 +16,6 @@ export const SYS = {
 
 export type Hue = keyof typeof SYS;
 
-export const TEXT: Record<Hue, string> = {
-  red: '#B8210F',
-  orange: '#B85A00',
-  yellow: '#8A6100',
-  green: '#1B7A3A',
-  mint: '#00716C',
-  teal: '#00716C',
-  cyan: '#0B5FA8',
-  blue: '#2431A0',
-  indigo: '#2E2580',
-  purple: '#66247F',
-  pink: '#B80F62',
-  maroon: '#7A1F3D',
-  gold: '#7A5A00',
-};
-
 export function aqiTone(aqi: number): {
   hue: Hue;
   en: string;

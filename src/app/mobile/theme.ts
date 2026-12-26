@@ -86,11 +86,6 @@ export const TYPE = {
 } as const;
 /** Indicators (segmented thumb, arc, dock capsule). */
 export const SPRING = { type: 'spring', duration: 0.28, bounce: 0 } as const;
-export const SPRING_SOFT = {
-  type: 'spring',
-  duration: 0.5,
-  bounce: 0.12,
-} as const;
 
 /** Layering scale shared across shell, sheets, dock, and transient notices. */
 export const Z = {
@@ -106,16 +101,6 @@ export const Z = {
   toast: 80,
   syncPill: 82,
 } as const;
-
-/** Sky per AQI band: clean air is clear blue; pollution adds haze (greys the blue, milky veil, dims the sun). Never orange/pink. */
-export const SKY = [
-  { top: '#2D7BE5', mid: '#78B2F1', haze: 0, sun: 1 },
-  { top: '#3A82D8', mid: '#88B6E8', haze: 0.16, sun: 0.85 },
-  { top: '#5A8CC6', mid: '#A3BDDB', haze: 0.3, sun: 0.65 },
-  { top: '#738EB2', mid: '#B3C1D3', haze: 0.42, sun: 0.45 },
-  { top: '#7C82A3', mid: '#B9B7C9', haze: 0.52, sun: 0.3 },
-  { top: '#716B86', mid: '#AFA7B6', haze: 0.62, sun: 0.2 },
-] as const;
 /** The 6-band AQI strip (AqiScale). */
 export const AQI_STRIP = [
   '#5BC98A',
@@ -136,16 +121,6 @@ export const BAND_PILL = [
   { tint: '#F0D3DC', ink: '#5E1730', light: '#B4637E' },
 ] as const;
 
-/** One lower bloom per AQI band: [primary, secondary]. */
-export const BANDS = [
-  { key: 'good', a: '#9FE3C9', b: '#E6F6B8' },
-  { key: 'moderate', a: '#FFE29A', b: '#FFD6B8' },
-  { key: 'sensitive', a: '#FFC9A8', b: '#F7B6CF' },
-  { key: 'unhealthy', a: '#FF9F9A', b: '#F3A6C8' },
-  { key: 'veryUnhealthy', a: '#C9A0E0', b: '#E8A0C0' },
-  { key: 'hazardous', a: '#B88CA8', b: '#D9A0B0' },
-] as const;
-
 export function bandIndex(aqi: number | null): number {
   if (aqi == null) return 0;
   if (aqi <= 50) return 0;
@@ -163,15 +138,6 @@ export const GLASS = {
   border: '1px solid rgba(255,255,255,0.9)',
   boxShadow:
     '0 1px 2px rgba(16,22,43,0.04), 0 8px 24px -12px rgba(30,60,120,0.18)',
-} as const;
-/** Glass that sits on the blue sky (tiles, pills over the sky). */
-export const SKY_GLASS = {
-  background: 'rgba(255,255,255,0.52)',
-  backdropFilter: 'blur(20px) saturate(1.4)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
-  border: '1px solid rgba(255,255,255,0.6)',
-  boxShadow:
-    'inset 0 1px 0 rgba(255,255,255,0.55), 0 8px 24px -14px rgba(20,50,110,0.25)',
 } as const;
 
 /** Plain fill for chips and rows that sit inside a glass panel (nested backdrop-filter would not blur). */

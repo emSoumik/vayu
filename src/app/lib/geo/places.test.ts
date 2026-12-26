@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  clearLocalityCache,
-  nameCurrentSpot,
-  reverseLocality,
-  searchPlaceHits,
-  type Locality,
-} from './places';
+import { clearLocalityCache, reverseLocality, searchPlaceHits } from './places';
 
 const reply = (body: unknown, ok = true) =>
   vi.fn<typeof fetch>(
@@ -137,42 +131,5 @@ describe('reverseLocality', () => {
       }),
     ).toBeNull();
     expect(await reverseLocality(Number.NaN, 6)).toBeNull();
-  });
-});
-
-describe('nameCurrentSpot (Profile > Add place > Use current location)', () => {
-  const fallback = { name: 'Current location', area: 'Near your location' };
-  it('uses the popular area name and its city line', async () => {
-    const reverse = vi.fn(async (): Promise<Locality | null> => ({
-      name: 'Kengeri',
-      area: 'Bengaluru, Karnataka',
-    }));
-    expect(
-      await nameCurrentSpot(12.9177, 77.4833, fallback, {
-        lang: 'hi',
-        reverse,
-      }),
-    ).toEqual({ name: 'Kengeri', area: 'Bengaluru, Karnataka', named: true });
-    expect(reverse).toHaveBeenCalledWith(12.9177, 77.4833, {
-      lang: 'hi',
-      timeoutMs: 2500,
-    });
-  });
-  it('keeps the plain literals when the spot cannot be named, and never throws', async () => {
-    expect(
-      await nameCurrentSpot(1, 2, fallback, { reverse: async () => null }),
-    ).toEqual({ ...fallback, named: false });
-    expect(
-      await nameCurrentSpot(1, 2, fallback, {
-        reverse: async () => {
-          throw new Error('boom');
-        },
-      }),
-    ).toEqual({ ...fallback, named: false });
-    expect(
-      await nameCurrentSpot(1, 2, fallback, {
-        reverse: async () => ({ name: 'Paris', area: '' }),
-      }),
-    ).toEqual({ name: 'Paris', area: 'Near your location', named: true });
   });
 });

@@ -301,33 +301,9 @@ export const STRINGS = {
     en: 'Trends',
     hi: 'रुझान',
   },
-  trCaption: {
-    en: 'The last 7 days',
-    hi: 'पिछले 7 दिन',
-  },
   trNoData: {
     en: 'No data',
     hi: 'कोई डेटा नहीं',
-  },
-  trDayAria: {
-    en: '{day}: mean AQI {mean}, maximum {max}',
-    hi: '{day}: औसत AQI {mean}, अधिकतम {max}',
-  },
-  trDayAriaMean: {
-    en: '{day}: mean AQI {mean}',
-    hi: '{day}: औसत AQI {mean}',
-  },
-  trDayAriaNone: {
-    en: '{day}: no data',
-    hi: '{day}: कोई डेटा नहीं',
-  },
-  trNoDailyT: {
-    en: 'No daily data',
-    hi: 'कोई दैनिक डेटा नहीं',
-  },
-  trNoDailyB: {
-    en: 'The model history has no rated days for this location yet.',
-    hi: 'इस जगह के लिए मॉडल इतिहास में अभी कोई रेटेड दिन नहीं है।',
   },
   trErrT: {
     en: 'Trends unavailable',
@@ -453,10 +429,6 @@ export const STRINGS = {
     en: 'Holding steady',
     hi: 'स्थिर बनी हुई है',
   },
-  noWindow: {
-    en: 'No clean window to suggest for the rest of today.',
-    hi: 'आज के बाकी समय के लिए कोई साफ़ समय सुझाने लायक नहीं है।',
-  },
   dayUnavailable: {
     en: "Hourly air data isn't available right now.",
     hi: 'घंटे-दर-घंटे का हवा डेटा अभी उपलब्ध नहीं है।',
@@ -497,41 +469,17 @@ export const STRINGS = {
     en: 'Main navigation',
     hi: 'मुख्य नेविगेशन',
   },
-  whenAt: {
-    en: 'at {time}',
-    hi: '{time} पर',
-  },
   day: {
     en: 'Your day',
     hi: 'आपका दिन',
-  },
-  sheetOpen: {
-    en: 'Show your day',
-    hi: 'अपना दिन दिखाएँ',
   },
   mapFit: {
     en: 'Fit routes in view',
     hi: 'मार्ग मानचित्र में दिखाएँ',
   },
-  rtCount: {
-    en: '{count} routes',
-    hi: '{count} मार्ग',
-  },
-  trMean: {
-    en: 'Average',
-    hi: 'औसत',
-  },
-  trMax: {
-    en: 'Highest',
-    hi: 'सबसे ऊँचा',
-  },
   trToday: {
     en: 'Today',
     hi: 'आज',
-  },
-  trPick: {
-    en: 'Pick a day',
-    hi: 'एक दिन चुनें',
   },
   changeTo: {
     en: 'Choose another place',

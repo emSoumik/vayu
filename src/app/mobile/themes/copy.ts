@@ -4,10 +4,6 @@ import type { HomeTheme } from './store';
 
 export const THEME_COPY = {
   groupTitle: { en: 'Home theme', hi: 'होम थीम' },
-  groupFooter: {
-    en: 'Tap a theme to try it on your real home screen first. Nothing changes until you choose it.',
-    hi: 'किसी थीम पर टैप करके पहले उसे अपनी असली होम स्क्रीन पर देखें। चुनने तक कुछ नहीं बदलता।',
-  },
   current: { en: 'Current', hi: 'मौजूदा' },
   calmName: { en: 'Calm', hi: 'शांत' },
   calmDesc: {

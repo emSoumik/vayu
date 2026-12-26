@@ -2,22 +2,8 @@
 import { AQI_STRIP, bandIndex } from '../../theme';
 import { pollutantHue } from '../../lib/summary';
 import type { AirPollutant } from '../../../components/now/airReading';
-import type {
-  AirSeries,
-  PollutantId,
-  SeriesView,
-} from '../../../lib/air/airSeries';
-import {
-  HOUR_MS,
-  hourStartOf,
-  localDateKey,
-  localHour,
-  shiftDateKey,
-} from '../../../lib/air/time';
-import type { Lang } from '../../../i18n/useI18n';
-
-/** The arrows compare the live value with this many hours earlier. */
-export const DELTA_HOURS = 3;
+import type { SeriesView } from '../../../lib/air/airSeries';
+import { hourStartOf } from '../../../lib/air/time';
 
 export type Measured = AirPollutant & { value: number };
 export const isMeasured = (p: AirPollutant): p is Measured =>
@@ -62,56 +48,10 @@ export function ratioColor(ratio: number): string {
 
 export type Trend = 'up' | 'down' | 'steady';
 
-/** Live value minus the value `hours` earlier, both rounded as shown. Null when either side is missing. Looked up by epoch in the full series, never by index. */
-export function deltaVsEarlier(
-  id: PollutantId,
-  value: number | null,
-  series: AirSeries | null,
-  nowMs: number,
-  hours = DELTA_HOURS,
-): number | null {
-  if (!series || value == null || !Number.isFinite(value)) return null;
-  const target = hourStartOf(nowMs, series.timeZone) - hours * HOUR_MS;
-  const earlier = series.points.find((pt) => pt.t === target)?.[id];
-  if (earlier == null || !Number.isFinite(earlier)) return null;
-  return Math.round(value) - Math.round(earlier);
-}
-
 /** Small wobble is "steady": under 2 units, or under 5% of the value for big numbers. */
 export function trendOf(delta: number, value: number): Trend {
   const dead = Math.max(2, 0.05 * Math.abs(value));
   return Math.abs(delta) < dead ? 'steady' : delta > 0 ? 'up' : 'down';
-}
-
-/** "7 pm" in English; Hindi uses a 24-hour clock so the label never mixes scripts (same rule as the hour arc). */
-export function formatHour(
-  epoch: number,
-  timeZone: string,
-  lang: Lang,
-): string {
-  const h = localHour(epoch, timeZone);
-  return lang === 'en'
-    ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
-    : `${String(h).padStart(2, '0')}:00`;
-}
-
-/** Short axis label for an hour of the day: "6 am" / "06". */
-export function hourOfDayLabel(h: number, lang: Lang): string {
-  return lang === 'en'
-    ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
-    : String(h).padStart(2, '0');
-}
-
-export type DayRel = 'today' | 'tomorrow' | 'later';
-export function dayRelation(
-  epoch: number,
-  nowMs: number,
-  timeZone: string,
-): DayRel {
-  const day = localDateKey(epoch, timeZone);
-  const today = localDateKey(nowMs, timeZone);
-  if (day === today) return 'today';
-  return day === shiftDateKey(today, 1) ? 'tomorrow' : 'later';
 }
 
 export type CellState = 'past' | 'now' | 'ahead';

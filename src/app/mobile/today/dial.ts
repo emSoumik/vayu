@@ -24,14 +24,6 @@ export function lerp(
 
 /** How the drum looks at `a` hours from the centre: it fades, shrinks, rises and turns a little as it leaves the middle. */
 export const RISE = 16;
-/** The two hours either side of the centre stay legible: at two hours out the ink is still 62% (about 5:1 on the pale page tone, less on a strong sky); only the third fades out. */
-export const opacityAt = (a: number) =>
-  lerp(a, [0, 1, 2, 2.5, 3], [1, 0.82, 0.62, 0.2, 0]);
-export const scaleAt = (a: number) =>
-  lerp(a, [0, 1, 2, 3], [1, 0.94, 0.88, 0.8]);
-export const riseAt = (a: number) => RISE - 6 * Math.pow(a, 1.4);
-/** Degrees about the vertical axis; sign follows the side (right-hand hours turn their far edge away). */
-export const turnAt = (d: number) => clamp(d * 12, -34, 34);
 
 /** UIScrollView's normal deceleration rate. */
 export const DECELERATION = 0.998;

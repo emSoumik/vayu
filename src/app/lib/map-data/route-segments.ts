@@ -108,21 +108,6 @@ export function coordinateAtDistance(
   return interpolateOnEdge(geometry, cumulative, edge, travelledDistance);
 }
 
-/** Returns the point on the supplied provider polyline at travelled-distance progress. */
-export function routeCoordinateAtProgress(
-  geometry: readonly MapDataCoordinate[],
-  progress: number,
-): MapDataCoordinate | null {
-  if (geometry.length === 0 || !Number.isFinite(progress)) return null;
-  if (geometry.length === 1) return copyCoordinate(geometry[0]);
-  const { cumulative, total } = routeDistances(geometry);
-  return coordinateAtDistance(
-    geometry,
-    cumulative,
-    Math.max(0, Math.min(1, progress)) * total,
-  );
-}
-
 function routeSliceWithCursor(
   geometry: readonly MapDataCoordinate[],
   cumulative: ArrayLike<number>,

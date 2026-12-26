@@ -18,7 +18,6 @@ import {
   computeRouteEnvironment,
   decodePolyline,
   parseOrsRoadProfile,
-  routeOverlapRatio,
   selectDiverseCandidates,
 } from './environment';
 import { classifyRouteOptions } from './scoring';
@@ -452,7 +451,6 @@ describe('route environment scoring and diversity', () => {
     expect(decoded).toHaveLength(3);
     expect(decoded[0][0]).toBeCloseTo(77.5946, 5);
     expect(decoded[0][1]).toBeCloseTo(12.9716, 5);
-    expect(routeOverlapRatio(coords, decoded)).toBe(1);
 
     const distinct: Array<[number, number]> = [
       [77.5946, 12.9716],

@@ -7,7 +7,6 @@ import {
   glyphOffset,
   glyphOpacity,
   hourAtX,
-  isPhaseStart,
   labelOpacity,
   labelOffset,
   lensActive,
@@ -34,11 +33,6 @@ const segs = (d: string) =>
   }));
 
 describe('the day parts along the row', () => {
-  it('marks the first hour and each hour that opens a new part of the day', () => {
-    const starts = Array.from({ length: 24 }, (_, h) => h).filter(isPhaseStart);
-    expect(starts).toEqual([0, 5, 9, 16, 19]);
-  });
-
   it('wears no day-part icon at rest, as the old dial', () => {
     for (let a = -4; a <= 4; a += 0.5) expect(glyphOpacity(a, true, 0)).toBe(0);
   });

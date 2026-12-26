@@ -33,9 +33,6 @@ export type LedgerKey =
   | 'heroB4'
   | 'heroB5'
   | 'bestLine'
-  | 'weekBest'
-  | 'weekOver1'
-  | 'weekOverN'
   | 'howMeasured'
   | 'airLine'
   | 'airLow';
@@ -124,18 +121,6 @@ export const LEDGER_COPY: CopyTable<LedgerKey> = {
   bestLine: {
     en: 'The cleanest stretch left today, AQI {n} on average.',
     hi: 'आज बचा सबसे साफ़ समय, औसत AQI {n}।',
-  },
-  weekBest: {
-    en: 'Cleanest on {best}, highest on {worst}.',
-    hi: 'सबसे साफ़ {best} को, सबसे ऊँचा {worst} को।',
-  },
-  weekOver1: {
-    en: '1 of {total} days was over 100.',
-    hi: '{total} में से 1 दिन 100 से ऊपर रहा।',
-  },
-  weekOverN: {
-    en: '{n} of {total} days were over 100.',
-    hi: '{total} में से {n} दिन 100 से ऊपर रहे।',
   },
   howMeasured: {
     en: 'How this is measured',

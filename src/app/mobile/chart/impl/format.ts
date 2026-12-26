@@ -186,7 +186,6 @@ export const POLLUTANT_LABEL: Record<PollutantId, string> = {
   no2: 'NO₂',
   o3: 'O₃',
 };
-export const POLLUTANT_ORDER: PollutantId[] = ['pm25', 'pm10', 'no2', 'o3'];
 
 export const weekdayLong = (t: number, timeZone: string, lang: Lang) =>
   formatInZone(t, timeZone, { weekday: 'long' }, lang);

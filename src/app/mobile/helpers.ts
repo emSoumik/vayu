@@ -1,5 +1,5 @@
-/** Helpers: i18n-keyed AQI bands, locale formatting, spectrum colour. Self-contained: it imports nothing from the original mobile screens. */
-import { SYS, aqiTone, type Hue } from './pigments';
+/** Helpers: AQI band words, locale formatting, place labels. */
+import { aqiTone, type Hue } from './pigments';
 import type { Lang, StringKey } from '../i18n/useI18n';
 import { localeFor } from '../i18n/catalog';
 import type { ProvenanceKind } from './lib/summary';
@@ -10,11 +10,6 @@ import {
   isGpsPlace,
   isMyLocationName,
 } from '../lib/geo/gpsPlace';
-
-export const LOCALE: Record<string, string> = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-};
 export { localeFor };
 
 const BAND_KEYS = {
@@ -119,37 +114,4 @@ export function relativeTime(
   if (Math.abs(mins) < 60 * 36)
     return rtf.format(Math.round(mins / 60), 'hour');
   return rtf.format(Math.round(mins / 1440), 'day');
-}
-
-/* Continuous spectrum so scrubbing tints the page smoothly between bands. */
-const STOPS: [number, string][] = [
-  [0, SYS.green],
-  [25, SYS.green],
-  [75, SYS.yellow],
-  [125, SYS.orange],
-  [175, SYS.red],
-  [250, SYS.purple],
-  [350, SYS.maroon],
-];
-const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-export function spectrumRgb(aqi: number): [number, number, number] {
-  const v = Math.max(0, Math.min(350, aqi));
-  for (let i = 1; i < STOPS.length; i++) {
-    if (v <= STOPS[i][0]) {
-      const [a0, c0] = STOPS[i - 1];
-      const [a1, c1] = STOPS[i];
-      const t = (v - a0) / (a1 - a0 || 1);
-      const A = rgb(c0);
-      const B = rgb(c1);
-      return [0, 1, 2].map((k) => Math.round(A[k] + (B[k] - A[k]) * t)) as [
-        number,
-        number,
-        number,
-      ];
-    }
-  }
-  return rgb(STOPS[STOPS.length - 1][1]) as [number, number, number];
 }

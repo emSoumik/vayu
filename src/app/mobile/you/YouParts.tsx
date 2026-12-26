@@ -430,44 +430,6 @@ export function SwitchCell({
   );
 }
 
-/** Standalone switch (52x32 visual, 60x44 target). */
-export function Toggle({
-  on,
-  onChange,
-  label,
-}: {
-  on: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-}) {
-  return (
-    <motion.button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      whileTap={{ scale: PRESS }}
-      transition={PRESS_T}
-      className="app-focus"
-      style={{
-        width: 60,
-        height: 44,
-        border: 'none',
-        background: 'transparent',
-        padding: 0,
-        cursor: 'pointer',
-        display: 'grid',
-        placeItems: 'center',
-        touchAction: 'manipulation',
-        WebkitTapHighlightColor: 'transparent',
-      }}
-    >
-      <SwitchTrack on={on} />
-    </motion.button>
-  );
-}
-
 /** Pill action: primary = ink, plain = faint fill, danger = red text on a faint red fill. */
 export function ActionButton({
   children,

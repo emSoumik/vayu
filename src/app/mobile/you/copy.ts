@@ -3,10 +3,6 @@ import type { CopyTable } from '../copy';
 
 export const YOU_COPY = {
   alertsWatch: { en: 'Alerts', hi: 'अलर्ट' },
-  alertsFooter: {
-    en: 'Alerts are raised only from fresh modelled AQI for the active place.',
-    hi: 'अलर्ट सिर्फ़ सक्रिय जगह के ताज़ा मॉडल AQI से उठते हैं।',
-  },
   edit: { en: 'Edit', hi: 'संपादित करें' },
   defaultTag: { en: 'Default', hi: 'डिफ़ॉल्ट' },
   removeQ: {
@@ -32,10 +28,6 @@ export const YOU_COPY = {
   },
   langWorld: { en: 'World languages', hi: 'अन्य भाषाएँ' },
   langInstant: { en: 'Instant pack', hi: 'तुरंत उपलब्ध' },
-  langAvailable: {
-    en: 'Available to download',
-    hi: 'डाउनलोड के लिए उपलब्ध',
-  },
   langBuiltIn: { en: 'Built-in', hi: 'पहले से मौजूद' },
   langOfflineReady: {
     en: 'Saved on device',
@@ -70,14 +62,6 @@ export const YOU_COPY = {
   sampleUse: {
     en: 'Use sample data',
     hi: 'नमूना डेटा इस्तेमाल करें',
-  },
-  sampleOn: {
-    en: 'Sample data is on',
-    hi: 'नमूना डेटा चालू है',
-  },
-  sampleFooter: {
-    en: 'Shows illustrative readings instead of live air data, handy for demos and offline use. They are labelled Demo, and no air-quality requests are made while this is on.',
-    hi: 'लाइव हवा के डेटा की जगह उदाहरण के लिए बनी रीडिंग दिखाता है। डेमो और ऑफ़लाइन इस्तेमाल के लिए उपयोगी। इन पर “डेमो” लिखा रहता है, और इसके चालू रहने तक हवा की गुणवत्ता के लिए कोई अनुरोध नहीं भेजा जाता।',
   },
   greetMorning: { en: 'Good morning', hi: 'सुप्रभात' },
   greetAfternoon: { en: 'Good afternoon', hi: 'नमस्कार' },

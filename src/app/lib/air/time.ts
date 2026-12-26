@@ -181,18 +181,6 @@ export function constantZoneOffsetMs(
 }
 
 /**
- * Epoch ms of a local wall-clock time using a single fixed UTC offset. Right for one response when no
- * DST change falls inside it; prefer wallClockToEpoch, which asks the zone for the offset at each hour.
- */
-export function hourStartEpoch(
-  local: string,
-  utcOffsetSeconds: number,
-): number | null {
-  const naive = wallClockToNaiveUtc(local);
-  return naive == null ? null : naive - utcOffsetSeconds * 1000;
-}
-
-/**
  * Epoch ms of a local wall-clock string in an IANA zone. Handles DST: the offset is read at the
  * resolved instant, not once per response. Falls back to the provider's utc offset, then to the device zone.
  */

@@ -126,14 +126,6 @@ const PAST_DRIVER: Record<PollutantId, FollowBucket> = {
   no2: 'pastDriverNo2',
 };
 
-export function secondOf(
-  band: number,
-  outlook: Outlook | null,
-): 'okGood' | 'okFair' | Outlook['kind'] | null {
-  if (outlook) return outlook.kind;
-  return band === 0 ? 'okGood' : band === 1 ? 'okFair' : null;
-}
-
 function pick(
   list: VariantList,
   seed: number,
@@ -417,8 +409,4 @@ function renderFollow(
     lang,
     { time },
   );
-}
-
-export function headlineOf(input: HeadlineInput): string {
-  return composeHeadline(input).headline;
 }

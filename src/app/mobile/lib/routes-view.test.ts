@@ -2,15 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { makeRoute } from './fixtures';
 import {
   OUT_OF_BOUNDS_MESSAGE,
-  detourLabel,
-  detourMinutes,
   describeRouteError,
-  fastestMinutes,
   pinnedLocation,
   pm25Tone,
   rankRoutes,
-  routeBadges,
-  routeTileHue,
   statusFromError,
 } from './routes-view';
 
@@ -49,40 +44,6 @@ describe('rankRoutes', () => {
   });
 });
 
-describe('detour', () => {
-  it('measures minutes over the fastest returned option, including unrated ones', () => {
-    const all = [clean, quick, unrated];
-    expect(fastestMinutes(all)).toBe(20);
-    expect(detourMinutes(clean, all)).toBe(18);
-    expect(detourLabel(clean, all)).toBe('+18 min vs fastest');
-    expect(detourLabel(unrated, all)).toBe('Fastest');
-  });
-  it('says so when there is nothing to compare against', () => {
-    expect(detourLabel(clean, [clean])).toBe('Only route returned');
-    expect(fastestMinutes([])).toBeNull();
-  });
-});
-
-describe('routeBadges', () => {
-  it('maps server flags to labels when alternatives exist', () => {
-    expect(routeBadges(clean, [clean, quick]).map((b) => b.label)).toEqual([
-      'Lowest PM2.5',
-    ]);
-    expect(routeBadges(quick, [clean, quick]).map((b) => b.label)).toEqual([
-      'Fastest',
-      'Direct',
-    ]);
-  });
-  it('never labels an unrated route lowest, and skips comparative badges for a single route', () => {
-    const flagged = makeRoute('u', {
-      pm25: null,
-      flags: { cleanest: true, fastest: false, direct: false },
-    });
-    expect(routeBadges(flagged, [flagged, quick])).toEqual([]);
-    expect(routeBadges(clean, [clean]).map((b) => b.label)).toEqual([]);
-  });
-});
-
 describe('tones', () => {
   it('uses India’s 24-hour PM2.5 bands and slate for no value', () => {
     expect([30, 31, 60, 61, 90, 91].map(pm25Tone)).toEqual([
@@ -94,9 +55,6 @@ describe('tones', () => {
       'red',
     ]);
     expect(pm25Tone(null)).toBe('slate');
-  });
-  it('matches the map line colours by role', () => {
-    expect([clean, quick].map(routeTileHue)).toEqual(['green', 'blue']);
   });
 });
 

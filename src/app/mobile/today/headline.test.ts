@@ -9,12 +9,10 @@ import {
   aheadOf,
   composeHeadline,
   extractEquilibrium,
-  headlineOf,
   intensityOf,
   intraShiftOf,
   outlookOf,
   partOfDayOf,
-  secondOf,
   type AheadPoint,
   type HeadlineInput,
   type HeadlineKey,
@@ -326,18 +324,9 @@ describe('aheadOf & secondOf', () => {
     ]);
     expect(aheadOf(null, null, 20, NOW, IST)).toEqual([]);
   });
-
-  it('preserves secondOf compatibility', () => {
-    expect(secondOf(0, null)).toBe('okGood');
-    expect(secondOf(1, null)).toBe('okFair');
-    expect(secondOf(2, null)).toBeNull();
-    expect(
-      secondOf(3, { kind: 'better', hour: 8, tomorrow: true, toBand: 1 }),
-    ).toBe('better');
-  });
 });
 
-describe('composeHeadline & headlineOf', () => {
+describe('composeHeadline', () => {
   it('works for any global city and never produces broken possessives', () => {
     const places = [
       { name: 'Reykjavik', tz: 'Atlantic/Reykjavik', aqi: 14 },
@@ -573,7 +562,7 @@ describe('composeHeadline & headlineOf', () => {
     const aqis = [18, 42, 66, 92, 130, 178, 255, 340];
     for (let i = 0; i < cities.length; i++) {
       for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
-        const text = headlineOf({
+        const text = composeHeadline({
           aqi: aqis[i],
           scrub: null,
           nowHour: (7 + i * 3 + dayOffset * 4) % 24,
@@ -587,7 +576,7 @@ describe('composeHeadline & headlineOf', () => {
           hourLabel: (h) => hourLabel(h, 'en'),
           nowMs: NOW + dayOffset * 24 * HOUR_MS,
           timeZone: 'UTC',
-        });
+        }).headline;
         samples.add(text);
       }
     }

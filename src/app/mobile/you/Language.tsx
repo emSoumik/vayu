@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Plus, RefreshCw } from 'lucide-react';
-import { useI18n, useLanguageSync, type LangInfo } from '../../i18n/useI18n';
+import { useI18n, useLanguageSync } from '../../i18n/useI18n';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
 import { useCopy } from '../copy';
@@ -17,15 +17,12 @@ import {
   COLORS,
   bodyStyle,
 } from '../theme';
-import { ACCENT_TEXT, Block, Cell, Check, Group, RowText } from './YouParts';
+import { ACCENT_TEXT, Block } from './YouParts';
 import { YOU_COPY } from './copy';
-import { fold, rovingKeys } from './hooks';
-import { LanguageManagerSheet, LanguageSearch } from './LanguageSheet';
+import { rovingKeys } from './hooks';
+import { LanguageManagerSheet } from './LanguageSheet';
 
 export { LanguageManagerSheet };
-export type LangOption = Pick<LangInfo, 'code' | 'native' | 'english'>;
-/** Above this many languages the inline radio list gets a search field. */
-const SEARCH_AT = 6;
 
 const CHIP: CSSProperties = {
   position: 'relative',
@@ -288,136 +285,6 @@ export function LanguageSection({ i }: { i: number }) {
         </div>
       </Block>
       <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />
-    </>
-  );
-}
-
-/** Full radio list when a custom `langs` list is supplied or rendered in an inset group. */
-export function LanguageGroup({
-  i,
-  langs,
-}: {
-  i: number;
-  langs?: readonly LangOption[];
-}) {
-  const { s, lang, setLang, installedLangs } = useI18n();
-  const t = useCopy(YOU_COPY);
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
-  const refs = useRef<(HTMLElement | null)[]>([]);
-  const list = langs ?? installedLangs;
-  const ordered = useMemo(
-    () =>
-      [...list].sort(
-        (a, b) => Number(b.code === 'en') - Number(a.code === 'en'),
-      ),
-    [list],
-  );
-  const searchable = ordered.length > SEARCH_AT;
-  const needle = fold(q.trim());
-  const shown =
-    searchable && needle
-      ? ordered.filter((l) =>
-          fold(`${l.native} ${l.english} ${l.code}`).includes(needle),
-        )
-      : ordered;
-  const selected = shown.findIndex((l) => l.code === lang);
-  const tabbable = Math.max(0, selected);
-  const go = (n: number) => {
-    const l = shown[n];
-    if (!l) return;
-    setLang(l.code);
-    refs.current[n]?.focus();
-  };
-
-  return (
-    <>
-      <Group
-        i={i}
-        label={s('setLanguage')}
-        trailing={
-          !langs ? (
-            <button
-              type="button"
-              className="app-focus"
-              aria-haspopup="dialog"
-              onClick={() => setOpen(true)}
-              style={{
-                flexShrink: 0,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                minHeight: 44,
-                padding: '0 8px',
-                borderRadius: 999,
-                border: 'none',
-                background: 'transparent',
-                color: ACCENT_TEXT,
-                cursor: 'pointer',
-                ...bodyStyle(lang, TYPE.body),
-                fontWeight: 600,
-              }}
-            >
-              <Plus size={15} aria-hidden="true" />
-              <span>{t('langAdd')}</span>
-            </button>
-          ) : undefined
-        }
-        above={
-          searchable ? (
-            <LanguageSearch
-              value={q}
-              onChange={setQ}
-              placeholder={t('langSearch')}
-              clearLabel={t('langClear')}
-            />
-          ) : undefined
-        }
-      >
-        <div
-          className="you-list"
-          role="radiogroup"
-          aria-label={s('setLanguage')}
-          data-lang-picker=""
-        >
-          {shown.map((l, n) => {
-            const on = l.code === lang;
-            return (
-              <Cell
-                key={l.code}
-                role="radio"
-                checked={on}
-                onClick={() => setLang(l.code)}
-                tabIndex={n === tabbable ? 0 : -1}
-                onKeyDown={(e) => rovingKeys(e, n, shown.length, go)}
-                innerRef={(el) => {
-                  refs.current[n] = el;
-                }}
-              >
-                <RowText
-                  title={<span lang={l.code}>{l.native}</span>}
-                  caption={
-                    l.code === 'en' ? (
-                      t('defaultTag')
-                    ) : l.native !== l.english ? (
-                      <span lang="en">{l.english}</span>
-                    ) : undefined
-                  }
-                />
-                <Check on={on} />
-              </Cell>
-            );
-          })}
-          {shown.length === 0 && (
-            <Cell>
-              <RowText title={t('langNone')} tone="dim" />
-            </Cell>
-          )}
-        </div>
-      </Group>
-      {!langs && (
-        <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />
-      )}
     </>
   );
 }

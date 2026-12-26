@@ -19,7 +19,6 @@ export type RouteKey =
   | 'factsLess'
   | 'arrive'
   | 'along'
-  | 'alongHide'
   | 'worst'
   | 'cleanest'
   | 'cueFirst'
@@ -42,9 +41,7 @@ export type RouteKey =
   | 'routeN'
   | 'routeOnly'
   | 'sSimilar'
-  | 'slowerShort'
   | 'wholeRoute'
-  | 'stretchFocus'
   | 'sheetLabel'
   | 'recenter'
   | 'hlTrees'
@@ -103,7 +100,6 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
   titleBalanced: { en: 'Balanced', hi: 'संतुलित' },
   arrive: { en: 'Arrive {time}', hi: 'पहुँचेंगे {time}' },
   along: { en: 'Along the way', hi: 'रास्ते भर' },
-  alongHide: { en: 'Hide', hi: 'छिपाएँ' },
   worst: { en: 'Worst stretch', hi: 'सबसे खराब हिस्सा' },
   cleanest: {
     en: 'Cleanest stretch',
@@ -168,17 +164,9 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
     en: 'Similar PM2.5 exposure to the fastest route.',
     hi: 'सबसे तेज़ रास्ते जैसा ही PM2.5।',
   },
-  slowerShort: {
-    en: '{n} min slower than the fastest',
-    hi: 'सबसे तेज़ से {n} मिनट ज़्यादा',
-  },
   wholeRoute: {
     en: 'Show whole route',
     hi: 'पूरा रास्ता दिखाएँ',
-  },
-  stretchFocus: {
-    en: '{cue}: {band}, PM2.5 {v}.',
-    hi: '{cue}: {band}, PM2.5 {v}।',
   },
   sheetLabel: { en: 'Route details', hi: 'रास्ते का विवरण' },
   recenter: {

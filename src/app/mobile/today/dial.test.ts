@@ -1,39 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  RISE,
   clamp,
   lerp,
-  opacityAt,
   project,
-  riseAt,
   rubber,
-  scaleAt,
   snapTarget,
   springRate,
-  turnAt,
   velocityOf,
 } from './dial';
 
 describe('dial look', () => {
-  it('draws the centre hour in full and fades the drum out before its far edge', () => {
-    expect(opacityAt(0)).toBe(1);
-    expect(opacityAt(3)).toBe(0);
-    // The visible hours either side stay readable (ink at 62% on the pale page tone is about 5:1).
-    expect(opacityAt(1)).toBeGreaterThanOrEqual(0.8);
-    expect(opacityAt(2)).toBeGreaterThanOrEqual(0.6);
-    for (let a = 0; a < 3; a += 0.25)
-      expect(opacityAt(a + 0.25)).toBeLessThanOrEqual(opacityAt(a));
-  });
-
-  it('shrinks and lifts hours as they leave the centre, and turns the two sides opposite ways', () => {
-    expect(scaleAt(0)).toBe(1);
-    expect(scaleAt(2)).toBeLessThan(scaleAt(1));
-    expect(riseAt(0)).toBe(RISE);
-    expect(riseAt(1)).toBeLessThan(riseAt(0));
-    expect(turnAt(1.5)).toBe(-turnAt(-1.5));
-    expect(turnAt(40)).toBeLessThanOrEqual(34);
-  });
-
   it('interpolates between its points and stays flat beyond them', () => {
     expect(lerp(0.5, [0, 1], [10, 20])).toBe(15);
     expect(lerp(-3, [0, 1], [10, 20])).toBe(10);

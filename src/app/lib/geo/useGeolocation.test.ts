@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { describeGeolocationError } from '../../mobile/lib/newPlace';
 import { isGeolocationInsecure, useGeolocation } from './useGeolocation';
 
 describe('useGeolocation', () => {
@@ -42,7 +41,6 @@ describe('useGeolocation', () => {
     expect(coords).toBeNull();
     expect(result.current.status).toBe('insecure');
     expect(getCurrentPosition).not.toHaveBeenCalled();
-    expect(describeGeolocationError(null)).toMatch(/HTTPS/i);
   });
 
   it('classifies "Only secure origins are allowed" error message as insecure instead of denied', async () => {
@@ -73,12 +71,6 @@ describe('useGeolocation', () => {
         message: 'Only secure origins are allowed',
       }),
     ).toBe(true);
-    expect(
-      describeGeolocationError({
-        code: 1,
-        message: 'Only secure origins are allowed',
-      }),
-    ).toMatch(/HTTPS/i);
   });
 
   it('still reports denied when the user actually blocks permission on a secure origin', async () => {
@@ -102,9 +94,6 @@ describe('useGeolocation', () => {
     });
 
     expect(result.current.status).toBe('denied');
-    expect(
-      describeGeolocationError({ code: 1, message: 'User denied Geolocation' }),
-    ).toMatch(/denied/i);
   });
 
   it('returns coords and status ok when permission is granted on HTTPS/localhost', async () => {

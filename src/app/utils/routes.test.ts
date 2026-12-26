@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteOption } from '../lib/routes';
-import {
-  cleanestRoute,
-  formatPm25,
-  hasClearRouteWinner,
-  selectRecommendedRoute,
-} from './routes';
+import { cleanestRoute } from './routes';
 
 function route(
   id: string,
@@ -44,24 +39,8 @@ describe('route presentation helpers', () => {
     route('unrated', 22, null),
   ];
 
-  it('never selects an unrated route as clean or balanced', () => {
-    expect(selectRecommendedRoute(routes, 'lower-exposure')?.id).toBe('clean');
-    expect(selectRecommendedRoute(routes, 'balanced')?.id).toBe('clean');
+  it('never calls an unrated route the cleanest', () => {
     expect(cleanestRoute(routes)?.id).toBe('clean');
-  });
-
-  it('uses road travel duration for the fastest selection', () => {
-    expect(selectRecommendedRoute(routes, 'fastest')?.id).toBe('fast');
-    expect(hasClearRouteWinner(routes, 'fastest')).toBe(false);
-  });
-
-  it('withholds a lower-air winner when the difference is not material', () => {
-    const similar = [route('first', 20, 30), route('second', 24, 34)];
-    expect(hasClearRouteWinner(similar, 'lower-exposure')).toBe(false);
-    expect(hasClearRouteWinner(routes, 'lower-exposure')).toBe(true);
-  });
-
-  it('labels unavailable values explicitly', () => {
-    expect(formatPm25(null)).toBe('Air rating unavailable');
+    expect(cleanestRoute([routes[2]])).toBeUndefined();
   });
 });

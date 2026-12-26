@@ -20,12 +20,10 @@ import {
   EASE,
   GLASS,
   INNER_FILL,
-  PAGE_X,
   PAL,
   PRESS,
   PRESS_T,
   RADIUS,
-  SKY_GLASS,
   SP,
   SPRING,
   TYPE,
@@ -33,54 +31,6 @@ import {
   bodyStyle,
   displayStyle,
 } from '../theme';
-
-/** Screen title block: same size, offset and entrance on every tab. On the sky the title is white (large text only); on the ground it is ink. */
-export function ScreenHeader({
-  title,
-  subtitle,
-  trailing,
-  tone = 'sky',
-}: {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  trailing?: ReactNode;
-  tone?: 'sky' | 'ground';
-}) {
-  const { lang } = useI18n();
-  const reduce = useReducedMotion();
-  return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: SP.md,
-        padding: `var(--vw-top) ${PAGE_X}px ${SP.lg}px`,
-      }}
-    >
-      <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduce ? 0 : DUR.section, ease: EASE }}
-        style={{ minWidth: 0 }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            ...displayStyle(lang, TYPE.title),
-            color: tone === 'sky' ? 'var(--sky-text, #fff)' : COLORS.ink,
-            transition: 'color 600ms cubic-bezier(0.23,1,0.32,1)',
-            textWrap: 'balance',
-          }}
-        >
-          {title}
-        </h1>
-        {subtitle != null && <div style={{ marginTop: SP.sm }}>{subtitle}</div>}
-      </motion.div>
-      {trailing}
-    </header>
-  );
-}
 
 /** Scroll area that always clears the floating dock. */
 export function ScreenScroll({
@@ -285,79 +235,6 @@ export function Card({
     >
       {children}
     </Glass>
-  );
-}
-
-/** Tile that sits on the sky (ref: macro tiles). Label 13 ink2, value 22/600 ink, unit 13 ink2. */
-export function SkyTile({
-  label,
-  value,
-  unit,
-  dot,
-  style,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  unit?: ReactNode;
-  dot?: string;
-  style?: CSSProperties;
-}) {
-  const { lang } = useI18n();
-  return (
-    <div
-      style={{
-        ...SKY_GLASS,
-        borderRadius: RADIUS.tile,
-        padding: `${SP.md}px ${SP.md}px ${SP.md + 2}px`,
-        minWidth: 0,
-        display: 'grid',
-        gap: SP.xs,
-        justifyItems: 'center',
-        textAlign: 'center',
-        ...style,
-      }}
-    >
-      <span
-        style={{
-          ...bodyStyle(lang, TYPE.caption),
-          fontWeight: 500,
-          color: COLORS.ink2,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {dot && (
-          <span
-            aria-hidden="true"
-            style={{ width: 6, height: 6, borderRadius: 6, background: dot }}
-          />
-        )}
-        {label}
-      </span>
-      <span
-        style={{
-          ...displayStyle(lang, 22),
-          lineHeight: 1.1,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {value}
-        {unit && (
-          <span
-            style={{
-              ...bodyStyle(lang, TYPE.micro),
-              color: COLORS.ink2,
-              marginLeft: 3,
-              letterSpacing: 0,
-            }}
-          >
-            {unit}
-          </span>
-        )}
-      </span>
-    </div>
   );
 }
 

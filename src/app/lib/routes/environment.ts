@@ -408,19 +408,6 @@ function overlapRatioFromSamples(
   return close / sa.length;
 }
 
-/** Estimates spatial overlap (0–1) between two routes via 16 evenly-spaced corridor probes. */
-export function routeOverlapRatio(
-  a: readonly RouteCoordinate[],
-  b: readonly RouteCoordinate[],
-  thresholdMeters = 85,
-): number {
-  return overlapRatioFromSamples(
-    sampleRouteEvenly(a, 16),
-    sampleRouteEvenly(b, 16),
-    thresholdMeters,
-  );
-}
-
 export interface DiverseCandidate {
   readonly geometry: readonly RouteCoordinate[];
   readonly distanceMeters: number;

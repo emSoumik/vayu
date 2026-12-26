@@ -237,14 +237,6 @@ export const phaseOf = (hour: number): Phase =>
         ? 'sunset'
         : 'moon';
 
-/** Does this hour open a new part of the day (the first hour, dawn, day, dusk, night)? Its icon stays visible along the row. */
-export const isPhaseStart = (hour: number): boolean =>
-  hour === 0 || phaseOf(hour) !== phaseOf(hour - 1);
-
-/** The selected hour's own icon in the card: bold at rest, gone before the card's bottom edge passes it. */
-export const selectedGlyphOpacity = (focus: number): number =>
-  0.82 * (1 - ramp(focus, 0, 0.18));
-
 /** The day-part hint, as the old dial wore it: only while swiping, only the hours near the needle (a moon at night, a sunrise in the morning), small and quiet. It travels with its hour so it never pops, and fades back after the swipe. */
 export const glyphOpacity = (
   a: number,

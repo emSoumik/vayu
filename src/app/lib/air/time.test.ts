@@ -3,7 +3,6 @@ import {
   HOUR_MS,
   constantZoneOffsetMs,
   formatInZone,
-  hourStartEpoch,
   hourStartOf,
   isSameLocalDay,
   isValidTimeZone,
@@ -75,12 +74,6 @@ describe('zone offsets', () => {
 });
 
 describe('wall-clock to epoch', () => {
-  it('uses a fixed offset', () => {
-    expect(hourStartEpoch('2026-11-18T09:00', 19800)).toBe(
-      utc('2026-11-18T03:30:00Z'),
-    );
-    expect(hourStartEpoch('bad', 0)).toBeNull();
-  });
   it('resolves Kolkata hours to :30 UTC', () => {
     const e = wallClockToEpoch('2026-11-18T09:00', 'Asia/Kolkata')!;
     expect(e).toBe(utc('2026-11-18T03:30:00Z'));

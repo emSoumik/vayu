@@ -605,12 +605,6 @@ export function resolveEdgePalette(input: EdgePaletteInput): {
   return { top: top.toLowerCase(), bottom: bottom.toLowerCase() };
 }
 
-/** The dock's night tone: the band's night zenith and its horizon glow, from the same palette the Horizon sky paints. */
-export function dockNight(aqi: number | null): { night: string; glow: string } {
-  const c = aqi == null ? HORIZON_NEUTRAL : HORIZON[bandIndex(aqi)];
-  return { night: c.night, glow: mixOk(c.nglow, '#FFFFFF', 0.3) };
-}
-
 /** Colour for large text on the sky at this AQI and theme. */
 export const skyText = (
   aqi: number | null,
@@ -627,10 +621,6 @@ export const skyText = (
   void theme;
   return COLORS.ink;
 };
-
-/** Text on a tab that lifts the sky (Trends, You): those show light lower sky / paper at every band. */
-export const liftedText = (aqi: number | null, theme: HomeTheme = 'calm') =>
-  skyText(aqi, theme);
 
 /** Small text high on the sky (header and hour arc): calm hazardous top stop is dark enough to need white. */
 export const arcText = (

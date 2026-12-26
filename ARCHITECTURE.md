@@ -109,7 +109,7 @@ src/app/
     search/             PlaceChooser, PlaceSearch, SearchCard, SearchRows
     themes/             Home themes (Calm, Bloom, Horizon): store, picker, preview bar
     chart/              Shared air series chart (calm on Today, detailed on Trends; 24-hour / 3-day scrubbable curve)
-    lib/                pure view helpers (summary, routes-view, fixtures, newPlace)
+    lib/                pure view helpers (summary, routes-view, newPlace; fixtures for tests)
   watch/                Watch companion UI + useWatchData adapter
   hooks/                useAirQuality, useAirHistory, useRoutes, useProfileName, usePrefs
   context/              LanguageContext, PlacesContext

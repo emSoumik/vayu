@@ -5,7 +5,6 @@ export const LINE_HUE = {
   orange: '#E8832E',
   red: '#D9443F',
 } as const;
-export const ALT_GREY = '#9AA3B5';
 export const SLATE = '#6E7191';
 
 /** Hue for a stretch band (matches the map line). */
