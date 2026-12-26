@@ -134,3 +134,19 @@ export function ribbonCells(view: SeriesView, nowMs: number): RibbonCell[] {
     state: pt.t < nowStart ? 'past' : pt.t === nowStart ? 'now' : 'ahead',
   }));
 }
+
+/** How many particles stand for a reading exactly at its guide value. */
+const AT_GUIDE: Record<AirPollutant['id'], number> = {
+  pm25: 120,
+  pm10: 44,
+  no2: 26,
+  o3: 26,
+};
+const MAX_SHARE = 2;
+
+/** Particles for a reading: its share of the guide, at least one when anything was measured. */
+export function particleCount(p: AirPollutant): number {
+  const r = ratioOf(p);
+  if (r == null || r <= 0) return 0;
+  return Math.max(1, Math.round(Math.min(MAX_SHARE, r) * AT_GUIDE[p.id]));
+}

@@ -10,19 +10,31 @@ const base = {
 };
 
 describe('ForYou strip', () => {
-  it('is one button that reads all four verdicts and opens the full guide in a sheet', () => {
+  it('says what to do for the chosen advice, and the sentence opens the full guide', () => {
     render(<ForYou {...base} guide={guideFor(130)} loading={false} />);
-    const btn = screen.getByRole('button', {
-      name: /For you: walk Easy, windows Shut, mask Optional, sensitive groups Careful/,
+    const walk = screen.getByRole('button', { name: 'Walk, Easy' });
+    expect(walk).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Mask, Optional' }));
+    expect(walk).toHaveAttribute('aria-pressed', 'false');
+    const more = screen.getByRole('button', {
+      name: /A mask can help on busy roads/,
     });
-    expect(btn).toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(btn);
+    fireEvent.click(more);
     expect(
       screen.getByRole('dialog', { name: 'For you right now' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Walk or run outside')).toBeInTheDocument();
-    expect(screen.getByText('Keep shut')).toBeInTheDocument();
+  });
+
+  it('says when to air the room if a cleaner hour is coming', () => {
+    render(
+      <ForYou {...base} airOut="3 pm" guide={guideFor(170)} loading={false} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Windows, Shut' }));
+    expect(
+      screen.getByRole('button', { name: /Air the room around 3 pm/ }),
+    ).toBeInTheDocument();
   });
 
   it('shows the short verdict words of the strip', () => {
@@ -33,7 +45,7 @@ describe('ForYou strip', () => {
 
   it('is a busy skeleton with no verdicts while loading', () => {
     render(<ForYou {...base} guide={null} loading />);
-    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('group')).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Good')).toBeNull();
   });
 });

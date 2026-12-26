@@ -115,7 +115,7 @@ test('the dock switches tabs and keeps ?tab= in sync', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('?tab=routes opens Routes with a start, a destination and a travel mode', async ({
+test('?tab=routes asks where you are going instead of inventing a trip', async ({
   page,
 }) => {
   await openApp(page, '/?tab=routes');
@@ -123,10 +123,12 @@ test('?tab=routes opens Routes with a start, a destination and a travel mode', a
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('group', { name: 'From and to' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Walk' })).toBeChecked();
-  await page.getByRole('radio', { name: 'Cycle' }).click();
-  await expect(page.getByRole('radio', { name: 'Cycle' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Where to?' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Start: Choose a start' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Choose a destination' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('You remembers a changed setting after a reload', async ({ page }) => {

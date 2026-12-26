@@ -62,7 +62,17 @@ export type RouteKey =
   | 'metricClimb'
   | 'metricDust'
   | 'metricContext'
-  | 'noteWithCorridor';
+  | 'noteWithCorridor'
+  | 'setupTitle'
+  | 'setupStartTitle'
+  | 'setupLocate'
+  | 'setupLocating'
+  | 'comparing'
+  | 'startAria'
+  | 'fieldTo'
+  | 'whereFrom'
+  | 'approximateStart'
+  | 'outside';
 
 export const ROUTE_COPY: CopyTable<RouteKey> = {
   bandGood: { en: 'Good air', hi: 'हवा अच्छी' },
@@ -216,4 +226,23 @@ export const ROUTE_COPY: CopyTable<RouteKey> = {
     en: 'Estimated from air data plus OpenStreetMap parks, roads, and elevation, not street-level sensors.',
     hi: 'हवा के डेटा और OpenStreetMap पार्क, सड़क व ढलान से अनुमान, गली-स्तर के सेंसर नहीं।',
   },
+  setupTitle: { en: 'Where to?', hi: 'कहाँ जाना है?' },
+  setupStartTitle: { en: 'Where from?', hi: 'कहाँ से?' },
+  setupLocate: { en: 'Use my location', hi: 'मेरी लोकेशन इस्तेमाल करें' },
+  setupLocating: { en: 'Finding you', hi: 'आपको ढूँढ रहे हैं' },
+  fieldTo: { en: 'Choose a destination', hi: 'गंतव्य चुनें' },
+  whereFrom: { en: 'Choose a start', hi: 'शुरुआत चुनें' },
+  approximateStart: {
+    en: 'Your location is approximate, so check the start before you go.',
+    hi: 'आपकी लोकेशन अनुमानित है, निकलने से पहले शुरुआत जाँच लें।',
+  },
+  outside: {
+    en: 'Routes cover places in India for now. Choose a point inside India.',
+    hi: 'रास्ते अभी सिर्फ़ भारत में मिलते हैं। भारत के अंदर की जगह चुनें।',
+  },
+  comparing: {
+    en: 'Comparing the air on each road',
+    hi: 'हर रास्ते की हवा की तुलना हो रही है',
+  },
+  startAria: { en: 'Start:', hi: 'शुरुआत:' },
 };

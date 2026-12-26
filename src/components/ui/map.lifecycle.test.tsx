@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -323,6 +329,17 @@ describe('Map lifecycle', () => {
   });
 });
 
+/** There is no trip until both ends are chosen: pick two saved places. */
+async function chooseTrip() {
+  const pick = async (button: string, place: RegExp) => {
+    fireEvent.click(await screen.findByRole('button', { name: button }));
+    fireEvent.click(await screen.findByRole('option', { name: place }));
+  };
+  await pick('Start: Choose a start', /^College/);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await pick('Choose a destination', /^Work/);
+}
+
 describe('Routes tab lifecycle', () => {
   beforeEach(() => {
     mapRecords.splice(0);
@@ -342,6 +359,7 @@ describe('Routes tab lifecycle', () => {
         </PlacesProvider>
       </LanguageProvider>,
     );
+    await chooseTrip();
     await waitFor(() => expect(loadRoutes).toHaveBeenCalledTimes(1));
 
     const firstRouteSignal = vi.mocked(loadRoutes).mock.calls[0]?.[0].signal;
@@ -357,6 +375,7 @@ describe('Routes tab lifecycle', () => {
         </PlacesProvider>
       </LanguageProvider>,
     );
+    await chooseTrip();
     await waitFor(() => expect(loadRoutes).toHaveBeenCalledTimes(2));
 
     const secondRouteSignal = vi.mocked(loadRoutes).mock.calls[1]?.[0].signal;

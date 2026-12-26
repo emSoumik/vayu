@@ -1,6 +1,5 @@
-/** Loading shimmer in the final layout (three route rows, the verdict line), so nothing shifts when routes land. */
-import { SP, COLORS } from '../theme';
-import { ROW } from './strip';
+/** Loading shimmer in the final layout (the street, three picks), so nothing shifts when routes land. */
+import { SP } from '../theme';
 
 const CSS = `
   @keyframes rtShim { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
@@ -43,80 +42,29 @@ export function Shim({
   );
 }
 
-export function StripSkeleton({ label }: { label: string }) {
+/** The loading shape of the street and the picks under it, so nothing shifts when routes land. */
+export function PicksSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={label}>
       <style>{CSS}</style>
-      {[
-        { name: 84, air: 150, bar: '100%' },
-        { name: 64, air: 138, bar: '88%' },
-        { name: 96, air: 144, bar: '94%' },
-      ].map((row, i) => (
-        <div
-          key={i}
-          style={{
-            position: 'relative',
-            display: 'grid',
-            gridTemplateColumns: ROW.radio + 'px minmax(0, 1fr)',
-            columnGap: ROW.colGap,
-            alignItems: 'start',
-            padding: ROW.padY + 'px 0',
-          }}
-        >
-          {i > 0 && (
-            <span
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: ROW.radio + ROW.colGap,
-                right: 0,
-                height: 1,
-                background: COLORS.hairline,
-              }}
-            />
-          )}
-          <Shim w={ROW.radio} h={ROW.radio} r={ROW.radio} />
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                height: ROW.line1,
-              }}
-            >
-              <Shim w={row.name} h={14} />
-              <Shim w={52} h={16} />
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                height: ROW.line2,
-              }}
-            >
-              <Shim w={row.air} h={11} />
-            </div>
-            <div style={{ marginTop: ROW.gap }}>
-              <Shim w={row.bar} h={ROW.bar} r={3} />
-            </div>
-          </div>
-        </div>
-      ))}
-      {/* The verdict: two lines of 15 px text on a 22.5 px line. */}
+      <div style={{ aspectRatio: '350 / 132' }}>
+        <Shim w="100%" h={132} r={20} />
+      </div>
       <div
         style={{
-          marginTop: SP.sm,
-          height: 45,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          gap: 10,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: SP.md,
+          padding: '20px 0 28px',
         }}
       >
-        <Shim w="94%" h={12} />
-        <Shim w="62%" h={12} />
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ display: 'grid', gap: 10, padding: '0 8px' }}>
+            <Shim w={28} h={5} />
+            <Shim w={62} h={22} />
+            <Shim w="80%" h={12} />
+          </div>
+        ))}
       </div>
     </div>
   );

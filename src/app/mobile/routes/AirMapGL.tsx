@@ -275,6 +275,37 @@ function LoadSignal({ onLoaded }: { onLoaded: () => void }) {
   return null;
 }
 
+type Spot = readonly [number, number];
+const gap = (a: Spot, b: Spot) =>
+  Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1]);
+
+/** Where each route's time tag sits: on its own road where it has one, and clear of the other tags and both ends of the trip. */
+function tagSpots(routes: readonly RouteOption[]): (Spot | null)[] {
+  const taken: Spot[] = [];
+  const first = routes[0]?.geometry;
+  if (first?.length) taken.push(first[0], first[first.length - 1]);
+  return routes.map((route) => {
+    const line = route.geometry;
+    const others = routes.filter((r) => r !== route);
+    let best: Spot | null = null;
+    let top = -1;
+    for (let i = 0; i < line.length; i += 2) {
+      const at: Spot = [line[i][0], line[i][1]];
+      const clear = Math.min(...taken.map((x) => gap(at, x)));
+      const own = Math.min(
+        ...others.flatMap((o) => o.geometry.map((c) => gap(at, [c[0], c[1]]))),
+      );
+      const score = clear + 0.8 * Math.min(own, clear);
+      if (score > top) {
+        top = score;
+        best = at;
+      }
+    }
+    if (best) taken.push(best);
+    return best;
+  });
+}
+
 export default function AirMapGL({
   routes,
   selectedId,
@@ -282,6 +313,7 @@ export default function AirMapGL({
   focusSegmentIds,
   origin,
   destination,
+  home,
   pad,
   fitKey,
   onSelect,
@@ -297,13 +329,15 @@ export default function AirMapGL({
   focusSegmentIds: readonly string[] | null;
   origin: { latitude: number; longitude: number } | null;
   destination: { latitude: number; longitude: number } | null;
+  /** Where the map opens before there is a trip. */
+  home: { latitude: number; longitude: number };
   pad: MapPad;
   /** Changes when the map should frame again. */
   fitKey: string;
   onSelect: (id: string) => void;
   onFitReady: (fit: () => void) => void;
   onLoaded: () => void;
-  labels: { from: string; to: string };
+  labels: { from: string; to: string; min: string };
   /** Map height in px, for the opening frame. */
   height: number;
 }) {
@@ -371,6 +405,11 @@ export default function AirMapGL({
     if (d) pts.push(d);
     return pts;
   }, [focus, routes, o, d]);
+  const tags = useMemo(() => {
+    if (routes.length < 2) return [];
+    const spots = tagSpots(routes);
+    return routes.map((route, i) => ({ route, at: spots[i] }));
+  }, [routes]);
   // Opens framed on the trip (read once: later framing is the Framer's job).
   const [initial] = useState(() => {
     const b = boundsOf(points);
@@ -382,7 +421,10 @@ export default function AirMapGL({
             maxZoom: FIT_MAX_ZOOM,
           },
         }
-      : { center: [77.5946, 12.9716] as [number, number], zoom: 13 };
+      : {
+          center: [home.longitude, home.latitude] as [number, number],
+          zoom: 13,
+        };
   });
   const basemap = useBasemap();
   return (
@@ -407,6 +449,39 @@ export default function AirMapGL({
         dimmed={focus.features.length > 0}
         onPickAlt={onSelect}
       />
+      {tags.map(({ route, at }) => {
+        const on = route.id === selectedId;
+        return at ? (
+          <MapMarker key={route.id} longitude={at[0]} latitude={at[1]}>
+            <MarkerContent>
+              {/* The rows in the sheet are the accessible chooser; this is the same choice under the finger. */}
+              <span
+                aria-hidden="true"
+                onClick={() => onSelect(route.id)}
+                style={{ display: 'block', padding: 8, cursor: 'pointer' }}
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    padding: '4px 10px',
+                    borderRadius: 14,
+                    whiteSpace: 'nowrap',
+                    fontSize: 13,
+                    lineHeight: '18px',
+                    fontWeight: 600,
+                    background: on ? COLORS.ink : COLORS.white,
+                    color: on ? COLORS.white : COLORS.ink,
+                    boxShadow: '0 1px 4px rgba(16,22,43,0.22)',
+                    transition: 'background-color 220ms, color 220ms',
+                  }}
+                >
+                  {Math.max(1, Math.round(route.durationMinutes))} {labels.min}
+                </span>
+              </span>
+            </MarkerContent>
+          </MapMarker>
+        ) : null;
+      })}
       {o && (
         <MapMarker longitude={o[0]} latitude={o[1]}>
           <MarkerContent>

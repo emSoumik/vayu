@@ -1,7 +1,7 @@
-/** Variant U, part 1: the "For you" strip. No card, no heading: four quiet columns (icon, label, verdict with its own tone tag) under the freshness line, parted by hairlines. When the air changes the four tags re-tone and re-word left to right in one ripple. The whole strip is one button; it opens C's full guide in a sheet. */
-import { useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
-import { Footprints, Users } from 'lucide-react';
+/** The advice strip: walk, windows, mask, sensitive groups, each with its verdict and its own tone. Tapping one moves the highlight and says what to do in one sentence; that sentence opens the full guide. When the air changes the four re-tone and re-word left to right in one ripple. */
+import { useId, useState, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ChevronRight, Footprints, Users } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
 import { SYS, type Hue } from '../../pigments';
 import { Overlay, Tray } from '../../chrome/Tray';
@@ -12,6 +12,7 @@ import {
   PRESS,
   PRESS_T,
   SP,
+  SPRING,
   TYPE,
   COLORS,
   bodyStyle,
@@ -21,6 +22,7 @@ import { GuideList } from './GuideList';
 import { MaskIcon, WindowIcon } from './icons';
 import { UCOPY } from './forYouCopy';
 import {
+  SENTENCE,
   SHORT_VERDICT,
   STRIP,
   toneOf,
@@ -70,50 +72,35 @@ export function ForYou({ guide, hue, loading, title, airOut }: ForYouProps) {
   const { lang, s } = useI18n();
   const t = useCopy(UCOPY);
   const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<StripKey>('walk');
+  const pane = useId();
+  const reduce = useReducedMotion();
   const label = bodyStyle(lang, TYPE.caption);
   const word = { ...bodyStyle(lang, TYPE.body), fontWeight: 600 };
   const labelLine = TYPE.caption * (lang === 'en' ? 1.5 : 1.65);
   const wordLine = TYPE.body * (lang === 'en' ? 1.5 : 1.65);
 
-  const aria = guide
-    ? t('stripAria', {
-        walk: t(SHORT_VERDICT[guide.walk]),
-        windows: t(SHORT_VERDICT[guide.windows]),
-        mask: t(SHORT_VERDICT[guide.mask]),
-        sensitive: t(SHORT_VERDICT[guide.sensitive]),
-      })
-    : loading
+  const verdict = verdictOf(guide, chosen);
+  const sentence = !verdict
+    ? loading
       ? s('loading')
-      : t('stripNone');
+      : t('noAdvice')
+    : verdict === 'shut' && airOut
+      ? t('sShutUntil', { time: airOut })
+      : t(SENTENCE[verdict]);
 
   return (
     <>
-      <motion.button
-        type="button"
-        className="app-focus"
-        aria-haspopup="dialog"
-        aria-label={aria}
+      <div
+        role="group"
+        aria-label={t('adviceAria')}
         aria-busy={loading || undefined}
-        onClick={() => setOpen(true)}
-        whileTap={{ scale: PRESS }}
-        transition={PRESS_T}
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          columnGap: 0,
-          width: '100%',
-          minHeight: 44,
-          margin: 0,
-          padding: `${SP.sm}px 0`,
-          border: 'none',
-          background: 'transparent',
+          margin: '0 -8px',
           color: COLORS.ink,
-          font: 'inherit',
           textAlign: 'center',
-          cursor: 'pointer',
-          touchAction: 'manipulation',
-          WebkitTapHighlightColor: 'transparent',
-          appearance: 'none',
         }}
       >
         {STRIP.map((k, i) => {
@@ -122,28 +109,43 @@ export function ForYou({ guide, hue, loading, title, airOut }: ForYouProps) {
             v != null && guide ? TONE[toneOf(v, guide.level)] : COLORS.ink3;
           const ripple = i * RIPPLE;
           return (
-            <span
+            <motion.button
               key={k}
-              aria-hidden="true"
+              type="button"
+              className="app-focus"
+              aria-pressed={chosen === k}
+              aria-label={v ? `${t(k)}, ${t(SHORT_VERDICT[v])}` : t(k)}
+              onClick={() => setChosen(k)}
+              whileTap={{ scale: PRESS }}
+              transition={PRESS_T}
               style={{
                 position: 'relative',
+                border: 'none',
+                borderRadius: 20,
+                background: 'transparent',
+                color: 'inherit',
+                font: 'inherit',
+                cursor: 'pointer',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
                 display: 'grid',
                 justifyItems: 'center',
                 alignContent: 'start',
                 rowGap: SP.sm,
                 minWidth: 0,
-                padding: '0 8px',
+                padding: '14px 4px 12px',
               }}
             >
-              {i > 0 && (
-                <span
+              {chosen === k && (
+                <motion.span
+                  layoutId={pane}
+                  aria-hidden="true"
+                  transition={reduce ? { duration: 0 } : SPRING}
                   style={{
                     position: 'absolute',
-                    left: 0,
-                    top: 6,
-                    bottom: 6,
-                    width: 1,
-                    background: COLORS.hairline,
+                    inset: 0,
+                    borderRadius: 20,
+                    background: INNER_FILL,
                   }}
                 />
               )}
@@ -203,9 +205,46 @@ export function ForYou({ guide, hue, loading, title, airOut }: ForYouProps) {
                   )}
                 </span>
               )}
-            </span>
+            </motion.button>
           );
         })}
+      </div>
+      <motion.button
+        type="button"
+        className="app-focus"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        whileTap={{ scale: PRESS }}
+        transition={PRESS_T}
+        style={{
+          ...bodyStyle(lang, TYPE.bodyL),
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: SP.md,
+          width: '100%',
+          minHeight: 60,
+          marginTop: SP.sm,
+          padding: 0,
+          border: 'none',
+          borderRadius: 12,
+          background: 'transparent',
+          color: COLORS.ink,
+          textAlign: 'start',
+          cursor: 'pointer',
+          touchAction: 'manipulation',
+          WebkitTapHighlightColor: 'transparent',
+        }}
+      >
+        <span aria-live="polite" style={{ minWidth: 0, textWrap: 'pretty' }}>
+          <SwapText id={sentence}>{sentence}</SwapText>
+        </span>
+        <ChevronRight
+          size={18}
+          color={COLORS.ink2}
+          style={{ flex: 'none' }}
+          aria-hidden="true"
+        />
       </motion.button>
       <Overlay>
         <Tray
