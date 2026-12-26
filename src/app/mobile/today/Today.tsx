@@ -31,14 +31,8 @@ import { useNameHere } from './useNameHere';
 import { Overlay } from '../chrome/Tray';
 import { bandOf, hourLabel, placeLabel } from '../helpers';
 import { Glass, GlassPill } from '../chrome/Glass';
-import {
-  AqiScale,
-  Chip,
-  RollingNumber,
-  ScreenScroll,
-  SwapText,
-} from '../chrome/Ui';
-import { BandFace } from '../chrome/BandFace';
+import { AqiScale, RollingNumber, ScreenScroll } from '../chrome/Ui';
+import { BandPill } from '../chrome/BandPill';
 import { HourDial } from './HourDial';
 import { HeadlineBlock } from './HeadlineBlock';
 import { PullRefresh } from './PullRefresh';
@@ -78,36 +72,6 @@ import { srOnly } from '../chrome/srOnly';
 
 /** Set after the first Today mount of the app session: later visits rely on the tab wrapper's transition alone. */
 let landed = false;
-
-/** The chip's face, swapped with a short scale-and-fade whenever the band changes. */
-function FaceSwap({ band }: { band: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span
-        key={band}
-        style={{ display: 'grid', gridArea: '1 / 1' }}
-        initial={reduce ? false : { opacity: 0, scale: 0.85 }}
-        animate={{
-          opacity: 1,
-          scale: 1,
-          transition: { duration: reduce ? 0 : 0.18, ease: EASE },
-        }}
-        exit={
-          reduce
-            ? { opacity: 0, transition: { duration: 0 } }
-            : {
-                opacity: 0,
-                scale: 0.85,
-                transition: { duration: 0.12, ease: EASE },
-              }
-        }
-      >
-        <BandFace band={band} />
-      </motion.span>
-    </AnimatePresence>
-  );
-}
 
 /** First-landing entrance: fade up, staggered by block. */
 function Block({
@@ -491,16 +455,11 @@ export function Today({
           display: 'flex',
           justifyContent: 'center',
           marginTop: SP.sm,
-          minHeight: 32,
+          minHeight: 36,
         }}
       >
         {(live || scrub != null) && band && (
-          <Chip
-            icon={<FaceSwap band={bandIndex(shown)} />}
-            style={{ fontWeight: 600 }}
-          >
-            <SwapText id={band.label}>{s(band.label)}</SwapText>
-          </Chip>
+          <BandPill band={bandIndex(shown)} label={s(band.label)} />
         )}
       </div>
     </div>

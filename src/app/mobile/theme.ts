@@ -123,6 +123,16 @@ export const AQI_STRIP = [
   '#7A2E45',
 ] as const;
 
+/** The level pill and its face, one entry per AQI band: pill fill, text and features, and the light at the top of the face. */
+export const BAND_PILL = [
+  { tint: '#D9F7E5', ink: '#0E5232', light: '#A5EDC2' },
+  { tint: '#FFF6CC', ink: '#5C4600', light: '#FBEB9A' },
+  { tint: '#FFE7CC', ink: '#733C00', light: '#FFCF94' },
+  { tint: '#FFDCD7', ink: '#86190F', light: '#FFA79B' },
+  { tint: '#F0DDF8', ink: '#561F72', light: '#D3A0EA' },
+  { tint: '#F0D3DC', ink: '#5E1730', light: '#B4637E' },
+] as const;
+
 /** One lower bloom per AQI band: [primary, secondary]. */
 export const BANDS = [
   { key: 'good', a: '#9FE3C9', b: '#E6F6B8' },
