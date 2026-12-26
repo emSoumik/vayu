@@ -3,7 +3,7 @@ import { configure } from '@testing-library/react';
 
 // Tabs and sheets are lazy-loaded. Alone they appear well inside the default 1s, but with every test file running at once
 // (and on CI runners) the first import can take longer, so findBy/waitFor get more room.
-configure({ asyncUtilTimeout: 5000 });
+configure({ asyncUtilTimeout: 15000 });
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {};

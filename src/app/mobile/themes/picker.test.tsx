@@ -211,7 +211,7 @@ describe('You > Home theme picker', () => {
     );
 
     await user.click(screen.getByRole('tab', { name: 'You' }));
-    await user.click(row('Horizon'));
+    await user.click(await screen.findByRole('button', { name: /^Horizon/ }));
     await user.click(
       within(await bar()).getByRole('button', { name: 'Choose' }),
     );
