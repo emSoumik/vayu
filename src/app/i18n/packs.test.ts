@@ -12,9 +12,9 @@ import {
 import {
   downloadLanguageDetails,
   downloadLanguagePack,
-  protectPlaceholders,
   restorePlaceholders,
 } from './downloader';
+import { protectPlaceholders } from './mtSimplify';
 import { simplifyForMt } from './mtSimplify';
 import {
   getInstalledPack,

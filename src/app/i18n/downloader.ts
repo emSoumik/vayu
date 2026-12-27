@@ -6,7 +6,7 @@
  *     in the background, saving incrementally to localStorage so everything works offline once complete.
  */
 import { isBuiltInLang, langInfo, type Lang } from './catalog';
-import { simplifyForMt } from './mtSimplify';
+import { protectPlaceholders, simplifyForMt } from './mtSimplify';
 import {
   getInstalledPack,
   mergePackEntries,
@@ -48,22 +48,8 @@ interface BrowserTranslatorGlobal {
   }): Promise<BrowserTranslatorInstance>;
 }
 
-const PLACEHOLDER_RE = /\{(\w+)\}/g;
 const CHUNK_SIZE = 40;
 const EDGE_CONCURRENCY = 4;
-
-export function protectPlaceholders(text: string): {
-  masked: string;
-  tokens: string[];
-} {
-  const tokens: string[] = [];
-  const masked = text.replace(PLACEHOLDER_RE, (full) => {
-    const idx = tokens.length;
-    tokens.push(full);
-    return `[[${idx}]]`;
-  });
-  return { masked, tokens };
-}
 
 export function restorePlaceholders(
   translated: string,

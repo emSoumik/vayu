@@ -36,3 +36,19 @@ export function simplifyForMt(maskedText: string): string {
   }
   return out;
 }
+
+const PLACEHOLDER_RE = /\{(\w+)\}/g;
+
+/** Swaps `{name}` for `[[0]]`, which translators leave alone. */
+export function protectPlaceholders(text: string): {
+  masked: string;
+  tokens: string[];
+} {
+  const tokens: string[] = [];
+  const masked = text.replace(PLACEHOLDER_RE, (full) => {
+    const idx = tokens.length;
+    tokens.push(full);
+    return `[[${idx}]]`;
+  });
+  return { masked, tokens };
+}

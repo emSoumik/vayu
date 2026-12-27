@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestGet as places } from '../../../../functions/api/places';
+import {
+  onRequestGet as places,
+  resetPhotonPause,
+} from '../../../../functions/api/places';
 import { onRequestGet as reverse } from '../../../../functions/api/reverse';
 import { REVERSE_FIXTURES } from './localityName.fixtures';
 
@@ -16,9 +19,41 @@ const feature = (props: Record<string, unknown>, lon = 77.64, lat = 12.97) => ({
   geometry: { type: 'Point', coordinates: [lon, lat] },
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetPhotonPause();
+});
 
 describe('/api/places', () => {
+  it('stops asking Photon for a while once it says to slow down', async () => {
+    const f = vi.fn(async () => new Response('', { status: 429 }));
+    vi.stubGlobal('fetch', f);
+    expect((await places(get('/api/places?q=truffles'))).status).toBe(502);
+    expect((await places(get('/api/places?q=cubbon'))).status).toBe(502);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('shares an answer, so the same search asks Photon once', async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      open: async () => ({
+        match: async (k: string) => store.get(k)?.clone(),
+        put: async (k: string, r: Response) => void store.set(k, r),
+      }),
+    });
+    const f = mockPhoton({
+      features: [feature({ osm_type: 'N', osm_id: 9, name: 'Truffles' })],
+    });
+    const jobs: Promise<unknown>[] = [];
+    const ask = () =>
+      places({
+        ...get('/api/places?q=truffles'),
+        waitUntil: (job) => void jobs.push(job),
+      });
+    const first = await (await ask()).json();
+    await Promise.all(jobs);
+    expect(await (await ask()).json()).toEqual(first);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it('answers [] for a missing or too-short query without calling Photon', async () => {
     const f = mockPhoton({});
     expect(await (await places(get('/api/places?q=a'))).json()).toEqual({

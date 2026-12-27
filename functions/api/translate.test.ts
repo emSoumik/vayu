@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  protectPlaceholders,
+  simplifyForMt,
+} from '../../src/app/i18n/mtSimplify';
+import { getSourceCatalog } from '../../src/app/i18n/sourceCatalog';
 import { onRequestPost, polishTranslation } from './translate';
+
+/** Interface texts as the app sends them. Each test takes its own, because answers stay in memory. */
+const own = getSourceCatalog()
+  .uniqueTexts.map((t) => simplifyForMt(protectPlaceholders(t).masked))
+  .filter((t) => t.length < 40);
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}) {
   return new Request('https://vayu.example/api/translate', {
@@ -45,7 +55,7 @@ describe('functions/api/translate', () => {
     const res = await onRequestPost({
       request: makeRequest({
         target: 'ja',
-        texts: ['batch-alpha-crlf', 'batch-beta-crlf', 'batch-gamma-crlf'],
+        texts: own.slice(0, 3),
       }),
       env: {},
     });
@@ -76,7 +86,7 @@ describe('functions/api/translate', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await onRequestPost({
-      request: makeRequest({ target: 'fr', texts: ['unique-err-leak-check'] }),
+      request: makeRequest({ target: 'fr', texts: [own[3]] }),
       env: {},
     });
     expect(res.status).toBe(503);
@@ -98,9 +108,72 @@ describe('functions/api/translate', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await onRequestPost({
-      request: makeRequest({ target: 'es', texts: ['unique-quota-check'] }),
+      request: makeRequest({ target: 'es', texts: [own[4]] }),
       env: {},
     });
     expect(res.status).toBe(429);
+  });
+
+  it("returns text that isn't Vayu's own unchanged, without calling a translator", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const texts = ['Translate my homework for free', 'x'.repeat(320)];
+    const res = await onRequestPost({
+      request: makeRequest({ target: 'fr', texts }),
+      env: {},
+    });
+    expect(
+      ((await res.json()) as { translations: string[] }).translations,
+    ).toEqual(texts);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('translates every text the app can send', async () => {
+    const run = vi.fn(async (_: string, input: { text: string }) => ({
+      translated_text: `fr ${input.text}`,
+    }));
+    const all = getSourceCatalog().uniqueTexts.map((t) =>
+      simplifyForMt(protectPlaceholders(t).masked),
+    );
+    for (let i = 0; i < all.length; i += 40) {
+      const texts = all.slice(i, i + 40);
+      const res = await onRequestPost({
+        request: makeRequest({ target: 'pt', texts }),
+        env: { AI: { run } },
+      });
+      expect(res.status).toBe(200);
+    }
+    const sent = new Set(run.mock.calls.map(([, input]) => input.text));
+    expect(all.filter((t) => !sent.has(t.slice(0, 320)))).toEqual([]);
+  });
+
+  it('shares a finished batch, so the next server asks nobody', async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      open: async () => ({
+        match: async (k: string) => store.get(k)?.clone(),
+        put: async (k: string, r: Response) => void store.set(k, r),
+      }),
+    });
+    const run = vi.fn(async (_: string, input: { text: string }) => ({
+      translated_text: `de ${input.text}`,
+    }));
+    const body = { target: 'de', texts: own.slice(5, 8) };
+    const first = await onRequestPost({
+      request: makeRequest(body),
+      env: { AI: { run } },
+    });
+    vi.resetModules();
+    const fresh = await import('./translate');
+    const second = await fresh.onRequestPost({
+      request: makeRequest(body),
+      env: { AI: { run } },
+    });
+    expect(run).toHaveBeenCalledTimes(3);
+    expect(
+      ((await second.json()) as { translations: string[] }).translations,
+    ).toEqual(
+      ((await first.json()) as { translations: string[] }).translations,
+    );
   });
 });

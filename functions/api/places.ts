@@ -3,11 +3,23 @@ import { parsePhoton } from '../../src/app/lib/geo/photon';
 import { nextMetroCity, parseQuery } from '../../src/app/lib/geo/placeIntent';
 import { rankPlaceHits } from '../../src/app/lib/geo/placeRank';
 import { meetsMinQuery } from '../../src/app/lib/geo/search';
+import { bucketOf, memoryTake } from '../../src/server/control/limits';
+import { sharedGet, sharedPut } from '../../src/server/sharedCache';
 
 const PHOTON_URL = 'https://photon.komoot.io';
 const TIMEOUT_MS = 5000;
 /** The second lookup of a category query is a bonus: it may not hold the answer up for long. */
 const EXTRA_TIMEOUT_MS = 3000;
+/** Photon is run by volunteers. Each isolate stays under this many calls a minute, and backs off when told to. */
+const PHOTON_PER_MINUTE = 200;
+const PHOTON_PAUSE_MS = 60_000;
+const PHOTON_SHARED_SECONDS = 24 * 60 * 60;
+let photonPausedUntil = 0;
+
+export function resetPhotonPause(): void {
+  photonPausedUntil = 0;
+}
+
 /** Photon's /reverse with a tag filter lists the nearest places of that kind, nearest first. */
 const NEAREST_LIMIT = '20';
 const NEXT_CITY_LIMIT = '8';
@@ -23,18 +35,28 @@ export const json = (
     headers: { 'content-type': 'application/json', 'cache-control': cache },
   });
 
-/** One Photon request. A list value repeats the parameter (`osm_tag` filters are OR-ed). */
+/** One Photon request. A list value repeats the parameter (`osm_tag` filters are OR-ed). With `later`, the answer is shared at the edge for a day. */
 export async function photon(
   path: string,
   params: Record<string, string | readonly string[]>,
   signal: AbortSignal,
   timeoutMs = TIMEOUT_MS,
+  later?: (promise: Promise<unknown>) => void,
 ): Promise<unknown> {
   const url = new URL(path, PHOTON_URL);
   for (const [k, v] of Object.entries(params)) {
     if (typeof v === 'string') url.searchParams.set(k, v);
     else for (const item of v) url.searchParams.append(k, item);
   }
+  if (later) {
+    const stored = await sharedGet('photon', url.href);
+    if (stored) return JSON.parse(stored) as unknown;
+  }
+  if (
+    Date.now() < photonPausedUntil ||
+    !memoryTake('photon', bucketOf(1), PHOTON_PER_MINUTE)
+  )
+    throw new Error('photon paused');
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), timeoutMs);
   const onAbort = () => timeout.abort();
@@ -48,8 +70,19 @@ export async function photon(
         accept: 'application/json',
       },
     });
+    if (res.status === 429 || res.status === 403)
+      photonPausedUntil = Date.now() + PHOTON_PAUSE_MS;
     if (!res.ok) throw new Error(`photon ${res.status}`);
-    return await res.json();
+    const body: unknown = await res.json();
+    later?.(
+      sharedPut(
+        'photon',
+        url.href,
+        JSON.stringify(body),
+        PHOTON_SHARED_SECONDS,
+      ),
+    );
+    return body;
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onAbort);
@@ -68,6 +101,7 @@ export const photonLang = (lang: string | null) =>
 
 interface Ctx {
   request: Request;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /**
@@ -79,7 +113,11 @@ interface Ctx {
  * - anything else: the text search.
  * Ranked by placeRank.rankPlaceHits. A 502 only when every request failed.
  */
-export const onRequestGet = async ({ request }: Ctx): Promise<Response> => {
+export const onRequestGet = async ({
+  request,
+  waitUntil,
+}: Ctx): Promise<Response> => {
+  const later = waitUntil && ((job: Promise<unknown>) => waitUntil(job));
   const params = new URL(request.url).searchParams;
   const q = (params.get('q') ?? '').trim();
   if (!meetsMinQuery(q) || q.length > 100) return json({ results: [] });
@@ -120,6 +158,7 @@ export const onRequestGet = async ({ request }: Ctx): Promise<Response> => {
         },
         signal,
         timeout,
+        later,
       );
     calls.push(nearest(here, NEAREST_LIMIT, String(intent.radiusKm)));
     const next = intent.nextCity ? nextMetroCity(here) : null;
@@ -131,10 +170,19 @@ export const onRequestGet = async ({ request }: Ctx): Promise<Response> => {
             { q: intent.text, limit: '25', lang, ...bias },
             signal,
             EXTRA_TIMEOUT_MS,
+            later,
           ),
     );
   } else {
-    calls.push(photon('/api/', { q, limit: '25', lang, ...bias }, signal));
+    calls.push(
+      photon(
+        '/api/',
+        { q, limit: '25', lang, ...bias },
+        signal,
+        undefined,
+        later,
+      ),
+    );
     // A one- or two-letter name ("metro i" while typing) is not worth a second request.
     if (intent && rest.join('').length >= 3) {
       // OSM often maps a metro station twice: the station node and its building.
@@ -147,6 +195,7 @@ export const onRequestGet = async ({ request }: Ctx): Promise<Response> => {
           { q: rest.join(' '), limit: '10', lang, ...bias, osm_tag: tags },
           signal,
           EXTRA_TIMEOUT_MS,
+          later,
         ),
       );
     }
