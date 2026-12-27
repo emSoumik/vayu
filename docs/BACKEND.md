@@ -140,7 +140,7 @@ GET /api/places?q=indiranagar%20metro&lat=12.97&lng=77.59&lang=en
 GET /api/reverse?lat=12.97841&lng=77.64082&lang=en
 ```
 
-Both proxy [Photon](https://photon.komoot.io/) (OpenStreetMap), need no key and normalise the answer with `src/app/lib/geo/photon.ts`. Photon's public instance is fair-use (no heavy or bulk traffic). Self-host it or use a paid geocoder before a real launch.
+Both proxy [Photon](https://photon.komoot.io/) (OpenStreetMap), need no key and normalise the answer with `src/app/lib/geo/photon.ts`. Photon's public instance is run by volunteers and is fair-use. Answers are shared at the edge for a day, each server instance stays under 200 calls a minute, and a `429` or `403` pauses calls for a minute. Self-host it if search becomes busy every day.
 
 ### `/api/places`
 
@@ -198,12 +198,12 @@ The app shows the name instead of coordinates for "My location", pinned points a
 
 ## Other endpoints
 
-| Endpoint              | Answer                                                                                                                                       | Cache                     |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------ |
-| `GET /api/stations`   | `{ station }`, `null` when there is nothing honest to show. The point is rounded to 2 decimals. `400` on bad input.                          | 15 min, or 5 min for null |
-| `GET /api/config`     | Routes on or off, station settings, map provider and the public CARTO key                                                                    | 60 s                      |
-| `GET /api/geo`        | Approximate city, country, timezone and position from the Cloudflare edge, or `null`                                                         | Private, 1 hour           |
-| `POST /api/translate` | Up to 40 strings of up to 320 characters. Uses Workers AI, else LibreTranslate, else MyMemory. `429` on a translation quota, `503` otherwise | In memory                 |
+| Endpoint              | Answer                                                                                                                                                                                                                         | Cache                                         |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------- |
+| `GET /api/stations`   | `{ station }`, `null` when there is nothing honest to show. The point is rounded to 2 decimals. `400` on bad input.                                                                                                            | 15 min, or 5 min for null                     |
+| `GET /api/config`     | Routes on or off, station settings, map provider and the public CARTO key                                                                                                                                                      | 60 s                                          |
+| `GET /api/geo`        | Approximate city, country, timezone and position from the Cloudflare edge, or `null`                                                                                                                                           | Private, 1 hour                               |
+| `POST /api/translate` | Up to 40 strings of up to 320 characters. Only Vayu's own interface text is translated, anything else comes back unchanged. Uses Workers AI, else LibreTranslate, else MyMemory. `429` on a translation quota, `503` otherwise | In memory, then 30 days per batch at the edge |
 
 The station list is one shared copy in D1, refreshed about every 30 minutes.
 
@@ -264,6 +264,31 @@ Use `--local` instead for development.
 - **Local, frontend only:** `npm run dev:web` (no `/api`, so the app falls back to modelled data).
 - **Local, full stack:** copy `.dev.vars.example` to `.dev.vars`, then `npm run dev` (Vite on `:5173`, passing `/api` to the Functions on `:8788`).
 - **Production:** connect the repo to Cloudflare Pages (build `npm run verify`, output `dist`, Node 24), add the secrets and create the database tables.
+
+## When a lot of people arrive
+
+On Cloudflare's free plan nothing is billed. When a daily allowance runs out, that part stops until midnight UTC.
+
+| Allowance                              | A day          | When it runs out                                                |
+| :------------------------------------- | :------------- | :-------------------------------------------------------------- |
+| Pages, scripts, fonts, pictures        | No limit       |                                                                 |
+| Calls to `/api`                        | 100,000        | Today and Trends still work. Routes, search and stations stop   |
+| D1 rows written, rows read             | 100,000 and 5M | Per-person limits move to memory, Routes uses the backup router |
+| OpenRouteService (`dailyCap`)          | 1,800          | Routes uses Valhalla                                            |
+| Open-Meteo, from each visitor's own IP | 10,000 each    | That visitor sees their last saved reading                      |
+
+A first visit makes about four `/api` calls and a return visit two at most, so the free plan carries roughly 25,000 new visitors a day.
+
+Set these once in the Cloudflare dashboard. They can't live in this repo:
+
+1. **Fail open.** Pages project, **Settings**, **Runtime**: choose **Fail open**, so the app still loads when the `/api` allowance is gone.
+2. **One rate limiting rule** on the domain: path starts with `/api/`, 60 requests in 10 seconds, block. Blocked calls never reach the Functions, so they don't use the allowance. Keep it loose, because many phones can share one address.
+3. **Redirect `<project>.pages.dev`** to the domain with a bulk redirect. The rule in step 2 only covers the domain.
+4. **Delete old deployments.** Each keeps its own address, its own code and the secrets it was built with. After deleting them, or if in doubt, replace the keys.
+
+Turnstile isn't used. The caps already protect the paid key, and a check before every trip would slow down real people. If scripts keep spending the daily routes, add it to `/api/routes` only.
+
+Open-Meteo, CARTO and Photon are free for non-commercial use. Ads or subscriptions need their paid plans.
 
 ## Testing the backend
 

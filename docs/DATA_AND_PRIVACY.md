@@ -91,8 +91,9 @@ Vayu has a small Cloudflare D1 database for its live controls. It holds:
   counter holds the address in server memory only, for about a minute;
 - one shared copy of CPCB's station list.
 
-Cloudflare's cache also holds finished routes and air estimates for up to a day,
-under hashed keys. It holds area names for up to a day under the requested
+Cloudflare's cache also holds finished routes, air estimates and place search
+answers for up to a day, and translated interface text for a month, all under
+hashed keys. It holds area names for up to a day under the requested
 coordinates. Nothing in either place is linked to a person.
 
 ## Credentials and secrets

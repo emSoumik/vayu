@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Anyone can open a pull request, so the token can only read.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

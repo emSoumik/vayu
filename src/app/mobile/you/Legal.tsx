@@ -21,11 +21,11 @@ const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Network recipients',
-    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Valhalla, Open-Meteo, Photon (OpenStreetMap), and CARTO or OpenFreeMap for the map. CPCB station readings come through Vayu, so data.gov.in never sees you.',
+    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Valhalla, Open-Meteo, Photon (OpenStreetMap), and CARTO or OpenFreeMap for the map. Google serves the fonts. If you add a language, MyMemory translates Vayu’s own interface text. CPCB station readings come through Vayu, so data.gov.in never sees you.',
   },
   {
     heading: 'On our server',
-    body: 'Vayu counts how many route requests it handles each day. To stop abuse, it also counts requests per person under a scrambled form of your IP address that changes every day and is deleted after about two days. Finished routes are cached for up to a day without your name or address.',
+    body: 'Vayu counts how many route requests it handles each day. To stop abuse, it also counts requests per person under a scrambled form of your IP address that changes every day and is deleted after about two days. Finished routes and place searches are cached for up to a day, with nothing about who asked.',
   },
   {
     heading: 'Deleting data',
