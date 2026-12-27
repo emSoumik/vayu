@@ -19,36 +19,40 @@ and which way to walk or cycle to breathe less of the bad stuff.
 
 ## The sky changes with the air
 
-You can read the colour before you read the number. Green is good, maroon is hazardous, and the steps between follow the US AQI scale.
+The sky takes the colour of the air, so you get a feel for it before you read the number. The colours follow the US AQI scale, from green for good to maroon for hazardous.
 
-<img src="docs/images/skies.webp" alt="The Today screen at five air levels: green at 32, yellow at 78, red at 165, purple at 240 and maroon at 340">
+The default look, Horizon, mixes them with the local time, so the same air looks different at sunrise and at night. For the plain colours, pick Calm in You.
+
+<img src="docs/images/skies.webp" alt="The top of the Today screen at five air levels, from Good at 32 to Hazardous at 340. The low sky turns green, yellow, coral, purple and rose.">
 
 <sub>These are example levels, not live readings.</sub>
 
 ## What you can do
 
-| Tab        | What it answers                                                                  |
-| :--------- | :------------------------------------------------------------------------------- |
-| **Today**  | Is it fine to go out now, or better in a few hours? Turn the dial to look ahead. |
-| **Routes** | Which of these walking or cycling routes has the least PM2.5?                    |
-| **Trends** | How do the next three days look, and how was last week?                          |
-| **You**    | Which places, language and theme do you want, and when should Vayu alert you?    |
+| Tab        | What it answers                                                                                                         |
+| :--------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **Today**  | Is it fine to go out now, or better later? A few short lines tell you how the day will go. Turn the dial to look ahead. |
+| **Routes** | Where are you going? Compare walking or cycling routes side by side and see which has the least PM2.5.                  |
+| **Trends** | How do the next three days look, for AQI or one pollutant? What were last week's highs and lows?                        |
+| **You**    | Which places, language, sky and distance units do you want?                                                             |
 
-<img src="docs/images/screens.webp" alt="Today in Hindi, the day's chart with the main pollutant, and the You screen">
+<img src="docs/images/screens.webp" alt="The four tabs: Today with the number and a short line about the day, Routes comparing walking routes on a map, Trends with the next three days, and You with language, places and home theme">
+
+The first time, there's just one screen. Tap **Use my location** (a rough location is enough) or choose a place. On Today, tap the line under the big words to open the AQI scale, with advice for most people and for sensitive people.
 
 Vayu speaks English and Hindi, and you can download more languages. You can install it on your home screen, and it keeps your last reading for when you lose signal. You don't need an account. Air quality works anywhere in the world. Routes only cover India for now.
 
 ## Every reading says where it came from
 
-In India, Today shows the nearest official station when one is close and its reading is fresh. Everywhere else, and for every forecast and route, Vayu shows estimates from an atmospheric model. It always tells you which one you are looking at.
+In India, Today shows the nearest official station when one is close and its reading is fresh. Everywhere else, and for every forecast and route, Vayu shows estimates from an atmospheric model. A small line on Today names the station that measured it, or says when the estimate was updated. Tap it to see the source.
 
-| Label                     | What it means                                                                                    |
+| You see                   | What it means                                                                                    |
 | :------------------------ | :----------------------------------------------------------------------------------------------- |
-| **Station**               | A CPCB station measured it. It is a 24-hour average, with the station's name, distance and time. |
-| **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                                       |
+| **Measured at** a station | A CPCB station measured it. It is a 24-hour average, with the station's name, distance and time. |
+| **Updated**, with a time  | Open-Meteo's atmospheric model estimated it for that spot.                                       |
 | **Cached** or **Offline** | It is your last good reading, with its original time.                                            |
-| **Demo**                  | It is sample data, shown when nothing real is available.                                         |
-| **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean.                        |
+| **Demo**                  | It is sample data, shown when nothing real is available or when you turn it on in You.           |
+| **No air data**           | There is too little data to judge the route, so Vayu won't call it clean.                        |
 
 Vayu is not a medical device. A route rating compares routes. It doesn't measure what you breathe in.
 
@@ -143,7 +147,8 @@ Two more settings are optional, and `.dev.vars.example` explains both: a free da
 | :------------- | :------------------------------------------------ |
 | `?tab=trends`  | Opens a tab: `today`, `routes`, `trends` or `you` |
 | `?aqi=165`     | Shows Today at any air level, in development only |
-| `?onboard=1`   | Replays the first run                             |
+| `?onboard=1`   | Replays the first run, in development only        |
+| `?hour=19.5`   | Shows the sky at any hour, in development only    |
 
 </details>
 
@@ -158,7 +163,7 @@ src/admin/         The private control page
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/lib/       Air, route and place logic, shared by app and server
 src/app/i18n/      Languages
-design/            Scripts that draw the icon, cover and README pictures
+design/            Scripts that make the icon, cover, README and install pictures
 tests/e2e/         Browser tests
 ```
 
