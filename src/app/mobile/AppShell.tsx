@@ -27,7 +27,6 @@ import { GlassStyles } from './chrome/Glass';
 import { ONBOARDED_KEY } from './onboardingKey';
 import { Safe } from './chrome/Safe';
 import { Today } from './today/Today';
-import { LanguageSyncPill } from './chrome/LanguageSyncPill';
 import { UNDER } from './chrome/under';
 import { DUR, EASE, INNER_FILL, PAGE_X, SP, COLORS, Z } from './theme';
 // Loaded on demand: only the first run needs one, only the theme picker the other.
@@ -507,7 +506,6 @@ export default function AppShell({ framed }: { framed: boolean }) {
                   />
                 </motion.div>
               )}
-              <LanguageSyncPill />
               <AnimatePresence>
                 {!onboarding && picker.preview && (
                   <Suspense key="theme-preview" fallback={null}>

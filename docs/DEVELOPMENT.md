@@ -47,6 +47,7 @@ People decide whether to go outside based on what Vayu says, so these come first
 
 - Use the tokens in `src/app/mobile/theme.ts` for easing, press and colour.
 - Show all visible text in English and Hindi, with `useCopy` and a copy table beside the screen, or `src/app/i18n/strings.ts` for shared words.
+- After changing any English text, run `npm run locales`. It lists what each downloadable language in `public/locales` now misses, and the unit tests fail until those are filled in. `npm run locales -- ta --todo` prints them for one language, and `npm run locales -- ta filled.json` adds your translations.
 - Keep text on the sky readable in every AQI band and theme.
 - Test dragging with real touch events.
 

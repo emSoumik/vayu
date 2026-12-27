@@ -1,9 +1,7 @@
-/**
- * Local storage cache for downloaded language packs with an O(1) hot-pack pointer
- * and zero-clone incremental merging for smooth 60fps background detail sync.
- */
-import { isBuiltInLang, type Lang } from './catalog';
+/** Local storage for downloaded language packs, with an O(1) pointer to the one in use. */
+import { HIDDEN_LANGS, isBuiltInLang, type Lang } from './catalog';
 
+/** `browser` and `edge` packs were made by older versions that translated on demand. */
 export type PackSource = 'static' | 'browser' | 'edge';
 type PackStage = 'core' | 'complete';
 
@@ -11,6 +9,7 @@ export interface LanguagePack {
   code: Lang;
   version: string;
   source: PackSource;
+  /** `core` marks an unfinished pack from an older version. */
   stage?: PackStage;
   updatedAt: string;
   strings?: Record<string, string>;
@@ -175,50 +174,6 @@ export function saveInstalledPack(pack: LanguagePack): boolean {
   }
 }
 
-/**
- * Merges newly translated entries into the live in-memory pack in O(chunk) without cloning,
- * flushing to localStorage only when `persist` is true to keep background sync off the critical path.
- */
-export function mergePackEntries(
-  code: Lang,
-  additions: Readonly<Record<string, string>>,
-  opts: {
-    persist?: boolean;
-    stage?: PackStage;
-    version?: string;
-    source?: PackSource;
-  } = {},
-): LanguagePack | null {
-  if (isBuiltInLang(code)) return null;
-  ensureHydrated();
-  const existing = memory.get(code);
-  const now = new Date().toISOString();
-  const pack: LanguagePack = existing ?? {
-    code,
-    version: opts.version ?? 'core',
-    source: opts.source ?? 'edge',
-    stage: opts.stage ?? 'core',
-    updatedAt: now,
-    entries: {},
-  };
-  let added = 0;
-  for (const k in additions) {
-    if (Object.prototype.hasOwnProperty.call(additions, k)) {
-      if (!(k in pack.entries)) added++;
-      pack.entries[k] = additions[k];
-    }
-  }
-  if (opts.stage) pack.stage = opts.stage;
-  if (opts.version) pack.version = opts.version;
-  if (opts.source) pack.source = opts.source;
-  pack.updatedAt = now;
-  memory.set(code, pack);
-  countCache.set(code, (countCache.get(code) ?? 0) + added);
-  if (hotCode === code) hotPack = pack;
-  if (opts.persist) saveInstalledPack(pack);
-  return pack;
-}
-
 export function removeInstalledPack(code: Lang): void {
   if (isBuiltInLang(code)) return;
   ensureHydrated();
@@ -239,9 +194,11 @@ export function removeInstalledPack(code: Lang): void {
 }
 
 export function isPackOutdated(
-  pack: { version: string; stage?: PackStage },
+  pack: { code: Lang; version: string; stage?: PackStage },
   currentVersion: string,
 ): boolean {
+  // Nothing newer exists for a language that is no longer offered.
+  if (HIDDEN_LANGS.some((l) => l.code === pack.code)) return false;
   return (
     pack.stage === 'core' ||
     (Boolean(currentVersion) && pack.version !== currentVersion)

@@ -13,12 +13,13 @@ import {
 import {
   AVAILABLE_LANGS,
   BUILTIN_LANGS,
+  HIDDEN_LANGS,
   suggestedDownloadableLang,
   type LangInfo,
 } from '../../i18n/catalog';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
-import { useI18n, useLanguageSync } from '../../i18n/useI18n';
+import { useI18n } from '../../i18n/useI18n';
 import { useCopy } from '../copy';
 import { EASE, PRESS, PRESS_T, SP, TYPE, COLORS, bodyStyle } from '../theme';
 import { Overlay, Tray } from '../chrome/Tray';
@@ -187,9 +188,6 @@ function AvailableRow({
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
   const loading = !!state && !state.error;
-  const sub = item.corePack
-    ? `${item.english} · ${t('langInstant')}`
-    : item.english;
 
   return (
     <div
@@ -221,7 +219,7 @@ function AvailableRow({
             {item.native}
           </div>
           <div style={{ ...bodyStyle(lang, TYPE.caption), color: COLORS.ink2 }}>
-            {sub}
+            {item.english}
           </div>
         </div>
         <motion.button
@@ -310,12 +308,9 @@ export function LanguageManagerSheet({
     installedPacks,
     catalogVersion,
     downloadLanguage,
-    syncLanguageDetails,
     removeLanguage,
   } = useI18n();
-  const bgSync = useLanguageSync();
   const t = useCopy(YOU_COPY);
-  const reduce = useReducedMotion();
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<Record<string, BusyState>>({});
   const mountedRef = useRef(true);
@@ -346,7 +341,9 @@ export function LanguageManagerSheet({
   const installedList = useMemo(
     () => [
       ...BUILTIN_LANGS.filter(matches),
-      ...AVAILABLE_LANGS.filter((l) => packByCode.has(l.code) && matches(l)),
+      ...[...AVAILABLE_LANGS, ...HIDDEN_LANGS].filter(
+        (l) => packByCode.has(l.code) && matches(l),
+      ),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [packByCode, needle],
@@ -378,11 +375,10 @@ export function LanguageManagerSheet({
     [packByCode, needle, suggested],
   );
 
-  const runDownload = async (code: string, update: boolean) => {
+  const runDownload = async (code: string) => {
     setBusy((prev) => ({ ...prev, [code]: { pct: 5 } }));
     try {
       await downloadLanguage(code, {
-        update,
         onProgress: (pct) => {
           if (mountedRef.current)
             setBusy((prev) => ({ ...prev, [code]: { pct } }));
@@ -436,7 +432,9 @@ export function LanguageManagerSheet({
             }}
           >
             <Globe size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span>{t('langOfflineNote')}</span>
+            <span>
+              {t('langOfflineNote')} {t('langUnchecked')}
+            </span>
           </div>
         }
       >
@@ -475,7 +473,7 @@ export function LanguageManagerSheet({
                   item={suggested}
                   first
                   state={busy[suggested.code]}
-                  onDownload={(c) => void runDownload(c, false)}
+                  onDownload={(c) => void runDownload(c)}
                 />
               </div>
             </>
@@ -487,27 +485,19 @@ export function LanguageManagerSheet({
               <div style={GROUP_CARD}>
                 {installedList.map((item, idx) => {
                   const pack = packByCode.get(item.code);
-                  const bg = bgSync[item.code];
-                  const bgRunning = !!bg && !bg.error;
                   const outdated =
                     !!pack && isPackOutdated(pack, effectiveCatalogVersion);
                   const state = busy[item.code];
-                  const rowError =
-                    state?.error ??
-                    (bg?.error ? t('langDownloadFailed') : undefined);
+                  const rowError = state?.error;
                   const active = lang === item.code;
                   const sub =
                     item.code === 'en'
                       ? t('defaultTag')
                       : item.builtIn
                         ? `${item.english} · ${t('langBuiltIn')}`
-                        : bgRunning
-                          ? `${item.english} · ${t('langBgDetails', { pct: bg.pct })}`
-                          : pack?.stage === 'core'
-                            ? `${item.english} · ${t('langFinishDetails')}`
-                            : outdated
-                              ? `${item.english} · ${t('langUpdateReady')}`
-                              : `${item.english} · ${t('langOfflineReady')}`;
+                        : outdated
+                          ? `${item.english} · ${t('langUpdateReady')}`
+                          : `${item.english} · ${t('langOfflineReady')}`;
                   return (
                     <div
                       key={item.code}
@@ -560,10 +550,7 @@ export function LanguageManagerSheet({
                           <span
                             style={{
                               ...bodyStyle(lang, TYPE.caption),
-                              color:
-                                bgRunning || outdated
-                                  ? ACCENT_TEXT
-                                  : COLORS.ink2,
+                              color: outdated ? ACCENT_TEXT : COLORS.ink2,
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
@@ -579,18 +566,14 @@ export function LanguageManagerSheet({
                             flexShrink: 0,
                           }}
                         >
-                          {outdated && !bgRunning && (
+                          {outdated && (
                             <motion.button
                               type="button"
                               className="app-focus"
                               whileTap={{ scale: PRESS }}
                               transition={PRESS_T}
                               disabled={!!state && !state.error}
-                              onClick={() =>
-                                void (pack?.stage === 'core'
-                                  ? syncLanguageDetails(item.code)
-                                  : runDownload(item.code, true))
-                              }
+                              onClick={() => void runDownload(item.code)}
                               style={{
                                 ...PILL,
                                 minWidth: 88,
@@ -642,38 +625,6 @@ export function LanguageManagerSheet({
                           {rowError}
                         </div>
                       )}
-                      {bgRunning && (
-                        <div
-                          aria-hidden="true"
-                          style={{
-                            position: 'absolute',
-                            left: SP.md,
-                            right: SP.md,
-                            bottom: 0,
-                            height: 2,
-                            borderRadius: 1,
-                            background: 'rgba(16,22,43,0.06)',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <motion.div
-                            initial={false}
-                            animate={{
-                              scaleX: Math.max(0.08, Math.min(1, bg.pct / 100)),
-                            }}
-                            transition={{
-                              duration: reduce ? 0 : 0.25,
-                              ease: EASE,
-                            }}
-                            style={{
-                              height: '100%',
-                              width: '100%',
-                              transformOrigin: 'left center',
-                              background: COLORS.accent,
-                            }}
-                          />
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -691,7 +642,7 @@ export function LanguageManagerSheet({
                     item={item}
                     first={idx === 0}
                     state={busy[item.code]}
-                    onDownload={(c) => void runDownload(c, false)}
+                    onDownload={(c) => void runDownload(c)}
                   />
                 ))}
               </div>
@@ -708,7 +659,7 @@ export function LanguageManagerSheet({
                     item={item}
                     first={idx === 0}
                     state={busy[item.code]}
-                    onDownload={(c) => void runDownload(c, false)}
+                    onDownload={(c) => void runDownload(c)}
                   />
                 ))}
               </div>

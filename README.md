@@ -184,12 +184,14 @@ Two more settings are optional, and `.dev.vars.example` explains both: a free da
 <br>
 
 ```text
-functions/api/     Routes, place search and translation endpoints
+functions/api/     Routes, place search and station endpoints
 src/server/        Provider calls, limits and route rating behind those endpoints
 src/admin/         The private control page
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/lib/       Air, route and place logic, shared by app and server
 src/app/i18n/      Languages
+public/locales/    One translation file per downloadable language
+scripts/           Checks and updates those files
 design/            Scripts that make the icon, cover, README and install pictures
 docs/              Guides for working on Vayu
 tests/             Browser tests and test settings

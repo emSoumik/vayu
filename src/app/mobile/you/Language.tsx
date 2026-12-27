@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Plus, RefreshCw } from 'lucide-react';
-import { useI18n, useLanguageSync } from '../../i18n/useI18n';
+import { useI18n } from '../../i18n/useI18n';
 import { isPackOutdated } from '../../i18n/packs';
 import { getSourceCatalog } from '../../i18n/sourceCatalog';
 import { useCopy } from '../copy';
@@ -42,7 +42,6 @@ const CHIP: CSSProperties = {
 export function LanguageSection({ i }: { i: number }) {
   const { s, lang, setLang, installedLangs, installedPacks, catalogVersion } =
     useI18n();
-  const bgSync = useLanguageSync();
   const t = useCopy(YOU_COPY);
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -64,23 +63,15 @@ export function LanguageSection({ i }: { i: number }) {
   );
   const activeLang = ordered[activeIdx] ?? ordered[0];
   const activePack = installedPacks.find((p) => p.code === activeLang?.code);
-  const activeSync = activeLang ? bgSync[activeLang.code] : undefined;
-  const syncing = !!activeSync && !activeSync.error;
-  const syncError = activeSync?.error;
   const hasUpdate = installedPacks.some((p) =>
     isPackOutdated(p, effectiveCatalogVersion),
   );
 
   // The chosen chip already names the language; a line appears only when its pack needs something.
-  const status = syncError
-    ? t('langDownloadFailed')
-    : syncing
-      ? t('langBgDetails', { pct: activeSync.pct })
-      : activePack?.stage === 'core'
-        ? t('langFinishDetails')
-        : activePack && isPackOutdated(activePack, effectiveCatalogVersion)
-          ? t('langUpdateReady')
-          : '';
+  const status =
+    activePack && isPackOutdated(activePack, effectiveCatalogVersion)
+      ? t('langUpdateReady')
+      : '';
   const caption = status && `${activeLang?.english} · ${status}`;
 
   const go = (n: number) => {
@@ -237,52 +228,17 @@ export function LanguageSection({ i }: { i: number }) {
         </div>
         {caption && (
           <p
-            role={syncError ? 'alert' : undefined}
             style={{
               margin: `${SP.sm}px 0 0`,
               minHeight: 22,
               ...bodyStyle(lang, 15),
-              color: syncError
-                ? '#B3261E'
-                : syncing || hasUpdate
-                  ? ACCENT_TEXT
-                  : COLORS.ink2,
+              color: ACCENT_TEXT,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
             {caption}
           </p>
         )}
-        <div
-          aria-hidden="true"
-          style={{
-            marginTop: 6,
-            height: 2,
-            borderRadius: 1,
-            background: 'rgba(16,22,43,0.08)',
-            overflow: 'hidden',
-            opacity: syncing ? 1 : 0,
-            transition: reduce
-              ? 'none'
-              : 'opacity 180ms cubic-bezier(0.23,1,0.32,1)',
-          }}
-        >
-          <motion.div
-            initial={false}
-            animate={{
-              scaleX: syncing
-                ? Math.max(0.08, Math.min(1, activeSync.pct / 100))
-                : 0,
-            }}
-            transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
-            style={{
-              height: '100%',
-              width: '100%',
-              transformOrigin: 'left center',
-              background: COLORS.accent,
-            }}
-          />
-        </div>
       </Block>
       <LanguageManagerSheet open={open} onClose={() => setOpen(false)} />
     </>

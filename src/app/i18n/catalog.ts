@@ -1,6 +1,6 @@
 /**
  * Language catalog: English and Hindi ship built-in; regional Indian and popular world languages
- * can be downloaded as lightweight local packs and used offline.
+ * can be downloaded as complete static packs and used offline.
  */
 
 export type BuiltInLang = 'en' | 'hi';
@@ -16,8 +16,6 @@ export interface LangInfo {
   dir: 'ltr' | 'rtl';
   region: LangRegion;
   builtIn?: boolean;
-  /** True when an instant core UI pack ships under /locales/<code>.core.json. */
-  corePack?: boolean;
   /** Optional Google Fonts family query for scripts that benefit from a webfont. */
   fontFamily?: string;
 }
@@ -50,8 +48,8 @@ export const BUILTIN_LANGS: readonly BuiltInLangInfo[] = [
   },
 ];
 
+/** Offered for download. Each has a complete pack in public/locales, which packs.test.ts checks. */
 export const AVAILABLE_LANGS: readonly LangInfo[] = [
-  // Regional Indian languages
   {
     code: 'ta',
     native: 'தமிழ்',
@@ -59,7 +57,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'ta-IN',
     dir: 'ltr',
     region: 'indian',
-    corePack: true,
     fontFamily: 'Noto+Sans+Tamil:wght@400;500;600',
   },
   {
@@ -69,7 +66,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'te-IN',
     dir: 'ltr',
     region: 'indian',
-    corePack: true,
     fontFamily: 'Noto+Sans+Telugu:wght@400;500;600',
   },
   {
@@ -79,7 +75,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'bn-IN',
     dir: 'ltr',
     region: 'indian',
-    corePack: true,
     fontFamily: 'Noto+Sans+Bengali:wght@400;500;600',
   },
   {
@@ -89,7 +84,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'mr-IN',
     dir: 'ltr',
     region: 'indian',
-    corePack: true,
     fontFamily: 'Noto+Sans+Devanagari:wght@400;500;600',
   },
   {
@@ -120,23 +114,12 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     fontFamily: 'Noto+Sans+Gurmukhi:wght@400;500;600',
   },
   {
-    code: 'ur',
-    native: 'اردو',
-    english: 'Urdu',
-    locale: 'ur-IN',
-    dir: 'rtl',
-    region: 'indian',
-    fontFamily: 'Noto+Nastaliq+Urdu:wght@400;500;600',
-  },
-  // Popular global languages
-  {
     code: 'zh',
     native: '中文',
     english: 'Chinese (Simplified)',
     locale: 'zh-CN',
     dir: 'ltr',
     region: 'world',
-    corePack: true,
   },
   {
     code: 'ja',
@@ -145,7 +128,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'ja-JP',
     dir: 'ltr',
     region: 'world',
-    corePack: true,
   },
   {
     code: 'ko',
@@ -154,7 +136,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'ko-KR',
     dir: 'ltr',
     region: 'world',
-    corePack: true,
   },
   {
     code: 'es',
@@ -163,7 +144,6 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'es-ES',
     dir: 'ltr',
     region: 'world',
-    corePack: true,
   },
   {
     code: 'fr',
@@ -172,7 +152,19 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
     locale: 'fr-FR',
     dir: 'ltr',
     region: 'world',
-    corePack: true,
+  },
+];
+
+/** Not offered: no pack ships for these yet. Someone who installed one earlier keeps it. To offer one, add its pack and move it up. */
+export const HIDDEN_LANGS: readonly LangInfo[] = [
+  {
+    code: 'ur',
+    native: 'اردو',
+    english: 'Urdu',
+    locale: 'ur-IN',
+    dir: 'rtl',
+    region: 'indian',
+    fontFamily: 'Noto+Nastaliq+Urdu:wght@400;500;600',
   },
   {
     code: 'de',
@@ -228,6 +220,7 @@ export const AVAILABLE_LANGS: readonly LangInfo[] = [
 export const ALL_LANGS: readonly LangInfo[] = [
   ...BUILTIN_LANGS,
   ...AVAILABLE_LANGS,
+  ...HIDDEN_LANGS,
 ];
 
 const BY_CODE = new Map<string, LangInfo>(ALL_LANGS.map((l) => [l.code, l]));
@@ -280,7 +273,7 @@ export function suggestedDownloadableLang(
   for (const tag of list) {
     const code = normalizeLangCode(tag);
     const info = BY_CODE.get(code);
-    if (info && !info.builtIn) return info;
+    if (info && AVAILABLE_LANGS.includes(info)) return info;
   }
   return null;
 }

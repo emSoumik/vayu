@@ -13,7 +13,6 @@ functions/api/reverse.ts        GET  /api/reverse        popular area name for a
 functions/api/stations.ts       GET  /api/stations       nearest fresh CPCB station
 functions/api/config.ts         GET  /api/config         public settings: map, routes, stations
 functions/api/geo.ts            GET  /api/geo            approximate city from the Cloudflare edge
-functions/api/translate.ts      POST /api/translate      interface text for extra languages
 functions/api/admin/            /api/admin/*             the owner's controls, signed in only
 functions/api/_middleware.ts    guards every /api route
 functions/api/[[path]].ts       404 for any other /api path
@@ -38,7 +37,7 @@ The Functions import pure code from `src/app/lib`, so sampling and scoring run i
 | Body over 16 KB                                                         | `413`    |
 | Too many requests from one network in a minute                          | `429`    |
 
-The budgets are per network and server instance: 20 a minute for `/api/routes`, 40 for `/api/translate`, 120 for others, 10 for admin sign-in and 60 for other admin calls. Open house raises them ten times, except for admin.
+The budgets are per network and server instance: 20 a minute for `/api/routes`, 120 for others, 10 for admin sign-in and 60 for other admin calls. Open house raises them ten times, except for admin.
 
 ## How a route is produced
 
@@ -198,12 +197,11 @@ The app shows the name instead of coordinates for "My location", pinned points a
 
 ## Other endpoints
 
-| Endpoint              | Answer                                                                                                                                                                                                                         | Cache                                         |
-| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------- |
-| `GET /api/stations`   | `{ station }`, `null` when there is nothing honest to show. The point is rounded to 2 decimals. `400` on bad input.                                                                                                            | 15 min, or 5 min for null                     |
-| `GET /api/config`     | Routes on or off, station settings, map provider and the public CARTO key                                                                                                                                                      | 60 s                                          |
-| `GET /api/geo`        | Approximate city, country, timezone and position from the Cloudflare edge, or `null`                                                                                                                                           | Private, 1 hour                               |
-| `POST /api/translate` | Up to 40 strings of up to 320 characters. Only Vayu's own interface text is translated, anything else comes back unchanged. Uses Workers AI, else LibreTranslate, else MyMemory. `429` on a translation quota, `503` otherwise | In memory, then 30 days per batch at the edge |
+| Endpoint            | Answer                                                                                                              | Cache                     |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------ | :------------------------ |
+| `GET /api/stations` | `{ station }`, `null` when there is nothing honest to show. The point is rounded to 2 decimals. `400` on bad input. | 15 min, or 5 min for null |
+| `GET /api/config`   | Routes on or off, station settings, map provider and the public CARTO key                                           | 60 s                      |
+| `GET /api/geo`      | Approximate city, country, timezone and position from the Cloudflare edge, or `null`                                | Private, 1 hour           |
 
 The station list is one shared copy in D1, refreshed about every 30 minutes.
 

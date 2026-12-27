@@ -99,7 +99,6 @@ export const Z = {
   tray: 60,
   search: 70,
   toast: 80,
-  syncPill: 82,
 } as const;
 /** The 6-band AQI strip (AqiScale). */
 export const AQI_STRIP = [

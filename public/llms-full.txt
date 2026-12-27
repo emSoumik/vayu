@@ -23,8 +23,7 @@ Vayu supports **walking** (`walk`) and **cycling** (`cycle`) routes only:
 
 ### Which languages are supported?
 - **Built-in (2)**: English (`en`, default) and Hindi (`hi`).
-- **Instant pre-built core packs (9)**: Tamil (`ta`), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), Chinese Simplified (`zh`), Japanese (`ja`), Korean (`ko`), Spanish (`es`), and French (`fr`). Core UI strings load in one fetch and detail strings complete in the background.
-- **Additional downloadable packs (10)**: Gujarati (`gu`), Malayalam (`ml`), Punjabi (`pa`), Urdu (`ur`, RTL), German (`de`), Portuguese (`pt`), Arabic (`ar`, RTL), Indonesian (`id`), Vietnamese (`vi`), and Russian (`ru`). Downloaded via Chrome's on-device Translator API when available or `/api/translate` (Cloudflare Workers AI Meta M2M100, optional LibreTranslate, or MyMemory fallback), then cached in browser `localStorage` for offline use.
+- **Downloadable packs (12)**: Tamil (`ta`), Telugu (`te`), Bengali (`bn`), Marathi (`mr`), Gujarati (`gu`), Malayalam (`ml`), Punjabi (`pa`), Chinese Simplified (`zh`), Japanese (`ja`), Korean (`ko`), Spanish (`es`), and French (`fr`). Each is one static file served with the app, saved in browser `localStorage` for offline use. The translations have not yet been checked by native readers.
 
 ### Does Vayu give medical advice?
 No. Air readings, alerts, guidance strips, and route ratings are comparative decision-support context only. They are not diagnostic tools, clinical advice, treatment instructions, emergency alerts, or personal exposure measurements.
@@ -78,7 +77,6 @@ All `/api/*` endpoints are guarded by `functions/api/_middleware.ts` (same-origi
 - `POST /api/routes`: OpenRouteService walking/cycling route fetching, Open-Meteo PM2.5 rating, and corridor environment enrichment.
 - `GET /api/places`: Photon geocoding proxy with intent parsing and proximity ranking.
 - `GET /api/reverse`: Reverse-locality naming proxy via Photon.
-- `POST /api/translate`: Edge translation endpoint for downloadable language packs (isolate LRU cache → Workers AI `@cf/meta/m2m100-1.2b` → optional LibreTranslate → MyMemory fallback).
 - `GET /api/geo`: Approximate city/region/country/timezone from Cloudflare edge headers (no permission prompt).
 
 ## Privacy & terms summary

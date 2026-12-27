@@ -27,7 +27,6 @@ export const YOU_COPY = {
     hi: 'भारतीय भाषाएँ',
   },
   langWorld: { en: 'World languages', hi: 'अन्य भाषाएँ' },
-  langInstant: { en: 'Instant pack', hi: 'तुरंत उपलब्ध' },
   langBuiltIn: { en: 'Built-in', hi: 'पहले से मौजूद' },
   langOfflineReady: {
     en: 'Saved on device',
@@ -50,13 +49,9 @@ export const YOU_COPY = {
     en: 'Saved packs work offline once downloaded.',
     hi: 'डाउनलोड होने के बाद भाषा पैक ऑफ़लाइन भी काम करते हैं।',
   },
-  langBgDetails: {
-    en: 'Downloading details in background ({pct}%)',
-    hi: 'बाक़ी विवरण बैकग्राउंड में डाउनलोड हो रहे हैं ({pct}%)',
-  },
-  langFinishDetails: {
-    en: 'Download remaining details',
-    hi: 'बाक़ी विवरण डाउनलोड करें',
+  langUnchecked: {
+    en: 'Translations are not yet checked by a native reader.',
+    hi: 'इन अनुवादों को अभी मूल भाषा के किसी पाठक ने नहीं जाँचा है।',
   },
   dataTitle: { en: 'Data', hi: 'डेटा' },
   sampleUse: {

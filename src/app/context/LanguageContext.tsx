@@ -4,26 +4,21 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { STORAGE_KEYS, readStorage, writeStorage } from '../lib/storage';
-import { dirFor, isBuiltInLang, langInfo, type Lang } from '../i18n/catalog';
-import type { DownloadOptions, DownloadResult } from '../i18n/downloader';
+import { dirFor, langInfo, type Lang } from '../i18n/catalog';
+import type { DownloadOptions } from '../i18n/downloader';
 import {
   listInstalledPacks,
   removeInstalledPack,
   type InstalledPackMeta,
+  type LanguagePack,
 } from '../i18n/packs';
 import { normalizeLang } from '../i18n/translate';
 
 export type { Lang } from '../i18n/catalog';
-
-export interface BackgroundSyncState {
-  pct: number;
-  error?: string;
-}
 
 interface LanguageContextType {
   lang: Lang;
@@ -34,14 +29,12 @@ interface LanguageContextType {
   downloadLanguage: (
     code: Lang,
     opts?: DownloadOptions,
-  ) => Promise<DownloadResult>;
-  syncLanguageDetails: (code: Lang) => Promise<void>;
+  ) => Promise<LanguagePack>;
   removeLanguage: (code: Lang) => void;
 }
 
 const noopDownload = () =>
   Promise.reject(new Error('LanguageProvider missing'));
-const noopSync = () => Promise.resolve();
 
 const LanguageContext = createContext<LanguageContextType>({
   lang: 'en',
@@ -50,13 +43,8 @@ const LanguageContext = createContext<LanguageContextType>({
   packRevision: 0,
   catalogVersion: '',
   downloadLanguage: noopDownload,
-  syncLanguageDetails: noopSync,
   removeLanguage: () => {},
 });
-
-const EMPTY_SYNC: Readonly<Record<Lang, BackgroundSyncState>> = {};
-const LanguageSyncContext =
-  createContext<Readonly<Record<Lang, BackgroundSyncState>>>(EMPTY_SYNC);
 
 const loadedFonts = new Set<string>();
 
@@ -83,8 +71,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   >(() => listInstalledPacks());
   const [packRevision, setPackRevision] = useState(0);
   const [catalogVersion, setCatalogVersion] = useState('');
-  const [bgSync, setBgSync] = useState<Record<Lang, BackgroundSyncState>>({});
-  const controllers = useRef<Map<string, AbortController>>(new Map());
 
   // Dynamically load sourceCatalog only when a non-built-in pack is installed.
   useEffect(() => {
@@ -101,14 +87,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [installedPacks.length, catalogVersion]);
 
   useEffect(() => {
-    const activeControllers = controllers.current;
-    return () => {
-      for (const ctrl of activeControllers.values()) ctrl.abort();
-      activeControllers.clear();
-    };
-  }, []);
-
-  useEffect(() => {
     writeStorage(STORAGE_KEYS.language, lang);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = lang;
@@ -121,77 +99,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLangState(normalizeLang(l));
   }, []);
 
-  const syncLanguageDetails = useCallback(async (code: Lang): Promise<void> => {
-    const normalized = normalizeLang(code);
-    if (isBuiltInLang(normalized) || controllers.current.has(normalized))
-      return;
-    const ctrl = new AbortController();
-    controllers.current.set(normalized, ctrl);
-    setBgSync((prev) => ({ ...prev, [normalized]: { pct: 5 } }));
-    try {
-      const { downloadLanguageDetails } = await import('../i18n/downloader');
-      if (ctrl.signal.aborted) return;
-      await downloadLanguageDetails(normalized, {
-        signal: ctrl.signal,
-        onProgress: (pct) => {
-          if (ctrl.signal.aborted) return;
-          setBgSync((prev) => ({ ...prev, [normalized]: { pct } }));
-        },
-        onBatch: () => {
-          if (ctrl.signal.aborted) return;
-          setInstalledPacks(listInstalledPacks());
-          setPackRevision((r) => r + 1);
-        },
-      });
-      if (!ctrl.signal.aborted) {
-        setInstalledPacks(listInstalledPacks());
-        setPackRevision((r) => r + 1);
-        setBgSync((prev) => {
-          const next = { ...prev };
-          delete next[normalized];
-          return next;
-        });
-      }
-    } catch (err) {
-      if (!ctrl.signal.aborted) {
-        const msg =
-          err instanceof Error ? err.message : 'Background download paused';
-        setBgSync((prev) => ({
-          ...prev,
-          [normalized]: { pct: 0, error: msg },
-        }));
-      }
-    } finally {
-      if (controllers.current.get(normalized) === ctrl)
-        controllers.current.delete(normalized);
-    }
-  }, []);
-
   const downloadLanguage = useCallback(
-    async (code: Lang, opts?: DownloadOptions): Promise<DownloadResult> => {
+    async (code: Lang, opts?: DownloadOptions): Promise<LanguagePack> => {
       const normalized = normalizeLang(code);
       const { downloadLanguagePack } = await import('../i18n/downloader');
       const result = await downloadLanguagePack(normalized, opts);
       setInstalledPacks(listInstalledPacks());
       setPackRevision((r) => r + 1);
-      if (result.needsDetails) {
-        void syncLanguageDetails(normalized);
-      }
       return result;
     },
-    [syncLanguageDetails],
+    [],
   );
 
   const removeLanguage = useCallback((code: Lang) => {
     const normalized = normalizeLang(code);
-    controllers.current.get(normalized)?.abort();
-    controllers.current.delete(normalized);
-    setBgSync((prev) => {
-      if (!(normalized in prev)) return prev;
-      const next = { ...prev };
-      delete next[normalized];
-      return next;
-    });
     removeInstalledPack(normalized);
     setInstalledPacks(listInstalledPacks());
     setPackRevision((r) => r + 1);
@@ -206,7 +127,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       packRevision,
       catalogVersion,
       downloadLanguage,
-      syncLanguageDetails,
       removeLanguage,
     }),
     [
@@ -216,24 +136,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       packRevision,
       catalogVersion,
       downloadLanguage,
-      syncLanguageDetails,
       removeLanguage,
     ],
   );
 
   return (
     <LanguageContext.Provider value={contextValue}>
-      <LanguageSyncContext.Provider value={bgSync}>
-        {children}
-      </LanguageSyncContext.Provider>
+      {children}
     </LanguageContext.Provider>
   );
 }
 
 export function useLanguage() {
   return useContext(LanguageContext);
-}
-
-export function useLanguageSync() {
-  return useContext(LanguageSyncContext);
 }

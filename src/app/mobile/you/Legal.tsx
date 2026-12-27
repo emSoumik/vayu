@@ -21,7 +21,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Network recipients',
-    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Valhalla, Open-Meteo, Photon (OpenStreetMap), and CARTO or OpenFreeMap for the map. Google serves the fonts. If you add a language, MyMemory translates Vayu’s own interface text. CPCB station readings come through Vayu, so data.gov.in never sees you.',
+    body: 'Live features talk to Cloudflare Pages, OpenRouteService, Valhalla, Open-Meteo, Photon (OpenStreetMap), and CARTO or OpenFreeMap for the map. Google serves the fonts. Languages you add come from Vayu itself. CPCB station readings come through Vayu, so data.gov.in never sees you.',
   },
   {
     heading: 'On our server',

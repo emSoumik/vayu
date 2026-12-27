@@ -15,7 +15,6 @@ Browser (Today, Routes, Trends, You)
           |-- places,
           |   reverse   -> Photon
           |-- stations  -> data.gov.in (CPCB), one shared copy in D1
-          |-- translate -> a translation service
           |-- admin     -> settings, limits and counts in D1
 ```
 
@@ -73,7 +72,7 @@ Text on the sky was measured per theme and AQI band, small text at 4.5:1 and the
 ## Where the code lives
 
 ```text
-functions/api/          Pages Functions: routes, places, reverse, stations, config, geo, translate, admin
+functions/api/          Pages Functions: routes, places, reverse, stations, config, geo, admin
 functions/admin/        serves the private control page
 src/server/             provider calls, caching, limits and route rating
 src/shared/             settings shared by server, app and control page

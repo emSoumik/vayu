@@ -1,11 +1,8 @@
 /**
- * Collects the canonical English string catalog split into two priority tiers:
- *   - coreTexts (~85 strings): navigation, AQI bands, You tab, and key controls
- *     so switching languages feels instant.
- *   - detailTexts (remaining ~620 strings): creative headline variants, pollutant notes, routes,
- *     trends, and sheets that install seamlessly in the background.
+ * Every English text a language pack must translate, gathered from the copy tables.
+ * Headline phrasings come in groups that say the same thing: a pack needs at least one of each group, and Today only picks among those it has.
  */
-import { STRINGS, type StringKey } from './strings';
+import { STRINGS } from './strings';
 import { LEDGER_COPY } from '../mobile/today/sections/ledgerCopy';
 import { COPY as B_COPY } from '../mobile/today/sections/driverCopy';
 import { COPY as C_COPY } from '../mobile/today/sections/guideCopy';
@@ -26,100 +23,23 @@ import { ROUTE_COPY } from '../mobile/routes/copy';
 import { ROUTES_COVERAGE_COPY, SEARCH_COPY } from '../mobile/search/copy';
 import { THEME_COPY } from '../mobile/themes/copy';
 import { YOU_COPY } from '../mobile/you/copy';
+import { STATION_COPY } from '../mobile/today/stationText';
+import { FRESH_COPY } from '../mobile/today/freshCopy';
+import { BEST_FACTS, WEEK_COPY } from '../mobile/trends/copy';
 
 interface SourceCatalog {
   version: string;
-  stringEntries: ReadonlyArray<readonly [StringKey, string]>;
-  coreTexts: readonly string[];
-  detailTexts: readonly string[];
   uniqueTexts: readonly string[];
+  /** Texts every pack must have. */
+  required: readonly string[];
+  /** Interchangeable phrasings: one of each group is enough. */
+  groups: readonly (readonly string[])[];
 }
-
-const CORE_STRING_KEYS: readonly StringKey[] = [
-  'tabToday',
-  'tabRoutes',
-  'tabTrends',
-  'tabYou',
-  'greetMorning',
-  'greetAfternoon',
-  'greetEvening',
-  'greetNight',
-  'aqiGood',
-  'aqiModerate',
-  'aqiSensitive',
-  'aqiUnhealthy',
-  'aqiVeryUnhealthy',
-  'aqiHazardous',
-  'now',
-  'done',
-  'cancel',
-  'refresh',
-  'loading',
-  'setLanguage',
-  'setUnits',
-  'yoPlaces',
-  'locAdd',
-  'locChange',
-  'locRemove',
-  'myLocation',
-  'kindHome',
-  'kindWork',
-  'kindCollege',
-  'back',
-  'trToday',
-  'airNoValue',
-  'hourNoData',
-  'updatedWhen',
-  'provModelled',
-  'provCached',
-  'provOffline',
-  'provDemo',
-];
-
-const CORE_UCOPY_KEYS = ['today', 'days3', 'inAir', 'more'] as const;
-
-const CORE_YOU_KEYS = [
-  'edit',
-  'defaultTag',
-  'langSearch',
-  'langClear',
-  'langNone',
-  'langAdd',
-  'langManage',
-  'langSuggested',
-  'langInstalled',
-  'langIndian',
-  'langWorld',
-  'langInstant',
-  'langBuiltIn',
-  'langOfflineReady',
-  'langDownload',
-  'langUpdate',
-  'langUpdateReady',
-  'langRemove',
-  'langRetry',
-  'langOfflineNote',
-  'langBgDetails',
-  'langFinishDetails',
-  'greetMorning',
-  'greetAfternoon',
-  'greetEvening',
-  'alertsWatch',
-  'dataTitle',
-] as const;
-
-const CORE_LEDGER_KEYS = [
-  'best',
-  'phRange',
-  'phNow',
-  'phTomorrow',
-  'none',
-  'range3d',
-] as const;
 
 type EnRecord = Record<string, { en: string }>;
 
-const EXTRA_TABLES: readonly EnRecord[] = [
+const TABLES: readonly EnRecord[] = [
+  STRINGS,
   LEDGER_COPY,
   B_COPY,
   C_COPY,
@@ -133,18 +53,11 @@ const EXTRA_TABLES: readonly EnRecord[] = [
   SEARCH_COPY,
   THEME_COPY,
   YOU_COPY,
+  STATION_COPY,
+  FRESH_COPY,
+  BEST_FACTS,
+  WEEK_COPY,
 ];
-
-function headlineEnglish(): string[] {
-  return [
-    ...WHEN_NOW,
-    ...Object.values(WHEN_PART).flat(),
-    ...Object.values(WHEN_STATIC),
-    ...Object.values(LEAD_TEMPLATES).flat(),
-    ...Object.values(FOLLOW_TEMPLATES).flat(),
-    ...Object.values(ADVICE_TEMPLATES).flat(),
-  ].map((e) => e.en);
-}
 
 function hashCatalog(texts: readonly string[]): string {
   let h = 0x811c9dc5;
@@ -163,45 +76,44 @@ let cached: SourceCatalog | null = null;
 
 export function getSourceCatalog(): SourceCatalog {
   if (cached) return cached;
-  const coreSet = new Set<string>();
-  const coreTexts: string[] = [];
-  const addCore = (text: string | undefined) => {
-    if (!text || coreSet.has(text)) return;
-    coreSet.add(text);
-    coreTexts.push(text);
-  };
-
-  for (const k of CORE_STRING_KEYS) addCore(STRINGS[k]?.en);
-  for (const k of CORE_UCOPY_KEYS) addCore(UCOPY[k]?.en);
-  for (const k of CORE_YOU_KEYS) addCore((YOU_COPY as EnRecord)[k]?.en);
-  for (const k of CORE_LEDGER_KEYS) addCore(LEDGER_COPY[k]?.en);
-
-  const seen = new Set<string>(coreSet);
-  const detailTexts: string[] = [];
-  const addDetail = (text: string) => {
-    if (!text || seen.has(text)) return;
-    seen.add(text);
-    detailTexts.push(text);
-  };
-
-  const stringEntries = (Object.keys(STRINGS) as StringKey[]).map((key) => {
-    const en = STRINGS[key].en;
-    addDetail(en);
-    return [key, en] as const;
-  });
-
-  for (const table of EXTRA_TABLES) {
-    for (const entry of Object.values(table)) addDetail(entry.en);
-  }
-  for (const text of headlineEnglish()) addDetail(text);
-
-  const uniqueTexts = [...coreTexts, ...detailTexts];
-  cached = {
-    version: hashCatalog(uniqueTexts),
-    stringEntries,
-    coreTexts,
-    detailTexts,
-    uniqueTexts,
-  };
+  const en = (list: readonly { en: string }[]) => list.map((e) => e.en);
+  const required = [
+    ...new Set([
+      ...TABLES.flatMap((table) => en(Object.values(table))),
+      ...en(WHEN_NOW),
+      ...en(Object.values(WHEN_PART).flat()),
+      ...en(Object.values(WHEN_STATIC)),
+    ]),
+  ];
+  const groups = [LEAD_TEMPLATES, FOLLOW_TEMPLATES, ADVICE_TEMPLATES].flatMap(
+    (templates) => Object.values(templates).map((list) => en(list)),
+  );
+  const uniqueTexts = [...new Set([...required, ...groups.flat()])];
+  cached = { version: hashCatalog(uniqueTexts), uniqueTexts, required, groups };
   return cached;
+}
+
+/** What a pack still needs. A headline group with no phrasing at all is reported by its first one. */
+export function missingTexts(
+  entries: Readonly<Record<string, string>>,
+): string[] {
+  const { required, groups } = getSourceCatalog();
+  return [
+    ...required.filter((t) => !entries[t]),
+    ...groups.filter((g) => !g.some((t) => entries[t])).map((g) => g[0]),
+  ];
+}
+
+const placeholders = (text: string) =>
+  (text.match(/\{\w+\}/g) ?? []).sort().join();
+const stars = (text: string) => text.split('*').length;
+
+/** Why a translation can't be used, or null when it is fine. */
+export function packProblem(en: string, translated: string): string | null {
+  if (!translated.trim()) return 'empty translation';
+  if (placeholders(en) !== placeholders(translated))
+    return 'placeholders differ';
+  if (stars(en) !== stars(translated)) return 'emphasis marks differ';
+  if (/[—–!！]/.test(translated)) return 'dash or exclamation mark';
+  return null;
 }

@@ -25,7 +25,7 @@ describe('You > Language', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.includes('/locales/ta.core.json')) {
+        if (url.includes('/locales/ta.json')) {
           return new Response(
             JSON.stringify({
               code: 'ta',

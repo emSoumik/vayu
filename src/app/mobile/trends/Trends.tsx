@@ -15,7 +15,7 @@ import { usePlaces } from '../../context/PlacesContext';
 import { useI18n } from '../../i18n/useI18n';
 import { bandOf } from '../helpers';
 import { SeriesChart } from '../chart';
-import { useCopy, type CopyTable } from '../copy';
+import { useCopy } from '../copy';
 import { srOnly } from '../chrome/srOnly';
 import { Ledger } from '../today/sections/Ledger';
 import { bandOfShare, driverId, ratioOf } from '../today/sections/ledgerMath';
@@ -30,6 +30,7 @@ import {
 } from '../../lib/air/time';
 import { BandFace } from '../chrome/BandFace';
 import { heroKey } from './heroKey';
+import { BEST_FACTS } from './copy';
 import { Week } from './Week';
 import { bestTimeOf } from '../today/sections/bestWindow';
 import { COPY as BEST_COPY } from '../today/sections/guideCopy';
@@ -366,15 +367,6 @@ function Hero({
     </div>
   );
 }
-
-const BEST_FACTS = {
-  avg: { en: 'Average AQI', hi: 'औसत AQI' },
-  length: { en: 'Length', hi: 'अवधि' },
-  hours: { en: '{n} hr', hi: '{n} घंटे' },
-  edge: { en: 'Below the peak', hi: 'उच्चतम से कम' },
-  edgeN: { en: '{n} points', hi: '{n} अंक' },
-  tomorrow: { en: 'Tomorrow', hi: 'कल' },
-} satisfies CopyTable<string>;
 
 /** The cleanest two hours of tomorrow in the place's zone (both hours rated), or null. */
 function tomorrowBest(

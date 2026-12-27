@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { AirSeries } from '../../lib/air/airSeries';
 import { useI18n } from '../../i18n/useI18n';
 import { hourText, weekdayLong, weekdayShort } from '../chart/impl/format';
-import { useCopy, type CopyTable } from '../copy';
+import { useCopy } from '../copy';
+import { WEEK_COPY } from './copy';
 import {
   COLORS,
   EASE,
@@ -26,47 +27,6 @@ import {
   type DayRange,
 } from './weekDays';
 
-const COPY = {
-  ends: {
-    en: '*{best} was your cleanest day.* {worst} was the heaviest.',
-    hi: '*{best} सबसे साफ़ दिन रहा।* {worst} सबसे भारी।',
-  },
-  steady: {
-    en: '*A steady week,* with little between the days.',
-    hi: '*पूरे हफ़्ते हवा एक जैसी रही,* दिनों में ज़्यादा फ़र्क नहीं।',
-  },
-  day: {
-    en: '*{day} averaged {avg}.* Heaviest at {highAt}, lightest at {lowAt}.',
-    hi: '*{day} का औसत {avg} रहा।* {highAt} पर सबसे भारी, {lowAt} पर सबसे हल्की।',
-  },
-  flat: {
-    en: '*{day} averaged {avg},* steady all day.',
-    hi: '*{day} का औसत {avg} रहा,* दिन भर एक जैसा।',
-  },
-  open: {
-    en: '*Today averages {avg} so far.* From {low} to {high} with the hours ahead.',
-    hi: '*आज अब तक का औसत {avg} है।* आने वाले घंटे मिलाकर {low} से {high}।',
-  },
-  ahead: {
-    en: '*Today looks set to run from {low} to {high}.*',
-    hi: '*आज {low} से {high} तक रहने का अनुमान है।*',
-  },
-  today: { en: 'Today', hi: 'आज' },
-  group: {
-    en: 'AQI for each of the last 7 days',
-    hi: 'पिछले 7 दिनों का AQI',
-  },
-  dayAria: {
-    en: '{day}: average {avg}, lowest {low}, highest {high}',
-    hi: '{day}: औसत {avg}, सबसे कम {low}, सबसे ज़्यादा {high}',
-  },
-  key: {
-    en: 'Average below, marked by the gap.',
-    hi: 'नीचे औसत है, पिल में खाली जगह पर।',
-  },
-  later: { en: 'Outline is forecast.', hi: 'रेखा पूर्वानुमान है।' },
-} satisfies CopyTable<string>;
-
 /** From the top of the highest pill to the foot of the lowest. */
 const PLOT_H = 236;
 const PILL_W = 28;
@@ -82,7 +42,7 @@ const FADE = 'opacity 260ms cubic-bezier(0.23,1,0.32,1)';
 
 export function Week({ series, now }: { series: AirSeries; now: number }) {
   const { lang } = useI18n();
-  const t = useCopy(COPY);
+  const t = useCopy(WEEK_COPY);
   const tz = series.timeZone;
   const [picked, setPicked] = useState<string | null>(null);
   const days = useMemo(

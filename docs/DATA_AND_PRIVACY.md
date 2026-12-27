@@ -59,20 +59,19 @@ the browser asks Photon directly. `vayu.lastFix` and `vayu.placePicks` start wit
 The following recipients can receive request data when the related feature is
 used:
 
-| Recipient                              | Purpose                                                                               | Data relevant to the request                                                                                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare Pages                       | Serves the app and runs same-origin API adapters.                                     | Standard web-request metadata, route endpoints, mode, alternatives, place search queries, coordinates for place names and stations, and interface text to translate. |
-| OpenRouteService                       | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.                                                                               |
-| Valhalla (FOSSGIS)                     | Supplies backup and extra routes.                                                     | Origin, destination, any park waypoint and travel profile, sent server-to-server.                                                                                    |
-| Open-Meteo                             | Supplies modelled PM2.5 point context, route sample context, and city search.         | Requested coordinates and air-quality query parameters, and the typed place name for city search.                                                                    |
-| Photon (komoot)                        | Supplies place search and area names.                                                 | The search text and rounded ranking point, or the point to name. Sent by the server, or by the browser if the server can't be reached for naming.                    |
-| CARTO or OpenFreeMap                   | Serves the basemap styles and tiles.                                                  | Standard style and tile requests based on the viewed map area.                                                                                                       |
-| OpenFreeMap                            | Supplies map tiles that the server reads to rate routes.                              | Tile requests for the area of the trip, sent server-to-server.                                                                                                       |
-| data.gov.in                            | Supplies one list of CPCB station readings for everyone.                              | Nothing about the visitor.                                                                                                                                           |
-| Google Fonts                           | Serves the app's fonts and the fonts some languages need.                             | Standard web requests from your browser, including the font asked for.                                                                                               |
-| Workers AI, LibreTranslate or MyMemory | Translates the interface for extra languages.                                         | The app's own interface text and the target language, sent server-to-server.                                                                                         |
+| Recipient            | Purpose                                                                               | Data relevant to the request                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare Pages     | Serves the app and runs same-origin API adapters.                                     | Standard web-request metadata, route endpoints, mode, alternatives, place search queries, and coordinates for place names and stations.           |
+| OpenRouteService     | Supplies road route geometry, distance, and duration through the server-side adapter. | Origin, destination, travel profile, and requested alternatives sent server-to-server.                                                            |
+| Valhalla (FOSSGIS)   | Supplies backup and extra routes.                                                     | Origin, destination, any park waypoint and travel profile, sent server-to-server.                                                                 |
+| Open-Meteo           | Supplies modelled PM2.5 point context, route sample context, and city search.         | Requested coordinates and air-quality query parameters, and the typed place name for city search.                                                 |
+| Photon (komoot)      | Supplies place search and area names.                                                 | The search text and rounded ranking point, or the point to name. Sent by the server, or by the browser if the server can't be reached for naming. |
+| CARTO or OpenFreeMap | Serves the basemap styles and tiles.                                                  | Standard style and tile requests based on the viewed map area.                                                                                    |
+| OpenFreeMap          | Supplies map tiles that the server reads to rate routes.                              | Tile requests for the area of the trip, sent server-to-server.                                                                                    |
+| data.gov.in          | Supplies one list of CPCB station readings for everyone.                              | Nothing about the visitor.                                                                                                                        |
+| Google Fonts         | Serves the app's fonts and the fonts some languages need.                             | Standard web requests from your browser, including the font asked for.                                                                            |
 
-A browser with a built-in translator may translate on the device instead.
+Languages you add are files served with the app. No translation service is used.
 
 These providers have their own terms, privacy practices, logging, rate limits,
 availability, and retention rules. Read their current policies before a
@@ -92,7 +91,7 @@ Vayu has a small Cloudflare D1 database for its live controls. It holds:
 - one shared copy of CPCB's station list.
 
 Cloudflare's cache also holds finished routes, air estimates and place search
-answers for up to a day, and translated interface text for a month, all under
+answers for up to a day, all under
 hashed keys. It holds area names for up to a day under the requested
 coordinates. Nothing in either place is linked to a person.
 

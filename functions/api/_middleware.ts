@@ -19,7 +19,6 @@ const WINDOW_MS = 60_000;
 /** Requests per IP per minute, per edge isolate. Generous for a person, tight for a script. */
 const BUDGET: Record<string, number> = {
   '/api/routes': 20,
-  '/api/translate': 40,
   // The admin panel: sign-in is strict, the rest is for one person.
   '/api/admin/login': 10,
   admin: 60,

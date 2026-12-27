@@ -1,14 +1,10 @@
 import { useCallback, useMemo } from 'react';
-import {
-  useLanguage,
-  useLanguageSync,
-  type BackgroundSyncState,
-} from '../context/LanguageContext';
+import { useLanguage } from '../context/LanguageContext';
 import { BUILTIN_LANGS, langInfo, type LangInfo } from './catalog';
 import { translate, type Vars } from './translate';
 import type { Lang, StringKey } from './strings';
-import type { InstalledPackMeta } from './packs';
-import type { DownloadOptions, DownloadResult } from './downloader';
+import type { InstalledPackMeta, LanguagePack } from './packs';
+import type { DownloadOptions } from './downloader';
 
 export {
   ALL_LANGS,
@@ -18,8 +14,7 @@ export {
   translate,
   normalizeLang,
 } from './translate';
-export { useLanguageSync };
-export type { BackgroundSyncState, Lang, LangInfo, StringKey };
+export type { Lang, LangInfo, StringKey };
 
 export function useI18n(): {
   lang: Lang;
@@ -33,8 +28,7 @@ export function useI18n(): {
   downloadLanguage: (
     code: Lang,
     opts?: DownloadOptions,
-  ) => Promise<DownloadResult>;
-  syncLanguageDetails: (code: Lang) => Promise<void>;
+  ) => Promise<LanguagePack>;
   removeLanguage: (code: Lang) => void;
 } {
   const {
@@ -44,13 +38,12 @@ export function useI18n(): {
     packRevision,
     catalogVersion,
     downloadLanguage,
-    syncLanguageDetails,
     removeLanguage,
   } = useLanguage();
 
   const s = useCallback(
     (key: StringKey, vars?: Vars) => translate(lang, key, vars),
-    // packRevision ensures UI refreshes immediately when a pack or background batch lands.
+    // packRevision ensures UI refreshes immediately when a pack lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lang, packRevision],
   );
@@ -74,7 +67,6 @@ export function useI18n(): {
     packRevision,
     catalogVersion,
     downloadLanguage,
-    syncLanguageDetails,
     removeLanguage,
   };
 }
