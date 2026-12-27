@@ -23,10 +23,21 @@ const feature = (duration: number, distance: number, offset = 0) => ({
   properties: { summary: { duration, distance } },
 });
 
-/** Moves fake time in small steps: the handler awaits real crypto, which a single big jump would skip past. */
-async function advance(ms: number) {
-  for (let done = 0; done < ms; done += 250)
+/** Kept from before the fake timers: lets real work, such as hashing the visitor's key, finish. */
+const realTimeout = globalThis.setTimeout;
+
+/** Moves fake time on until the handler answers. A fixed jump can run out before a slow machine has even started the handler's timeouts. */
+async function answerOf<T>(pending: Promise<T>): Promise<T> {
+  let settled = false;
+  const mark = () => {
+    settled = true;
+  };
+  pending.then(mark, mark);
+  while (!settled) {
+    await new Promise((resolve) => realTimeout(resolve, 1));
     await vi.advanceTimersByTimeAsync(250);
+  }
+  return pending;
 }
 
 afterEach(() => {
@@ -236,8 +247,7 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    await advance(20_000);
-    const response = await pending;
+    const response = await answerOf(pending);
     const body = (await response.json()) as {
       routes: Array<{
         pollution: { pm25: number | null; sourceMix: string };
@@ -324,8 +334,7 @@ describe('routes Pages Function', () => {
       request: routeRequest(validBody),
       env: { OPENROUTESERVICE_API_KEY: 'secret' },
     });
-    await advance(12_000 + 20_000);
-    const response = await pending;
+    const response = await answerOf(pending);
     expect(response.status).toBe(503);
   });
 
