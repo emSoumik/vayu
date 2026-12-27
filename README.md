@@ -170,7 +170,8 @@ src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/lib/       Air, route and place logic, shared by app and server
 src/app/i18n/      Languages
 design/            Scripts that make the icon, cover, README and install pictures
-tests/e2e/         Browser tests
+docs/              Guides for working on Vayu
+tests/             Browser tests and test settings
 ```
 
 </details>
@@ -193,14 +194,15 @@ npx wrangler d1 migrations apply vayu-control --remote
 
 ### Read more
 
-- [Architecture](ARCHITECTURE.md)
+- [Working on Vayu](docs/DEVELOPMENT.md): where things live, the rules, and how to check a change
+- [Architecture](docs/ARCHITECTURE.md)
 - [Backend guide and API contracts](docs/BACKEND.md)
-- [Data sources](DATA_SOURCES.md)
-- [Data and privacy](DATA_AND_PRIVACY.md)
-- [Credits](ATTRIBUTIONS.md)
+- [Data sources](docs/DATA_SOURCES.md)
+- [Data and privacy](docs/DATA_AND_PRIVACY.md)
+- [Credits](docs/ATTRIBUTIONS.md)
 
 ## Licence
 
-Vayu's code is open source under the [MIT licence](LICENSE). The data and maps keep [their own terms](ATTRIBUTIONS.md). Open-Meteo's free plan, for one, doesn't allow ads or subscriptions.
+Vayu's code is open source under the [MIT licence](LICENSE). The data and maps keep [their own terms](docs/ATTRIBUTIONS.md). Open-Meteo's free plan, for one, doesn't allow ads or subscriptions.
 
 Built by [Soumik](https://soumik.design) with open data from Open-Meteo, CPCB, OpenRouteService and OpenStreetMap contributors.

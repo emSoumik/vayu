@@ -205,7 +205,7 @@ invents samples.
 | `vayu.placePicks`       | Routes search picks (max 60) for ranking |
 | `vayu.lastFix`          | Last GPS fix, 2 decimals, with time      |
 
-No key contains credentials. See [DATA_AND_PRIVACY.md](../DATA_AND_PRIVACY.md).
+No key contains credentials. See [DATA_AND_PRIVACY.md](DATA_AND_PRIVACY.md).
 
 ## Secrets and deployment
 
@@ -224,9 +224,9 @@ The database is bound as `DB` in `wrangler.toml`. Create its tables once:
 npx wrangler d1 migrations apply vayu-control --remote
 ```
 
-- **Local, frontend only:** `npm run dev` (Functions are not emulated).
+- **Local, frontend only:** `npm run dev:web` (no `/api`, so the app falls back to modelled data).
 - **Local, full stack:** copy `.dev.vars.example` to `.dev.vars`, then
-  `npm run dev:api` (Wrangler serves Functions on `:8788` and proxies Vite).
+  `npm run dev` (Vite on `:5173`, passing `/api` to the Functions on `:8788`).
 - **Production:** connect the repo to Cloudflare Pages (build `npm run verify`,
   output `dist`, Node 24), add the secrets and create the database tables.
 

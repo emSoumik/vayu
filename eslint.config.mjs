@@ -11,6 +11,7 @@ export default [
     ignores: [
       'dist/**',
       '.wrangler/**',
+      '.claude/**',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',

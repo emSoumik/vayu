@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  testDir: './e2e',
+  outputDir: '../test-results',
   fullyParallel: true,
   use: {
     baseURL: 'http://127.0.0.1:4173',
@@ -13,6 +14,7 @@ export default defineConfig({
   // demo data, which the smoke tests rely on).
   retries: process.env.CI ? 1 : 0,
   webServer: {
+    cwd: '..',
     command:
       'npx vite build --logLevel warn && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',

@@ -1,6 +1,6 @@
 # Credits and licences
 
-Vayu's own code is under the [MIT licence](LICENSE). The data, maps and
+Vayu's own code is under the [MIT licence](../LICENSE). The data, maps and
 libraries it uses belong to other people and keep their own terms. If you run
 your own copy, those terms apply to you too. None of these providers endorse
 Vayu.
