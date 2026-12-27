@@ -1,25 +1,25 @@
 # Working on Vayu
 
-Read this before you change anything. It covers where things live, the rules the code can't tell you, and how to check your work. It's written for people and coding agents alike.
+This guide is for people who change Vayu. It covers where things live, the rules the code can't tell you, and how to check and ship your work.
 
-For setup, commands and development links, see [Run it yourself](../README.md#run-it-yourself).
+To install and run it, see [Run it yourself](../README.md#run-it-yourself). Coding agents start with the [agent guide](AGENT_GUIDE.md), which has the install steps and fixes for common failures. For look, motion and words, read [Designing Vayu](DESIGN.md).
 
 ## Where to look
 
-| You want to change                           | Start in                                                |
-| :------------------------------------------- | :------------------------------------------------------ |
-| A tab                                        | `src/app/mobile/today`, `routes`, `trends` or `you`     |
-| The first run                                | `src/app/mobile/onboarding`                             |
-| The sky, dock, sheets and other shared parts | `src/app/mobile/chrome`                                 |
-| Colours, easing and press styles             | `src/app/mobile/theme.ts`                               |
-| What a screen loads                          | `src/app/hooks`                                         |
-| Air, place and route logic                   | `src/app/lib`                                           |
-| Words shared between screens, and languages  | `src/app/i18n`                                          |
-| An `/api` endpoint                           | `functions/api`, with its logic in `src/server`         |
-| The control page and its settings            | `functions/admin`, `src/admin`, `src/shared/control.ts` |
-| README, cover, icon or install pictures      | `design`                                                |
+| You want to change                           | Start in                                                                                             |
+| :------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| A tab                                        | `src/app/mobile/today`, `routes`, `trends` or `you`                                                  |
+| The first run                                | `src/app/mobile/onboarding`                                                                          |
+| The sky, dock, sheets and other shared parts | `src/app/mobile/chrome`                                                                              |
+| Colours, easing and press styles             | `src/app/mobile/theme.ts`                                                                            |
+| What a screen loads                          | `src/app/hooks`                                                                                      |
+| Air, place and route logic                   | `src/app/lib`                                                                                        |
+| Words shared between screens, and languages  | `src/app/i18n`                                                                                       |
+| An `/api` endpoint                           | `functions/api`, with its logic in `src/server`                                                      |
+| The control page and its settings            | `functions/admin`, `src/admin`, `functions/api/admin`, `src/server/control`, `src/shared/control.ts` |
+| README, cover, icon or install pictures      | `design`                                                                                             |
 
-[Architecture](ARCHITECTURE.md) explains how these fit together. [The backend guide](BACKEND.md) has the API contracts and the route scoring.
+[How Vayu works](ARCHITECTURE.md) explains how these fit together. [The backend guide](BACKEND.md) has the API contracts and the route scoring.
 
 ## Data rules
 
@@ -34,17 +34,21 @@ People decide whether to go outside based on what Vayu says, so these come first
 ## Code rules
 
 - **Screens call hooks, and hooks call the clients in `src/app/lib`.** A screen never calls a provider itself.
-- **Vayu must work without its database.** If the database fails, visitors still get the app, but a provider's budget must refuse new calls so it can't overspend.
-- **Secrets stay on the server.** Keep them in `.dev.vars`, never commit them, and never start a name with `VITE_`, which would publish it.
+- **Vayu must work without its database.** If the database fails, visitors still get the app, but a provider's budget refuses new calls.
+- **Control settings, limits and counters live in D1 (`DB`).** Their shapes and defaults are in `src/shared/control.ts`.
+- **Secrets stay on the server.** Keep them in `.dev.vars`, never print or commit them, and never start a name with `VITE_`, which would publish it.
 - **The control page's address is private.** Never write the real one in code, docs or `public/`.
 - **Keep `compatibility_date` in `wrangler.toml` at or below what the installed Wrangler supports.** Otherwise the local Functions won't start.
+- **There is one version of the app.** Don't put version numbers in names, storage keys or copy.
 
 ## Interface rules
 
-- **Keep it calm.** Soft colour, no glows or orbs, and no visible edge in a gradient. The sky takes the colour of the air.
-- **Text on the sky must be readable in every AQI band and theme.** `src/app/mobile/chrome/skyPalette.ts` picks the ink.
-- **All visible text needs English and Hindi.** Use `useCopy` with a copy table beside the screen, or `src/app/i18n/strings.ts` for shared words.
-- **Test dragging with real touch events.** Pointer capture bugs don't show up with a mouse.
+[Designing Vayu](DESIGN.md) has the reasons. Before you change a screen:
+
+- Use the tokens in `src/app/mobile/theme.ts` for easing, press and colour.
+- Show all visible text in English and Hindi, with `useCopy` and a copy table beside the screen, or `src/app/i18n/strings.ts` for shared words.
+- Keep text on the sky readable in every AQI band and theme.
+- Test dragging with real touch events.
 
 ## Check your work
 
@@ -54,13 +58,64 @@ npm run format:check
 npm run test:e2e
 ```
 
-`verify` runs the type check, lint, unit tests and build. It doesn't check formatting, so run `format:check` too. GitHub runs all of these on every pull request.
+`verify` runs the type check, lint, unit tests and build. It doesn't check formatting, so run `format:check` too. GitHub CI runs formatting, types, lint, unit tests, the build and the browser tests (Chromium) on every pull request.
 
 - **Unit tests** sit beside the file they test, as `name.test.ts`. The settings are in `tests/vitest.config.ts`.
 - **Browser tests** are in `tests/e2e`. They run the production build without `/api`, so they see demo data.
 
-For a visual change, look at it on a phone-sized screen and a desktop one, in English and Hindi. Use `?aqi=` to see other air levels.
+For a visual change, look at it on a phone screen and a desktop one, in English and Hindi. Use `?aqi=` to see other air levels.
 
 ## Releasing
 
-Pushing to `main` updates the live site: Cloudflare Pages runs `npm run verify` and publishes the build if it passes. GitHub's checks run separately and don't hold it back, so wait for them on the pull request before you merge.
+Pushing to `main` updates the live site: Cloudflare Pages runs `npm run verify` and publishes the build if it passes. GitHub's checks run separately and don't hold it back, so wait for them before you merge.
+
+## Write a pull request
+
+1. Title it with what changed for a person. Lead with one or two useful sentences.
+2. Put the Cloudflare preview link right under the lead, and refresh it after each push. Find it with `npx wrangler pages deployment list --project-name vayu --json`. If the build failed, say so.
+3. Add one overview picture of all changed screens, before above after.
+4. Give each change a heading, up to three sentences and its own before and after picture.
+5. Explain technical parts in GitHub Markdown, with tables of at most three columns and one line per file.
+6. End with "How it works", a try-it link and the checks.
+
+Rules for pictures:
+
+- "Before" is the app as it was live and "after" is the finished app, with the same recorded API data, city and size.
+- Mark quietly: fade unchanged parts lightly (about 72%), with one thin line in the margin. No boxes, red or green. A new screen stays in full colour.
+- Keep phones the same size (about 150 px, pairs 720 px) and make light and dark versions with `<picture>`.
+- For motion, embed a small 16:9 animated WebP that links to the mp4.
+- `gh` can't upload images. Push them to an orphan `pr-assets` branch with `[CF-Pages-Skip]` in the commit message, and link `https://github.com/OWNER/REPO/blob/pr-assets/PATH?raw=true`.
+- In stacked pull requests, the last one tours the whole release.
+
+The README links only the live app, never a preview.
+
+## Regenerate the pictures
+
+The scripts need `npm ci`. All but `diagrams.mjs` and the icon also need a running app (`npm run dev:web`) and `npx playwright install chromium`. They load live data from the production `/api`. Set `VAYU_URL` if the app isn't on port 5173.
+
+| Command                           | Writes                                                                    |
+| :-------------------------------- | :------------------------------------------------------------------------ |
+| `node design/readme/build.mjs`    | `docs/images/skies.webp` and `screens.webp`                               |
+| `node design/readme/diagrams.mjs` | `docs/images/flow-*.svg` and `rating-*.svg`                               |
+| `node design/cover/build.mjs`     | `public/cover.png`                                                        |
+| `node design/install/build.mjs`   | `public/screenshots/*.webp`                                               |
+| `node design/icon/build.mjs`      | `design/icon/vayu-icon-1024.png`, `public/icons` and `public/favicon.ico` |
+
+No script in `design` makes `docs/images/tour.webp`.
+
+## Older work
+
+Nothing here is current. Read it for history, and don't design from it.
+
+- **The watch app** was removed in commit `ce1392e`. Read it from the parent commit.
+- **Old design notes and Figma exports** were removed in commit `eefb017`. Read them from `62bd1b4`.
+
+```bash
+git ls-tree -r --name-only 'ce1392e^' src/app/watch
+git show 'ce1392e^:src/app/watch/WatchApp.tsx'
+git show 62bd1b4:docs/design/design-system-guide.md
+git show 62bd1b4:docs/design/health-tool-redesign.md
+git show 62bd1b4:design/figma-source/vayu-mobile-figma-make.zip > vayu-mobile-figma-make.zip
+```
+
+To bring a folder back into your tree, use `git checkout 'ce1392e^' -- src/app/watch`. It writes and stages the files. A shallow clone needs its full history first (`git fetch --unshallow`).

@@ -1,7 +1,8 @@
 # Data sources and provenance
 
-Vayu treats origin and freshness as part of every value. This page defines the
-terms used in the app and each source's limits. It does not certify real-time
+This page is for anyone who needs to know where Vayu's numbers come from. Vayu
+treats origin and freshness as part of every value. The page defines the terms
+used in the app and each source's limits. It does not certify real-time
 availability, completeness, data quality, routing suitability, or health safety.
 
 ## Evidence taxonomy
@@ -12,37 +13,39 @@ it can pass a model estimate off as a measurement.
 | State           | Meaning                                                                          | Must not imply                                                    |
 | --------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | **Station**     | A CPCB station's 24-hour average, with its name, distance and time.              | A reading for this street or this minute.                         |
-| **Modeled**     | Open-Meteo grid-point estimate for a coordinate.                                 | A physical station, instrument observation, or named monitor.     |
-| **Cached**      | A prior modeled result from browser or HTTP cache.                               | A newly obtained model result.                                    |
+| **Modelled**    | Open-Meteo grid-point estimate for a coordinate.                                 | A physical station, instrument observation, or named monitor.     |
+| **Cached**      | A prior modelled result from browser or HTTP cache.                              | A newly obtained model result.                                    |
 | **Demo**        | Intentionally static product fixture.                                            | Provider data, an environmental reading, or a health measurement. |
 | **Unavailable** | Configuration, authorization, network, parsing, rate-limit, or upstream failure. | A zero value or clean air.                                        |
 
 Cached data keeps its original lineage. Use the supplied model and
-retrieval timestamps to establish age; transport caching does not make an old
+retrieval timestamps to establish age. Transport caching does not make an old
 estimate new.
 
-## Modeled point and route context
+## Modelled point and route context
 
 [Open-Meteo's Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
-provides modeled atmospheric PM2.5 for requested coordinates. Vayu uses it for
+provides modelled atmospheric PM2.5 for requested coordinates. Vayu uses it for
 every forecast, every route sample, and any place without a fresh station nearby.
 It is never a monitor, sensor, station, or official observation.
 
-A route rating is modeled or unrated. Vayu samples ORS
-road geometry at up to 12 equal-distance points and assigns each point an equal
-share of the aggregate ORS duration. The resulting PM2.5 average approximates
-constant speed; it does not use measured or provider-supplied segment travel
-times. Vayu discloses modeled and unrated counts and timestamps. This
+A route rating is modelled or unrated. Vayu samples road geometry at up to 12
+equal-distance points. The two end points carry half the weight of the others.
+The resulting PM2.5 average approximates constant speed. It does not use
+measured or provider-supplied segment travel times. A bounded street factor
+(from 0.78 to 1.28), based on roads, parks, water, surface and climbs, adjusts
+the number that picks the cleanest route. Vayu discloses modelled and unrated counts and timestamps. This
 is a comparative indicator, not a street-level measurement, exposure estimate,
 or health recommendation.
 
 The route response can also carry an optional versioned `mapData` overlay.
 Version 1 keeps immutable evidence at each sample, source identifiers
 and timestamps, weighted coverage, uncertainty, expiry, and contiguous road
-segments cut only from the ORS polyline. Segment colors compare sections of the
-selected route: green is its lowest estimated band, orange its higher band,
-purple its middle band, and slate means insufficient data. They are interpolated
-route estimates, not street-level observations. `algorithmVersion` prevents a
+segments cut only from the returned route polyline. The map colours
+each segment by its estimated PM2.5: green up to 30 µg/m³, yellow up to 60,
+orange up to 90, red above that, and slate for insufficient data. The colours
+show interpolated route estimates, not street-level observations.
+`algorithmVersion` prevents a
 later scoring change from silently changing the meaning of stored results.
 
 ## Station readings in India
@@ -65,10 +68,11 @@ nearest station when it is close enough and its reading is under three hours old
 
 [OpenRouteService](https://openrouteservice.org/) supplies route geometry,
 distance, and duration through Vayu's same-origin `POST /api/routes` adapter.
-The returned GeoJSON lines are ORS road geometry, not generated fixture lines or
+The returned GeoJSON lines are provider road geometry, not generated fixture lines or
 turn-by-turn instructions. ORS availability, coverage, restrictions, and timing
-remain provider-dependent. When ORS fails or its daily budget is used up,
-Valhalla, on a public server hosted by FOSSGIS, supplies the routes instead.
+remain provider-dependent. Valhalla, on a public server hosted by FOSSGIS, can
+add routes beside the ORS ones. When ORS fails or its budget is used up,
+Valhalla supplies the routes instead.
 
 The interactive map uses the vendored
 [MapCN](https://mapcn.dev/) registry component with

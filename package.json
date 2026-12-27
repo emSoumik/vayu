@@ -60,7 +60,7 @@
   },
   "description": "Vayu · Clear AQI readings, hours ahead. Air-aware forecast and route PWA.",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "license": "MIT",
   "prettier": {

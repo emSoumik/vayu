@@ -113,7 +113,27 @@ Vayu runs on free plans, and those have limits. This is how it copes with a crow
 
 ### Run it yourself
 
-You need Node.js 24.
+#### With a coding agent
+
+Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
+
+```text
+Set up Vayu on this computer.
+
+1. Clone https://github.com/emSoumik/vayu.git and open the folder. Skip this if you're already in it.
+2. Read docs/AGENT_GUIDE.md and follow its install steps in order.
+3. Use Node.js 24 or newer.
+4. Ask me if I have an OpenRouteService key for steadier routes. If not, carry on without it.
+   Never print a key or commit it.
+5. Run the checks in the guide, then start the app.
+6. Tell me the address to open, what works, and what you couldn't check.
+```
+
+The [agent guide](docs/AGENT_GUIDE.md) also has the project's rules, so your agent can go on to change the code.
+
+#### By hand
+
+You need Node.js 24 or newer.
 
 ```bash
 git clone https://github.com/emSoumik/vayu.git
@@ -122,12 +142,13 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Today and Trends work without any keys. Routes need one free key:
+Open http://localhost:5173. You don't need any keys to start. Without one, Routes relies on a small public server run by volunteers. For steadier routes, add a free key:
 
 1. Get a key from [OpenRouteService](https://openrouteservice.org/dev/#/signup).
 2. Run `cp .dev.vars.example .dev.vars`.
 3. Paste the key into `.dev.vars`.
-4. Restart `npm run dev`.
+4. Run `npx wrangler d1 migrations apply vayu-control --local`. It creates the local database that counts requests, and the key isn't used without it.
+5. Restart `npm run dev`.
 
 Two more settings are optional, and `.dev.vars.example` explains both: a free data.gov.in key for station readings, and a password and private address for the control page. Please use your own keys, not someone else's.
 
@@ -194,7 +215,9 @@ npx wrangler d1 migrations apply vayu-control --remote
 
 ### Read more
 
+- [Agent guide](docs/AGENT_GUIDE.md): setup and handoff for coding agents
 - [Working on Vayu](docs/DEVELOPMENT.md): where things live, the rules, and how to check a change
+- [Design guide](docs/DESIGN.md): how Vayu should look, move and sound, and why
 - [Architecture](docs/ARCHITECTURE.md)
 - [Backend guide and API contracts](docs/BACKEND.md)
 - [Data sources](docs/DATA_SOURCES.md)
