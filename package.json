@@ -13,9 +13,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "test": "vitest",
-    "test:run": "vitest run",
-    "test:e2e": "playwright test",
+    "test": "vitest --config tests/vitest.config.ts",
+    "test:run": "vitest run --config tests/vitest.config.ts",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
     "dev:api": "sh -c 'wrangler pages dev --port 8788 & WR=$!; trap \"kill $WR\" EXIT INT TERM; vite --port 5199 --strictPort'",
     "verify": "npm run typecheck && npm run lint && npm run test:run && npm run build"
   },
@@ -60,7 +60,12 @@
   },
   "description": "Vayu · Clear AQI readings, hours ahead. Air-aware forecast and route PWA.",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "prettier": {
+    "singleQuote": true,
+    "semi": true,
+    "trailingComma": "all"
+  }
 }

@@ -38,6 +38,10 @@ pnpm-debug.log*
 .claude/
 
 # Local notes for AI sessions and old design directions (kept on disk only)
-/CLAUDE.md
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.mcp.json
+.cursor/
 /guidelines/Guidelines.md
 /docs/design/INDIC_THEME.md

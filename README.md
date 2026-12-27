@@ -17,38 +17,48 @@ and which way to walk or cycle to breathe less of the bad stuff.
 
 </div>
 
+## See it move
+
+<img src="docs/images/tour.webp" alt="A short film of the app in a phone: New York's air right now, then Mumbai's three-day chart and past week, then Tokyo, where turning the dial takes the sky from late afternoon to night">
+
+<sub>Recorded on the live app, 27 December 2026. In Tokyo, the later hours are the forecast.</sub>
+
 ## The sky changes with the air
 
-You can read the colour before you read the number. Green is good, maroon is hazardous, and the steps between follow the US AQI scale.
+The sky takes the colour of the air, so you get a feel for it before you read the number. The colours follow the US AQI scale, from green for good to maroon for hazardous.
 
-<img src="docs/images/skies.webp" alt="The Today screen at five air levels: green at 32, yellow at 78, red at 165, purple at 240 and maroon at 340">
+The default look, Horizon, mixes them with the local time, so the same air looks different at sunrise and at night. For the plain colours, pick Calm in You.
+
+<img src="docs/images/skies.webp" alt="The top of the Today screen at five air levels, from Good at 32 to Hazardous at 340. The low sky turns green, yellow, coral, purple and rose.">
 
 <sub>These are example levels, not live readings.</sub>
 
 ## What you can do
 
-| Tab        | What it answers                                                                  |
-| :--------- | :------------------------------------------------------------------------------- |
-| **Today**  | Is it fine to go out now, or better in a few hours? Turn the dial to look ahead. |
-| **Routes** | Which of these walking or cycling routes has the least PM2.5?                    |
-| **Trends** | How do the next three days look, and how was last week?                          |
-| **You**    | Which places, language and theme do you want, and when should Vayu alert you?    |
+| Tab        | What it answers                                                                                                         |
+| :--------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **Today**  | Is it fine to go out now, or better later? A few short lines tell you how the day will go. Turn the dial to look ahead. |
+| **Routes** | Where are you going? Compare walking or cycling routes side by side and see which has the least PM2.5.                  |
+| **Trends** | How do the next three days look, for AQI or one pollutant? What were last week's highs and lows?                        |
+| **You**    | Which places, language, sky and distance units do you want?                                                             |
 
-<img src="docs/images/screens.webp" alt="Today in Hindi, the day's chart with the main pollutant, and the You screen">
+<img src="docs/images/screens.webp" alt="The four tabs: Today with the number and a short line about the day, Routes comparing walking routes on a map, Trends with the next three days, and You with language, places and home theme">
+
+The first time, there's just one screen. Tap **Use my location** (a rough location is enough) or choose a place. On Today, tap the line under the big words to open the AQI scale, with advice for most people and for sensitive people.
 
 Vayu speaks English and Hindi, and you can download more languages. You can install it on your home screen, and it keeps your last reading for when you lose signal. You don't need an account. Air quality works anywhere in the world. Routes only cover India for now.
 
 ## Every reading says where it came from
 
-In India, Today shows the nearest official station when one is close and its reading is fresh. Everywhere else, and for every forecast and route, Vayu shows estimates from an atmospheric model. It always tells you which one you are looking at.
+In India, Today shows the nearest official station when one is close and its reading is fresh. Everywhere else, and for every forecast and route, Vayu shows estimates from an atmospheric model. A small line on Today names the station that measured it, or says when the estimate was updated. Tap it to see the source.
 
-| Label                     | What it means                                                                                    |
+| You see                   | What it means                                                                                    |
 | :------------------------ | :----------------------------------------------------------------------------------------------- |
-| **Station**               | A CPCB station measured it. It is a 24-hour average, with the station's name, distance and time. |
-| **Modelled**              | Open-Meteo's atmospheric model estimated it for that spot.                                       |
+| **Measured at** a station | A CPCB station measured it. It is a 24-hour average, with the station's name, distance and time. |
+| **Updated**, with a time  | Open-Meteo's atmospheric model estimated it for that spot.                                       |
 | **Cached** or **Offline** | It is your last good reading, with its original time.                                            |
-| **Demo**                  | It is sample data, shown when nothing real is available.                                         |
-| **Unrated**               | There is too little data to judge the route, so Vayu won't call it clean.                        |
+| **Demo**                  | It is sample data, shown when nothing real is available or when you turn it on in You.           |
+| **No air data**           | There is too little data to judge the route, so Vayu won't call it clean.                        |
 
 Vayu is not a medical device. A route rating compares routes. It doesn't measure what you breathe in.
 
@@ -103,7 +113,27 @@ Vayu runs on free plans, and those have limits. This is how it copes with a crow
 
 ### Run it yourself
 
-You need Node.js 24.
+#### With a coding agent
+
+Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
+
+```text
+Set up Vayu on this computer.
+
+1. Clone https://github.com/emSoumik/vayu.git and open the folder. Skip this if you're already in it.
+2. Read docs/AGENT_GUIDE.md and follow its install steps in order.
+3. Use Node.js 24 or newer.
+4. Ask me if I have an OpenRouteService key for steadier routes. If not, carry on without it.
+   Never print a key or commit it.
+5. Run the checks in the guide, then start the app.
+6. Tell me the address to open, what works, and what you couldn't check.
+```
+
+The [agent guide](docs/AGENT_GUIDE.md) also has the project's rules, so your agent can go on to change the code.
+
+#### By hand
+
+You need Node.js 24 or newer.
 
 ```bash
 git clone https://github.com/emSoumik/vayu.git
@@ -112,12 +142,13 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Today and Trends work without any keys. Routes need one free key:
+Open http://localhost:5173. You don't need any keys to start. Without one, Routes relies on a small public server run by volunteers. For steadier routes, add a free key:
 
 1. Get a key from [OpenRouteService](https://openrouteservice.org/dev/#/signup).
 2. Run `cp .dev.vars.example .dev.vars`.
 3. Paste the key into `.dev.vars`.
-4. Restart `npm run dev`.
+4. Run `npx wrangler d1 migrations apply vayu-control --local`. It creates the local database that counts requests, and the key isn't used without it.
+5. Restart `npm run dev`.
 
 Two more settings are optional, and `.dev.vars.example` explains both: a free data.gov.in key for station readings, and a password and private address for the control page. Please use your own keys, not someone else's.
 
@@ -143,7 +174,8 @@ Two more settings are optional, and `.dev.vars.example` explains both: a free da
 | :------------- | :------------------------------------------------ |
 | `?tab=trends`  | Opens a tab: `today`, `routes`, `trends` or `you` |
 | `?aqi=165`     | Shows Today at any air level, in development only |
-| `?onboard=1`   | Replays the first run                             |
+| `?onboard=1`   | Replays the first run, in development only        |
+| `?hour=19.5`   | Shows the sky at any hour, in development only    |
 
 </details>
 
@@ -158,8 +190,9 @@ src/admin/         The private control page
 src/app/mobile/    The app: today, routes, trends, you, onboarding
 src/app/lib/       Air, route and place logic, shared by app and server
 src/app/i18n/      Languages
-design/            Scripts that draw the icon, cover and README pictures
-tests/e2e/         Browser tests
+design/            Scripts that make the icon, cover, README and install pictures
+docs/              Guides for working on Vayu
+tests/             Browser tests and test settings
 ```
 
 </details>
@@ -182,14 +215,17 @@ npx wrangler d1 migrations apply vayu-control --remote
 
 ### Read more
 
-- [Architecture](ARCHITECTURE.md)
+- [Agent guide](docs/AGENT_GUIDE.md): setup and handoff for coding agents
+- [Working on Vayu](docs/DEVELOPMENT.md): where things live, the rules, and how to check a change
+- [Design guide](docs/DESIGN.md): how Vayu should look, move and sound, and why
+- [Architecture](docs/ARCHITECTURE.md)
 - [Backend guide and API contracts](docs/BACKEND.md)
-- [Data sources](DATA_SOURCES.md)
-- [Data and privacy](DATA_AND_PRIVACY.md)
-- [Credits](ATTRIBUTIONS.md)
+- [Data sources](docs/DATA_SOURCES.md)
+- [Data and privacy](docs/DATA_AND_PRIVACY.md)
+- [Credits](docs/ATTRIBUTIONS.md)
 
 ## Licence
 
-Vayu's code is open source under the [MIT licence](LICENSE). The data and maps keep [their own terms](ATTRIBUTIONS.md). Open-Meteo's free plan, for one, doesn't allow ads or subscriptions.
+Vayu's code is open source under the [MIT licence](LICENSE). The data and maps keep [their own terms](docs/ATTRIBUTIONS.md). Open-Meteo's free plan, for one, doesn't allow ads or subscriptions.
 
 Built by [Soumik](https://soumik.design) with open data from Open-Meteo, CPCB, OpenRouteService and OpenStreetMap contributors.

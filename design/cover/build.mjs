@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
-import { openApp } from '../phone.mjs';
+import { firstLine, openApp } from '../phone.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pub = join(here, '../../public');
@@ -19,13 +19,21 @@ const uri = (data) => `data:image/png;base64,${data.toString('base64')}`;
 const app = await openApp();
 const phone = async (name, shot) =>
   `<div class="phone ${name}"><img src="${uri(await app.shoot(shot))}"></div>`;
-const phones = [
-  await phone('side left', { query: 'tab=trends' }),
-  // Further down Today: the cleanest hours and the day's chart.
-  await phone('side right', { query: 'tab=today', scroll: 703 }),
-  await phone('front', { query: 'tab=today' }),
-];
-await app.close();
+let phones;
+try {
+  phones = [
+    await phone('side left', { query: 'tab=trends' }),
+    // Further down Today: the cleanest hours and the day's chart. The scroll leaves no half line under the island.
+    await phone('side right', {
+      query: 'tab=today',
+      steps: firstLine,
+      scroll: 548,
+    }),
+    await phone('front', { query: 'tab=today', steps: firstLine }),
+  ];
+} finally {
+  await app.close();
+}
 
 const html = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&display=block">
@@ -47,15 +55,19 @@ h1{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-.045em;margin-
 <h1>Clear AQI readings. Hours ahead.</h1></header>
 ${phones.join('')}`;
 
-const browser = await chromium.launch();
-const page = await browser.newPage({
-  viewport: { width: W, height: H },
-  deviceScaleFactor: 2,
-});
-await page.setContent(html, { waitUntil: 'networkidle' });
-await page.evaluate(() => document.fonts.ready);
-const shot = await page.screenshot();
-await browser.close();
+const browser = await chromium.launch({ args: ['--mute-audio'] });
+let shot;
+try {
+  const page = await browser.newPage({
+    viewport: { width: W, height: H },
+    deviceScaleFactor: 2,
+  });
+  await page.setContent(html, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  shot = await page.screenshot();
+} finally {
+  await browser.close();
+}
 await sharp(shot)
   .resize(W, H, { kernel: 'lanczos3' })
   .png({ compressionLevel: 9 })
