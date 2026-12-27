@@ -17,6 +17,12 @@ and which way to walk or cycle to breathe less of the bad stuff.
 
 </div>
 
+## See it move
+
+<img src="docs/images/tour.webp" alt="A short film of the app in a phone: New York's air right now, then Mumbai's three-day chart and past week, then Tokyo, where turning the dial takes the sky from late afternoon to night">
+
+<sub>Recorded on the live app, 27 December 2026. In Tokyo, the later hours are the forecast.</sub>
+
 ## The sky changes with the air
 
 The sky takes the colour of the air, so you get a feel for it before you read the number. The colours follow the US AQI scale, from green for good to maroon for hazardous.
